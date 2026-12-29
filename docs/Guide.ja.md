@@ -6,7 +6,7 @@
 
 ## 1. 最初の一歩
 
-Lean 4.37.1 を指定している。Mathlib は不要。リポジトリのルートで `lake build` を実行すると、ライブラリ、用例、公理依存の検査をまとめてビルドする。以下の各コードブロックは個別のファイルとして読める。
+Lean 4.37.1 を指定している。Mathlib は不要。リポジトリのルートで `lake build` を実行すると、ライブラリ、用例、公理依存の検査をまとめてビルドする。以下の各コードブロックは個別のファイルとして読める。`sh scripts/check.sh` は文書中の Lean コードも独立にコンパイルする。Python 3 の標準ライブラリだけを補助に使い、Lean の外部パッケージは追加しない。重要な定理は `example : 期待する型 := @定理名` と書けば、必要な仮定が変わったときに検査で気付ける。文章そのものの数学的な正確さは別途レビューする。
 
 ```lean
 import Tsumugi
@@ -124,7 +124,12 @@ import Tsumugi.Game
 open Tsumugi Tsumugi.Game
 
 example : Baire.ClosureBySequences ↔ CountableChoiceBaire :=
-  Baire.closureBySequences_iff
+  @Baire.closureBySequences_iff
+
+-- This direction needs no EM, unique choice, or general selection argument.
+example : (∀ S, Baire.InClosure S (fun _ => 0) →
+    Baire.InSequentialClosure S (fun _ => 0)) → CountableChoiceBaire :=
+  @Baire.countableChoiceOfClosureAtZero
 
 example (em : EM) : DetOn Requests ↔ Baire.ClosureBySequences :=
   (detOnRequests_iff em).trans Baire.closureBySequences_iff.symm

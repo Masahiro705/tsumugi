@@ -123,6 +123,6 @@ $$
 - `wf` は外部から見た所属関係の整礎性であり、内部の正則性公理だけから得たものではない。`BaireCode` も全ての外部実数を含むという強い仮定を置く。任意の可算モデルや非標準モデルへの適用は主張しない。
 - AD は標準の自然数と符号を用いた意味論的な定義である。集合論の言語で書いた一つの AD 文との同値や、大基数からの導出、モデルの存在、相対的無矛盾性は証明していない。
 - [テストの Sample](../TsumugiTest/SetTheory.lean) は、全実数を共有する二領域に勝利集合を一つ足す効果を切り出した例である。ZF を満たすという主張はない。
-- リポジトリ直下で `sh scripts/check.sh` を実行すると、ビルド、公理監査、モジュールの網羅性検査、カーネルによる再検査が走る。`#print axioms` に出ない明示的な仮定は `#check` で確認する。
+- リポジトリ直下で `sh scripts/check.sh` を実行すると、ビルド、公理監査、モジュールの網羅性検査、文書内の Lean 例のコンパイル、カーネルによる再検査が走る。`#print axioms` に出ない明示的な仮定は `#check` で確認する。
 
 背景の参考資料として、[Stanford Encyclopedia of Philosophy の構成可能宇宙と L(A) の解説](https://plato.stanford.edu/entries/set-theory/)と、[Andrew Marks の集合論講義録](https://math.berkeley.edu/~marks/notes/set_theory_notes_4.pdf)の選択集合による AC の定式化を挙げる。

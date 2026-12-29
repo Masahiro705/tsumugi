@@ -19,7 +19,15 @@ example {α β : Type} (uc : UniqueChoice.{0}) (f : α → β)
     f (uc.chooseFn h b) = b :=
   uc.chooseFn_spec h b
 
-#check Tsumugi.WellFounded.fix_eq
+-- Pin the entire recursion equation, including its selector input.
+universe u v
+example : ∀ {α : Sort u} {r : α → α → Prop} {C : α → Type v}
+    (uc : UniqueChoice.{v}) (wf : _root_.WellFounded r)
+    (F : (x : α) → ((y : α) → r y x → C y) → C x) (x : α),
+    Tsumugi.WellFounded.fix uc wf F x =
+      F x (fun y _ => Tsumugi.WellFounded.fix uc wf F y) :=
+  @Tsumugi.WellFounded.fix_eq
+
 #print axioms Tsumugi.WellFounded.fix_eq
 ```
 

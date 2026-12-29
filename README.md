@@ -11,7 +11,7 @@ choice, classical reasoning and determinacy.
 Install [Elan](https://github.com/leanprover/elan) and run `lake build`.
 The default build includes the tests. To check that every source file is
 covered and replay the compiled declarations through Lean’s kernel, run
-`sh scripts/check.sh`.
+`sh scripts/check.sh` (Python 3 standard library is used for documentation checks).
 
 ```lean
 import Tsumugi
@@ -30,6 +30,8 @@ example (dc : DC.{0}) : CountableChoice.{0} := dc.toCountableChoice
 #check Tsumugi.WellFounded.fix_eq
 #print axioms Tsumugi.WellFounded.fix_eq
 ```
+
+Every standalone `lean`/`lean4` fenced example in this README, `CONTRIBUTING.md`, and `docs/` is also compiled in CI. For mathematical claims about a theorem’s type, use a typed `example` (not just `#check`); this catches changes in required arguments. Prose, including claims of mathematical minimality, still requires review.
 
 The type of `fix_eq` asks for a unique selector. Its axiom report contains
 `Quot.sound` because of function extensionality. Inspect both the signature
