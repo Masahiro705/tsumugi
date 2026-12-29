@@ -18,13 +18,10 @@ private def checkExpr (allowed : Array Name) (origin : MessageData) (e : Expr) :
     MetaM Unit := do
   if e.hasExprMVar then
     throwError "ts_guard: unresolved metavariable in {origin}"
-  let env ← getEnv
-  for c in e.getUsedConstants do
-    unless env.contains c do
-      throwError "ts_guard: unknown constant {c} in {origin}"
-    let bad ← violations c allowed
-    unless bad.isEmpty do
-      throwError "ts_guard: {origin} uses {c}, which depends on {bad}. Allowed: {allowed}"
+  let actual ← ofExcept (Dependencies.reachable (← getEnv) e.getUsedConstants)
+  let bad := actual.filter fun ax => !allowed.contains ax
+  unless bad.isEmpty do
+    throwError "ts_guard: {origin} depends on {bad}. Allowed: {allowed}"
 
 private def checkCandidate (g : MVarId) (allowed : Array Name) : MetaM Unit := do
   let target ← instantiateMVars (← g.getType)
@@ -68,51 +65,100 @@ elab "#tsumugi_check " n:ident : command => do
 elab "#tsumugi_check " n:ident " [" axs:ident,* "]" : command => do
   let decl ← resolveDecl n
   let expected ← axs.getElems.mapM fun ax => resolveDecl ax
-  let actual ← collectAxioms decl
+  let actual ← directAxioms decl
   unless actual == expected.qsort Name.lt do
     throwErrorAt n "{decl}: expected {expected}, found {actual}"
 
-private def bodyConstants : ConstantInfo → Array Name
-  | .defnInfo d => d.value.getUsedConstants
-  | .thmInfo d => d.value.getUsedConstants
-  | .opaqueInfo d => d.value.getUsedConstants
-  | .inductInfo d => d.ctors.toArray
-  | _ => #[]
-
-/-- A shortest visible path. Imported modules can expose an axiom summary
-without exposing every proof. Never infer absence from a missing path. -/
-private def pathTo (root ax : Name) : CoreM (Option (List Name)) := do
-  let env := (← getEnv).setExporting false
+/-- A shortest path in the actual declarations, including through a cycle.
+Do not prune edges using exported axiom summaries. -/
+private def pathTo (env : Environment) (root ax : Name) : Option (List Name) := do
   let mut seen : NameSet := ({} : NameSet).insert root
   let mut queue := #[(root, [root])]
   let mut i := 0
   while i < queue.size do
     let (cur, path) := queue[i]!
     i := i + 1
-    if cur == ax then return some path.reverse
-    if let some d := env.find? cur then
-      for dep in d.type.getUsedConstants ++ bodyConstants d do
-        if seen.contains dep then continue
-        seen := seen.insert dep
-        if (← collectAxioms dep).contains ax then
-          queue := queue.push (dep, dep :: path)
-  return none
+    if cur == ax then return path.reverse
+    let d ← env.checked.get.find? cur
+    for dep in Dependencies.refs d do
+      if seen.contains dep then continue
+      seen := seen.insert dep
+      queue := queue.push (dep, dep :: path)
+  none
 
-/-- Display the signature, all axioms and the direct sources of disallowed
-dependencies in the type and body, together with one visible path per axiom. -/
+/-- A syntactic inventory. Keep names here to avoid importing mathematical
+subjects into the tactic implementation. Arbitrary predicates still appear
+in the full signature and in the list of binders. -/
+private def category (n : Name) : Option String :=
+  if #[`Tsumugi.EM, `Decidable, `DecidableEq, `DecidablePred].contains n then some "logic"
+  else if #[`Tsumugi.AC, `Tsumugi.DC, `Tsumugi.CountableChoice, `Tsumugi.CountableChoiceOn,
+      `Tsumugi.CountableChoiceBaire, `Tsumugi.BoolChoice, `Tsumugi.SplitSurjections,
+      `Tsumugi.Game.HasSection].contains n then some "choice"
+  else if #[`Tsumugi.UniqueChoice, `Tsumugi.Selector, `Tsumugi.Run].contains n then some "data"
+  else if #[`Tsumugi.Game.AD, `Tsumugi.Game.DetOn, `Tsumugi.Game.Determined].contains n then
+    some "games"
+  else if #[`Tsumugi.SetTheory.Worlds, `Tsumugi.SetTheory.InnerModel, `Tsumugi.SetTheory.ZF,
+      `Tsumugi.SetTheory.ZFC, `Tsumugi.SetTheory.InternalAC, `Tsumugi.SetTheory.InternalAD,
+      `Tsumugi.SetTheory.InternalADIn, `Tsumugi.SetTheory.BaireCode,
+      `Tsumugi.SetTheory.Constructible.Reflection, `Tsumugi.SetTheory.Constructible.Remainder].contains n
+    then some "model"
+  else none
+
+/-- Telescope without reducing the result: a conclusion such as AC is not
+itself an input. Keep repeated inputs and their original order. -/
+private def inputs (decl : Name) (report : Bool) : Command.CommandElabM (Array Name) := do
+  let d ← getConstInfo decl
+  Command.liftTermElabM <| Meta.forallTelescope d.type fun xs _ => do
+    let mut found := #[]
+    for x in xs do
+      let localDecl ← x.fvarId!.getDecl
+      let t := localDecl.type
+      let head := t.consumeMData.getAppFn.constName?.getD .anonymous
+      let kind := category head
+      if kind.isSome then found := found.push head
+      if report then
+        let tag := kind.getD (if localDecl.binderInfo.isInstImplicit then "instance" else "input")
+        logInfo m!"[{tag}] {localDecl.userName} : {t}"
+        if #[`Tsumugi.SetTheory.Worlds, `Tsumugi.SetTheory.InnerModel,
+            `Tsumugi.SetTheory.Constructible.Reflection,
+            `Tsumugi.SetTheory.Constructible.Remainder].contains head then
+          for field in getStructureFields (← getEnv) head do
+            let proj ← Meta.mkProjection x field
+            logInfo m!"  {localDecl.userName}.{field} : {← Meta.inferType proj}"
+    return found
+
+/-- Check the ordered, named principle heads in the outer binder types.
+This supplements a typed signature test. It cannot prove minimality. -/
+elab "#tsumugi_inputs " n:ident " [" names:ident,* "]" : command => do
+  let decl ← resolveDecl n
+  let expected ← names.getElems.mapM fun input => resolveDecl input
+  for head in expected do
+    if (category head).isNone then throwErrorAt n "Unregistered principle head: {head}"
+  let actual ← inputs decl false
+  unless actual == expected do
+    throwErrorAt n "{decl}: expected named inputs {expected}, found {actual}"
+
+/-- Report kernel axioms, inputs and one shortest path per axiom. -/
 elab "#tsumugi_audit " n:ident : command => do
   let root ← resolveDecl n
-  let some d := (← getEnv).find? root | throwErrorAt n "unknown declaration {root}"
-  let actual ← collectAxioms root
+  let env := (← getEnv).setExporting false
+  let some d := env.checked.get.find? root | throwErrorAt n "unknown declaration {root}"
+  let idx ← ofExcept (Dependencies.index env #[root])
+  let actual ← ofExcept (idx.get root)
   logInfo m!"{root} : {d.type}\naxioms: {actual}"
+  let heads ← inputs root true
+  logInfo m!"named inputs (syntactic): {heads}\nnecessity: not inferred"
+  let reported ← collectAxioms root
+  if reported != actual then
+    logInfo m!"Disagreement: Lean reports {reported}. The independent graph gives {actual}."
   for ax in actual do
-    if sharedAxioms.contains ax then continue
-    let viaType ← d.type.getUsedConstants.filterM fun c => do return (← collectAxioms c).contains ax
-    let viaBody ← (bodyConstants d).filterM fun c => do return (← collectAxioms c).contains ax
-    let path ← Command.liftCoreM <| pathTo root ax
-    let witness := match path with
-      | some ns => String.intercalate " → " (ns.map toString)
-      | none => "dependency confirmed, full path unavailable"
-    logInfo m!"{ax} outside shared policy\ntype via: {viaType}\nbody/constructors via: {viaBody}\n{witness}"
+    let viaType ← d.type.getUsedConstants.filterM fun c => do
+      return (← ofExcept (idx.get c)).contains ax
+    let viaBody ← (Dependencies.bodyRefs d).filterM fun c => do
+      return (← ofExcept (idx.get c)).contains ax
+    let some path := pathTo env root ax | throwErrorAt n "No dependency path for {ax}"
+    let witness := String.intercalate " → " (path.map toString)
+    let tag := if sharedAxioms.contains ax then "within shared policy" else "outside shared policy"
+    logInfo m!"{ax} {tag}\ntype via: {viaType}\nbody/constructors via: {viaBody}\n{witness}"
 
 end TsumugiTactic

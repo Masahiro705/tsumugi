@@ -41,8 +41,8 @@ The parameter `uc` is explicit. To supply it using general choice, import
 `f : (x : α) → C x` for a well-founded relation `r` and a step `F`. The step can
 ask for `f y` whenever it has a proof of `r y x`.
 
-1. **At most one value.** A derivation of `Graph F x a` contains derivations for the
-   recursive calls used to produce `a`. Induction on one derivation shows that two
+1. **At most one value.** A derivation of `Graph F x a` contains a derivation for
+   every predecessor of `x`, even if `F` ignores some of them. Induction shows that two
    outputs at the same input agree. This works for any relation. Function
    extensionality identifies the two functions supplied to `F`.
 2. **Existence.** Induct on accessibility with a proposition as the motive.
@@ -59,6 +59,45 @@ ask for `f y` whenever it has a proof of `r y x`.
 the last element of `Fin (n + 1)` for every `n`, and proves agreement with
 Lean's `WellFounded.fix` for all dependent families `C : α → Type v`.
 
+## When can I omit the selector?
+
+If direct elimination of accessibility into data is available, use
+[AccRec.lean](../Tsumugi/Order/AccRec.lean) for a noncomputable recursive
+function and its unfolding rule. [AccGraph.lean](../Tsumugi/Order/AccGraph.lean)
+imports both approaches and connects them.
+
+At an individual input `x`, a graph derivation exists exactly when `Acc r x`
+holds. From a derivation we can forget each value and keep its predecessor
+tree. In the other direction `AccRec.atAcc` computes the value by recursion
+on that tree, and `Graph.of_acc` certifies it. For example, if the only edge
+on two points is a loop at the second point, a graph value exists at the
+first point only. This remains true even for a constant step function.
+
+```lean
+import Tsumugi.Order.AccGraph
+open Tsumugi
+
+universe u v
+variable {α : Sort u} {r : α → α → Prop} {C : α → Type v}
+    (wf : _root_.WellFounded r)
+    (F : (x : α) → ((y : α) → r y x → C y) → C x)
+
+example (x : α) : (∃ a, Tsumugi.WellFounded.Graph F x a) ↔ Acc r x :=
+  Tsumugi.WellFounded.Graph.exists_iff_acc F
+
+example (x : α) : HasUnique (Tsumugi.WellFounded.Graph F x) :=
+  Tsumugi.WellFounded.Graph.hasUnique_direct wf F x
+
+example (uc : UniqueChoice.{v}) :
+    Tsumugi.WellFounded.fix uc wf F = AccRec.fix wf F :=
+  Tsumugi.WellFounded.fix_eq_accRec uc wf F
+```
+
+For a proof restricted to propositional elimination of accessibility,
+`Graph.hasUnique uc wf F x` still gives the selector-based route.
+The two implementations agree for every selector. This agreement
+does not produce a selector for arbitrary inhabited subsingletons.
+
 ## Reading the axiom reports
 
 Read the signature together with the axiom report. For example, `uc` appears
@@ -73,10 +112,8 @@ the axioms Lean finds transitively in the declaration.
 | `WellFounded.fix`, `fix_eq`, `fix_unique` | yes | `Quot.sound` |
 | `WellFounded.fix_independent` | two | `Quot.sound` |
 | `UniqueChoice.ofClassical` | no | `Classical.choice` |
-| `AccRec.fix`, `AccRec.fix_eq` | no | none |
-
-The optional [AccRec.lean](../Tsumugi/Order/AccRec.lean) uses Lean 4.37.1's
-ability to eliminate an accessibility proof directly into data. It gives
-a second, noncomputable definition with no selector. The theorem
-`TsumugiTest.agrees_direct` proves that both constructions agree.
-The graph construction uses only propositional elimination of accessibility.
+| `AccRec.fix`, `AccRec.fix_eq`, `AccRec.fix_spec` | no | none |
+| `WellFounded.Graph.exists_iff_acc` | no | none |
+| `WellFounded.Graph.hasUnique_iff_acc`, `WellFounded.Graph.hasUnique_direct` | no | `Quot.sound` |
+| `AccRec.fix_unique` | no | `Quot.sound` |
+| `WellFounded.fix_eq_accRec` | yes | `Quot.sound` |

@@ -33,6 +33,31 @@ theorem indicator_independent (uc vc : UniqueChoice.{0}) (em : EM) (P : Prop) :
   unfold indicator
   rw [Subsingleton.elim (em.decidable uc P) (em.decidable vc P)]
 
+-- The previous implementation serves as the reference for every strategy.
+private def causalResponse (p : Player) (σ : Strategy) (b : Play) :
+    {x : Play // Follows p σ x ∧ ∀ n, turn n ≠ p → x n = b n} := by
+  let F (x : Play) (n : Nat) := if turn n = p then σ (hist x n) else b n
+  have past (x y : Play) (n : Nat) (h : ∀ i, i < n → x i = y i) : F x n = F y n := by
+    unfold F
+    rw [hist_eq h]
+  obtain ⟨x, hx⟩ := causal F past
+  exact ⟨x, fun n hn => (hx n).trans (ite_eq_left hn),
+    fun n hn => (hx n).trans (ite_eq_right hn)⟩
+
+/-- A pointwise comparison avoids any need for extensionality. -/
+theorem response_agrees_causal (p : Player) (σ : Strategy) (b : Play) (n : Nat) :
+    (response p σ b).val n = (causalResponse p σ b).val n :=
+  let z := causalResponse p σ b
+  response_unique z.property.1 z.property.2 n
+
+-- The two players see histories in chronological order, starting with [].
+example (σ : Strategy) (b : Play) : responseHistory .first σ b 0 = [] := rfl
+example : responseHistory .second (fun s => s.headD 0 * 2 + s.length) (fun i => i+3) 4 =
+    [3, 7, 5, 9] := by decide
+-- The full-history sum forces the strategy to read every earlier move.
+-- A program that reconstructs all earlier turns for each read is impractical here.
+#guard (response .first (fun s => s.sum) (fun _ => 1)).val 128 == 2^64 - 1
+
 /-- The constant game, including the zero horizon. -/
 example (uc : UniqueChoice.{0}) (em : EM) (P : Prop) : Determined (fun _ => P) :=
   detOnFinite uc em _ ⟨0, fun _ _ _ => Iff.rfl⟩
@@ -48,6 +73,18 @@ theorem twoMoves (uc : UniqueChoice.{0}) (em : EM) (R : Nat → Nat → Prop) :
   have second := (List.cons.inj (List.cons.inj e).2).1
   change R (x 0) (x 1) ↔ R (y 0) (y 1)
   rw [first, second]
+
+-- A negated predicate is stable even if its truth is undecidable.
+example (R : Nat → Play → Prop)
+    (det : Determined (request (fun n y => ¬ R n y))) (ex : ∀ n, ∃ y, ¬ R n y) :
+    ∃ f : Nat → Play, ∀ n, ¬ R n (f n) :=
+  chooseOfDeterminedStable (R := fun n y => ¬ R n y)
+    (fun _ _ nn h => nn (fun no => no h)) det ex
+
+-- A single empty row gives a winning first move, with no logical assumptions.
+example (R : Nat → Play → Prop) (empty : ∀ y, ¬ R 3 y) :
+    Determined (request R) :=
+  (determined_request_iff R).mpr (.inl ⟨3, empty⟩)
 
 /-- A single request can observe arbitrarily late moves. -/
 theorem request_unbounded : ∃ W, Requests W ∧ ¬ FiniteHorizon W := by

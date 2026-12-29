@@ -138,16 +138,55 @@ def causal (F : Play → Play)
   refine ⟨fun n => a (n+1) n, fun n => ?_⟩
   exact h (a n) _ n (fun i hi => stable n (i+1) i hi (Nat.lt_succ_self i))
 
-/-- Follow `σ` with the opponent playing `b n` on move `n` of the full play. -/
+/-- Extend a history by the move at its right endpoint. -/
+theorem hist_append (x : Play) (n : Nat) : hist x (n+1) = hist x n ++ [x n] := by
+  induction n generalizing x with
+  | zero => rfl
+  | succ n ih => exact congrArg (List.cons (x 0)) (ih (tail x))
+
+/-- Compute a whole prefix in one pass. Each strategy move is evaluated once.
+The oldest-first list interface still allows quadratic work in the prefix length,
+even before counting the strategy's own cost. -/
+def responseHistory (p : Player) (σ : Strategy) (b : Play) : Nat → List Nat
+  | 0 => []
+  | n+1 =>
+    let s := responseHistory p σ b n
+    s ++ [if turn n = p then σ s else b n]
+
+/-- Follow `σ` with the opponent playing `b n` on move `n` of the full play.
+Use `responseHistory` to obtain many consecutive moves in one call. -/
 def response (p : Player) (σ : Strategy) (b : Play) :
     {x : Play // Follows p σ x ∧ ∀ n, turn n ≠ p → x n = b n} := by
-  let F (x : Play) (n : Nat) := if turn n = p then σ (hist x n) else b n
-  have past (x y : Play) (n : Nat) (h : ∀ i, i < n → x i = y i) : F x n = F y n := by
-    unfold F
-    rw [hist_eq h]
-  obtain ⟨x, hx⟩ := causal F past
-  exact ⟨x, fun n hn => (hx n).trans (ite_eq_left hn),
-    fun n hn => (hx n).trans (ite_eq_right hn)⟩
+  let x : Play := fun n => if turn n = p then σ (responseHistory p σ b n) else b n
+  have prefixEq (n : Nat) : hist x n = responseHistory p σ b n := by
+    induction n with
+    | zero => rfl
+    | succ n ih => rw [hist_append, ih]; rfl
+  refine ⟨x, fun n hn => ?_, fun n hn => ite_eq_right hn⟩
+  rw [prefixEq]
+  exact ite_eq_left hn
+
+/-- Every solution to the response equations, including the one obtained by
+`causal`, has exactly this prefix. No function extensionality is needed. -/
+theorem responseHistory_eq_hist {p : Player} {σ : Strategy} {b x : Play}
+    (follow : Follows p σ x) (opp : ∀ n, turn n ≠ p → x n = b n) (n : Nat) :
+    responseHistory p σ b n = hist x n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [hist_append, responseHistory, ih]
+    by_cases h : turn n = p
+    · rw [ite_eq_left h, follow n h]
+    · rw [ite_eq_right h, opp n h]
+
+/-- Agreement at every move, including with a play specified independently. -/
+theorem response_unique {p : Player} {σ : Strategy} {b x : Play}
+    (follow : Follows p σ x) (opp : ∀ n, turn n ≠ p → x n = b n) (n : Nat) :
+    (response p σ b).val n = x n := by
+  change (if turn n = p then σ (responseHistory p σ b n) else b n) = x n
+  by_cases h : turn n = p
+  · rw [ite_eq_left h, responseHistory_eq_hist follow opp, follow n h]
+  · rw [ite_eq_right h, opp n h]
 
 /-- Determinacy of a constant payoff already decides the proposition in `Prop`. -/
 theorem determined_constant_iff (P : Prop) : Determined (fun _ => P) ↔ P ∨ ¬ P := by

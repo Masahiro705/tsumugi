@@ -17,9 +17,19 @@ namespace Tsumugi.Baire
 
 private def origin : Baire := fun _ => 0
 
+/-- With no rows, pad the tail with zeros. Only a successor can be a divisor. -/
+private def interleave : Nat → (Nat → Baire) → Nat → Nat
+  | 0, _, _ => 0
+  | n+1, f, k => f (k % (n+1)) (k / (n+1))
+
 private def pack (m : Nat) (f : Nat → Baire) (j : Nat) : Nat :=
   if j < m then 0 else if j = m then 1
-  else f ((j - (m+1)) % m) ((j - (m+1)) / m)
+  else interleave m f (j - (m+1))
+
+-- These equations also test independence of the empty code from every row.
+example (f : Nat → Baire) : pack 0 f 0 = 1 := rfl
+example (f : Nat → Baire) (j : Nat) : pack 0 f (j+1) = 0 := rfl
+example (f : Nat → Baire) : pack 2 f 6 = f 1 1 := rfl
 
 private def readRow (y : Baire) (m i : Nat) : Baire :=
   fun k => y (m+1 + (i + m*k))
@@ -31,9 +41,12 @@ private theorem read_pack (f : Nat → Baire) {i m : Nat} (hi : i < m) :
   have lt : m < m+1 + (i + m*k) := Nat.le_add_right _ _
   unfold readRow pack
   rw [ite_eq_right (Nat.not_lt_of_ge (Nat.le_of_lt lt)),
-    ite_eq_right (Nat.ne_of_lt lt).symm, Nat.add_sub_cancel_left,
-    Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hi,
-    Nat.add_mul_div_left _ _ pos, Nat.div_eq_of_lt hi, Nat.zero_add]
+    ite_eq_right (Nat.ne_of_lt lt).symm, Nat.add_sub_cancel_left]
+  cases m with
+  | zero => exact False.elim (Nat.not_lt_zero _ hi)
+  | succ n =>
+    rw [interleave, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hi,
+      Nat.add_mul_div_left _ _ pos, Nat.div_eq_of_lt hi, Nat.zero_add]
 
 /-- A delimiter can be located without inspecting the relation R. -/
 private def Marker (y : Baire) (m : Nat) : Prop := Agree y origin m ∧ y m = 1

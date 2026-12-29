@@ -6,8 +6,9 @@ import Tsumugi.Logic.ExcludedMiddle
 # Selecting countably many points of Baire space
 
 The first player requests an index and the second writes a witness, digit by
-digit. For a given relation, determinacy of just this game suffices together
-with excluded middle. Full AD also supplies the required excluded middle.
+digit. Determinacy of a single game has a constructive characterization.
+To obtain actual witnesses in a proof, it suffices that membership in the
+specified relation admits double negation elimination. Full AD implies EM.
 
 This result concerns subsets of Baire space. It does not assert countable
 choice for arbitrary types or dependent choice.
@@ -45,28 +46,70 @@ theorem answer (σ : Strategy) (y : Play) :
   have odd : turn (2*n + 1) ≠ .first := by rw [turn_odd]; decide
   exact (z.property.2 _ odd).trans (congrArg y (roundIndex_odd n))
 
-/-- A first-player strategy fails on a single witness for its first move.
-A second-player strategy supplies a uniform response for *every* first move.
-Excluded middle is used only to eliminate the double negation of membership. -/
-theorem chooseOfDetermined (em : EM) {R : Nat → Play → Prop}
+/-- A family of double-negated answers already gives a strategy. -/
+private theorem determinedOfNotNot {R : Nat → Play → Prop}
+    (f : Nat → Play) (hf : ∀ n, ¬ ¬ R n (f n)) : Determined (request R) := by
+  let reply : Strategy := fun s => f (s.headD 0) (roundIndex s.length)
+  right
+  refine ⟨reply, fun x h bad => ?_⟩
+  have e : odds x = f (x 0) := by
+    apply funext
+    intro i
+    have played := h (2*i+1) (turn_odd i)
+    unfold reply at played
+    rw [hist_length, roundIndex_odd, hist_succ] at played
+    exact played
+  exact hf (x 0) (fun good => bad (e.symm ▸ good))
+
+/-- With a family of witnesses, the second player reads the requested row. -/
+theorem determinedOfAnswers {R : Nat → Play → Prop}
+    (f : Nat → Play) (hf : ∀ n, R n (f n)) : Determined (request R) :=
+  determinedOfNotNot f (fun n no => no (hf n))
+
+/-- A winning first move identifies an empty row. A winning reply uniformly
+gives double-negated answers. Both directions work without excluded middle. -/
+theorem determined_request_iff (R : Nat → Play → Prop) :
+    Determined (request R) ↔
+      (∃ n, ∀ y, ¬ R n y) ∨ (∃ f : Nat → Play, ∀ n, ¬ ¬ R n (f n)) := by
+  constructor
+  · rintro (⟨σ, h⟩ | ⟨σ, h⟩)
+    · left
+      refine ⟨σ [], fun y => ?_⟩
+      obtain ⟨x, hx, init, eq⟩ := answer σ y
+      have no : ¬ R (x 0) (odds x) := h x hx
+      rw [init, eq] at no
+      exact no
+    · right
+      let z (n : Nat) := response .second σ (fun _ => n)
+      refine ⟨fun n => odds (z n).val, fun n => ?_⟩
+      have nn : ¬ ¬ R ((z n).val 0) (odds (z n).val) := h (z n).val (z n).property.1
+      have e : (z n).val 0 = n := (z n).property.2 0 (by decide)
+      rw [e] at nn
+      exact nn
+  · rintro (⟨n, empty⟩ | ⟨f, good⟩)
+    · left
+      refine ⟨fun _ => n, fun x hx => ?_⟩
+      have e : x 0 = n := hx 0 rfl
+      show ¬ R (x 0) (odds x)
+      rw [e]
+      exact empty _
+    · exact determinedOfNotNot f good
+
+/-- Stability of the given relation suffices when every row is inhabited. -/
+theorem chooseOfDeterminedStable {R : Nat → Play → Prop}
+    (stable : ∀ n y, ¬ ¬ R n y → R n y)
     (det : Determined (request R)) (ex : ∀ n, ∃ y, R n y) :
     ∃ f : Nat → Play, ∀ n, R n (f n) := by
-  cases det with
-  | inl h =>
-    obtain ⟨σ, w⟩ := h
-    obtain ⟨y, hy⟩ := ex (σ [])
-    obtain ⟨x, hx, ini, ans⟩ := answer σ y
-    have bad : ¬ R (x 0) (odds x) := w x hx
-    rw [ini, ans] at bad
-    exact False.elim (bad hy)
-  | inr h =>
-    obtain ⟨σ, w⟩ := h
-    let z := fun n => response .second σ (fun _ => n)
-    refine ⟨fun n => odds (z n).val, fun n => ?_⟩
-    have nn : ¬ ¬ R ((z n).val 0) (odds (z n).val) := w (z n).val (z n).property.1
-    have ini : (z n).val 0 = n := (z n).property.2 0 (by decide)
-    rw [ini] at nn
-    exact em.byContradiction nn
+  rcases (determined_request_iff R).mp det with ⟨n, empty⟩ | ⟨f, h⟩
+  · obtain ⟨y, hy⟩ := ex n
+    exact False.elim (empty y hy)
+  · exact ⟨f, fun n => stable n _ (h n)⟩
+
+/-- Use excluded middle to supply stability for arbitrary membership. -/
+theorem chooseOfDetermined (em : EM) {R : Nat → Play → Prop}
+    (det : Determined (request R)) (ex : ∀ n, ∃ y, R n y) :
+    ∃ f : Nat → Play, ∀ n, R n (f n) :=
+  chooseOfDeterminedStable (fun _ _ => em.byContradiction) det ex
 
 /-- Restricted determinacy suffices if the specified family covers each
 request payoff. For a single such payoff, use `chooseOfDetermined`. -/
@@ -81,21 +124,6 @@ theorem adToCountableChoice (ad : AD) : CountableChoiceBaire :=
 /-- Exactly the games in which the first player requests one infinite sequence. -/
 def Requests (W : Payoff) : Prop := ∃ R, W = request R
 
-/-- With a family of witnesses, the second player reads the requested row. -/
-theorem determinedOfAnswers {R : Nat → Play → Prop}
-    (f : Nat → Play) (hf : ∀ n, R n (f n)) : Determined (request R) := by
-  let reply : Strategy := fun s => f (s.headD 0) (roundIndex s.length)
-  right
-  refine ⟨reply, fun x h bad => ?_⟩
-  have e : odds x = f (x 0) := by
-    apply funext
-    intro i
-    have played := h (2*i+1) (turn_odd i)
-    unfold reply at played
-    rw [hist_length, roundIndex_odd, hist_succ] at played
-    exact played
-  exact bad (e.symm ▸ hf (x 0))
-
 /-- With EM, countable choice on Baire space exactly characterizes determinacy
 of this family of games. In particular, this restricted form coexists with AC. -/
 theorem detOnRequests_iff (em : EM) : DetOn Requests ↔ CountableChoiceBaire := by
@@ -104,10 +132,7 @@ theorem detOnRequests_iff (em : EM) : DetOn Requests ↔ CountableChoiceBaire :=
   cases em (∃ n, ¬ ∃ y, R n y) with
   | inl empty =>
     obtain ⟨n, hn⟩ := empty
-    left
-    refine ⟨fun _ => n, fun x h hx => ?_⟩
-    have e : x 0 = n := h 0 rfl
-    exact hn ⟨odds x, e ▸ hx⟩
+    exact (determined_request_iff R).mpr (.inl ⟨n, fun y hy => hn ⟨y, hy⟩⟩)
   | inr all =>
     have ex (n : Nat) : ∃ y, R n y :=
       em.byContradiction fun no => all ⟨n, no⟩

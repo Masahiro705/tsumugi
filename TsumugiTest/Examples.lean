@@ -1,6 +1,6 @@
 import Tsumugi
 import Tsumugi.Logic.Classical
-import Tsumugi.Order.AccRec
+import Tsumugi.Order.AccGraph
 import TsumugiTest.SetTheory
 
 /-! Examples and comparisons that keep classical dependencies out of the core. -/
@@ -35,27 +35,48 @@ variable {α : Sort u} {r : α → α → Prop} {C : α → Type v}
 
 /-- Compare all inputs, including dependent results, against direct elimination. -/
 theorem agrees_direct : Tsumugi.WellFounded.fix uc wf F = AccRec.fix wf F :=
-  Tsumugi.WellFounded.fix_unique uc wf F _ (AccRec.fix_eq wf F)
+  Tsumugi.WellFounded.fix_eq_accRec uc wf F
 
 /-- The comparison with Lean's standard fixpoint mentions it in the statement. -/
 theorem agrees_standard : Tsumugi.WellFounded.fix uc wf F = wf.fix F :=
   Tsumugi.WellFounded.fix_unique uc wf F _ (wf.fix_eq F)
 
+example (x : α) : HasUnique (Tsumugi.WellFounded.Graph F x) :=
+  Tsumugi.WellFounded.Graph.hasUnique_direct wf F x
+
 end Recursion
+
+-- A loop at true cannot prevent a derivation at the isolated point false.
+private def loop (a b : Bool) : Prop := a = true ∧ b = true
+
+example (F : (b : Bool) → ((a : Bool) → loop a b → Nat) → Nat) :
+    (∃ n, Tsumugi.WellFounded.Graph F false n) ∧
+    ¬ ∃ n, Tsumugi.WellFounded.Graph F true n := by
+  have noLoop {b : Bool} (h : Acc loop b) : ¬ loop b b := by
+    induction h with
+    | intro x _ ih => exact fun hx => ih x hx hx
+  constructor
+  · exact (Tsumugi.WellFounded.Graph.exists_iff_acc F).mpr
+      (.intro _ (fun _ h => nomatch h.2))
+  · exact fun ⟨_, d⟩ => noLoop d.accessible ⟨rfl, rfl⟩
 
 /-- The result type changes with the input. -/
 def lastStep : (n : Nat) → ((m : Nat) → m < n → Fin (m + 1)) → Fin (n + 1)
   | 0, _ => ⟨0, Nat.zero_lt_succ 0⟩
   | n + 1, prev => (prev n (Nat.lt_succ_self n)).succ
 
-/-- A specification for every input, proved using the uniqueness theorem. -/
-theorem last_eq (uc : UniqueChoice.{0}) :
-    Tsumugi.WellFounded.fix uc Nat.lt_wfRel.wf lastStep = Fin.last := by
-  apply Tsumugi.WellFounded.fix_unique
+/-- A closed specification with dependent results and no selector. -/
+theorem last_eq_direct : AccRec.fix Nat.lt_wfRel.wf lastStep = Fin.last := by
+  apply AccRec.fix_unique
   intro n
   cases n with
   | zero => rfl
   | succ n => exact (Fin.succ_last n).symm
+
+/-- Transfer the specification to the selector-based implementation. -/
+theorem last_eq (uc : UniqueChoice.{0}) :
+    Tsumugi.WellFounded.fix uc Nat.lt_wfRel.wf lastStep = Fin.last :=
+  (agrees_direct uc Nat.lt_wfRel.wf lastStep).trans last_eq_direct
 
 /-- A closed application using the optional classical implementation. -/
 example : Tsumugi.WellFounded.fix UniqueChoice.ofClassical Nat.lt_wfRel.wf lastStep 4 =
