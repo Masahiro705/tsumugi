@@ -10,4 +10,7 @@ warningAsError = true
 name = "Tsumugi"
 
 [[lean_lib]]
+name = "TsumugiTactic"
+
+[[lean_lib]]
 name = "TsumugiTest"

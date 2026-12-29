@@ -6,7 +6,8 @@ import Tsumugi.Game.Classical
 import Tsumugi.Logic.Classical
 import Tsumugi.Order.AccRec
 import Lean.Elab.Command
-import Lean.Util.CollectAxioms
+import Tsumugi.Tactic
+import TsumugiTest.Tactic
 
 /-!
 # Module-wide axiom policy
@@ -22,7 +23,7 @@ open Lean
 
 run_cmd do
   let adapters := #[`Tsumugi.Logic.Classical, `Tsumugi.Game.Classical]
-  let common := #[``propext, ``Quot.sound]
+  let common := TsumugiTactic.sharedAxioms
   let env ← getEnv
   if env.header.isModule then
     throwError "The axiom audit requires private imports. Remove the module header."
@@ -31,18 +32,20 @@ run_cmd do
   let mut reachesAdapter : NameSet := {}
   for mod in env.header.moduleNames, data in env.header.moduleData do
     let adapter := adapters.contains mod
-    let shared := (`Tsumugi).isPrefixOf mod && !adapter
+    let tools := (`TsumugiTactic).isPrefixOf mod
+    let shared := ((`Tsumugi).isPrefixOf mod && !adapter) || mod == `TsumugiTest.Tactic
     if adapter then reachesAdapter := reachesAdapter.insert mod
     for dep in data.imports do
       if reachesAdapter.contains dep.module then
-        if shared then
+        if shared || tools then
           throwError "{mod} imports an opt-in classical adapter via {dep.module}"
         reachesAdapter := reachesAdapter.insert mod
         break
-    unless shared || adapter do continue
-    let allowed := if adapter then common.push ``Classical.choice else common
+    unless shared || adapter || tools do continue
+    -- Lean's elaborator uses choice. Every generated mathematical declaration
+    -- and every positive tactic client still has the original shared bound.
+    let allowed := if adapter || tools then common.push ``Classical.choice else common
     for decl in data.constNames do
-      let actual ← collectAxioms decl
-      for ax in actual do
-        unless allowed.contains ax do
-          throwError "{mod}: {decl} depends on {ax}. Allowed axioms: {allowed}"
+      let bad ← TsumugiTactic.violations decl allowed
+      unless bad.isEmpty do
+        throwError "{mod}: {decl} depends on {bad}. Allowed axioms: {allowed}"

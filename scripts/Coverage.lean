@@ -19,15 +19,16 @@ run_cmd do
     let some idx := env.getModuleIdx? mod
       | throwError "Expected {mod} in the test build"
     for dep in env.header.moduleData[idx.toNat]!.imports do
-      if (`Tsumugi).isPrefixOf dep.module then pending := pending.push dep.module
+      if (`Tsumugi).isPrefixOf dep.module || (`TsumugiTactic).isPrefixOf dep.module then
+        pending := pending.push dep.module
   let mut checked : Nat := 0
-  for folder in ["Tsumugi", "TsumugiTest"] do
+  for folder in ["Tsumugi", "TsumugiTactic", "TsumugiTest"] do
     let dir : System.FilePath := folder
     let files := (← dir.walkDir).push (dir.withExtension "lean")
     for path in files do
       unless path.extension == some "lean" do continue
       let mod := (path.withExtension "").components.foldl Name.str Name.anonymous
-      if folder == "Tsumugi" && !audited.contains mod then
+      if folder != "TsumugiTest" && !audited.contains mod then
         throwError "{path} is missing from TsumugiTest.Policy. Import it via its library entry point."
       if (env.getModuleIdx? mod).isNone then
         throwError "{path} is missing from the TsumugiTest build."
