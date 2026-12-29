@@ -1,3 +1,4 @@
+import TsumugiTest.PartialMap
 import TsumugiTest.Examples
 import TsumugiTest.Applications
 import TsumugiTest.SetTheory
@@ -23,6 +24,9 @@ run_cmd do
       unless actual == expected.qsort Name.lt do
         throwError "{name}: expected {expected}, found {actual}"
   check #[] #[
+    ``PartialMap, ``PartialMap.Graph, ``PartialMap.defined_iff, ``PartialMap.graph_comp,
+    ``PartialMap.value?_eq_some_iff, ``PartialMap.value?_eq_none_iff,
+    ``PartialMap.ofUnique, ``PartialMap.graph_ofUnique,
     ``HasUnique, ``UniqueChoice, ``UniqueChoice.witness, ``UniqueChoice.choose,
     ``UniqueChoice.choose_spec, ``UniqueChoice.choose_eq, ``UniqueChoice.ofWitness,
     ``UniqueChoice.chooseFn, ``UniqueChoice.chooseFn_spec,

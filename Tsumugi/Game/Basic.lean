@@ -175,6 +175,7 @@ theorem responseHistory_eq_hist {p : Player} {σ : Strategy} {b x : Play}
   | zero => rfl
   | succ n ih =>
     rw [hist_append, responseHistory, ih]
+    change hist x n ++ [if turn n = p then σ (hist x n) else b n] = hist x n ++ [x n]
     by_cases h : turn n = p
     · rw [ite_eq_left h, follow n h]
     · rw [ite_eq_right h, opp n h]
