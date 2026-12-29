@@ -1,0 +1,12 @@
+name = "tsumugi"
+defaultTargets = ["Tsumugi", "TsumugiTest"]
+
+[leanOptions]
+autoImplicit = false
+warningAsError = true
+
+[[lean_lib]]
+name = "Tsumugi"
+
+[[lean_lib]]
+name = "TsumugiTest"
