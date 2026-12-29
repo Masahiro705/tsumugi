@@ -18,11 +18,23 @@
 | `Tsumugi/Data`, `Tsumugi/Order` | Reusable constructions on concrete types and relations |
 | `Tsumugi/<Subject>` | Definitions and theorems for one mathematical field |
 | `Tsumugi/<Subject>.lean` | A short public import list for that field |
+| `TsumugiTactic` | Optional metaprograms only. Put mathematical lemmas under `Tsumugi` so they receive the shared audit. |
 | `TsumugiTest` | Examples, comparisons of implementations and checks |
 
 Keep `import Tsumugi` small. Import only the modules a proof uses. A new subject can have its own entry point without changing `Tsumugi.lean`. Put shared statements below the subjects that use them. For example, [Baire space](Tsumugi/Data/Baire.lean) is available to [topology](Tsumugi/Topology/Baire/Basic.lean) and [games](Tsumugi/Game/CountableChoice.lean) without either importing the other.
 
 The adapters `Tsumugi.Logic.Classical` and `Tsumugi.Game.Classical` are explicit entry points for standard Lean choice. Keep adapter imports out of shared modules, including indirect imports. Avoid global instances for logical principles. `letI := em.decidable uc P` is sufficient for a local branch if the proof already has `em` and `uc`.
+
+## Add a tactic
+
+Use [Tsumugi.Tactic](Tsumugi/Tactic.lean) as the public import. Keep the
+default import lightweight. Place positive examples in
+[Tactic.lean](TsumugiTest/Tactic.lean), which is audited as shared mathematics.
+Put deliberately classical comparisons in
+[TacticBoundary.lean](TsumugiTest/TacticBoundary.lean). Include an example
+that must fail, and pin the axioms of the successful alternative. Each
+`ts_guard` checks one focused goal. The final declaration check also sees
+the enclosing proof and its signature.
 
 ## Add a test and run the checks
 

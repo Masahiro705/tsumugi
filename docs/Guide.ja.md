@@ -38,6 +38,8 @@ example : CountableChoice.{0} := DC.ofClassical.toCountableChoice
 #print axioms DC.ofClassical
 ```
 
+証明を書きながら依存を検査するには `import Tsumugi.Tactic` を加える。[tactic の使い方](Tactics.ja.md)では、同じ等式を `grind` と `ts_chain` で証明し、公理依存の違いを調べる。
+
 ## 2. 原理を使い分ける
 
 | 必要な操作 | 型または命題 | 意味 |

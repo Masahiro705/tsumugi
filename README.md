@@ -42,6 +42,7 @@ and the report to learn what a proof uses.
 | Import | Contents |
 | --- | --- |
 | [Tsumugi](Tsumugi.lean) | Shared logic, least natural witnesses and well-founded recursion |
+| [Tsumugi.Tactic](Tsumugi/Tactic.lean) | Checked proof search, explicit logical inputs and [dependency diagnostics (日本語)](docs/Tactics.ja.md) |
 | [Tsumugi.Logic](Tsumugi/Logic.lean) | Definitions of principles and proved implications |
 | [Tsumugi.Topology.Baire](Tsumugi/Topology/Baire.lean) | Exactly when closure in Baire space is witnessed by sequences |
 | [Tsumugi.Game](Tsumugi/Game.lean) | Games on natural numbers, finite horizons, countable choice and the obstruction to full determinacy |
@@ -55,6 +56,27 @@ classical instances. Shared modules permit only `propext` and `Quot.sound`
 as transitive axioms. Both classical adapters may also use `Classical.choice`.
 This is a checked property of declarations. The underlying Lean environment
 still provides its usual axioms.
+
+## Check a proof as you write it
+
+```lean
+import Tsumugi.Tactic
+open Tsumugi
+
+theorem eliminateDoubleNegation (em : EM) (P : Prop) : ¬ ¬ P ↔ P := by
+  ts_with_decidable P using em
+  ts_auto
+
+#tsumugi_check eliminateDoubleNegation []
+```
+
+Here the explicit input `em` supplies a decision inside a proof. The empty
+list checks that the finished declaration uses no axiom constants.
+Use `ts_guard (…)` on each candidate inside `first`, then `#tsumugi_audit`
+on a declaration to locate an unexpected dependency. The optional tactic
+implementation can use Lean's elaborator, including choice. The [same
+mathematical bound](TsumugiTest/Policy.lean) still applies to all shared
+proofs it generates. [Examples](TsumugiTest/Tactic.lean) · [Boundaries](TsumugiTest/TacticBoundary.lean)
 
 ## One result, two proofs
 

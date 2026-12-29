@@ -90,7 +90,7 @@ theorem functionExt {X Y : Type} (f g : X → Y) (h : ∀ x, f x = g x) : f = g 
   fail_if_success ts_guard! (exact funext h)
   ts_guard (exact funext h)
 
--- This proposition has no given decision or explicit excluded middle.
+-- No local decision has been installed for P.
 example (P : Prop) (em : EM) : ¬ ¬ P ↔ P := by
   fail_if_success ts_auto
   ts_with_decidable P using em
@@ -100,6 +100,12 @@ example (P : Prop) (em : EM) : P ∨ ¬ P := by
   classical
   fail_if_success ts_cases hp : P
   ts_guard! (exact em P)
+
+example (P : Prop) (em : EM) (h : ¬ ¬ P) : P := by
+  classical
+  fail_if_success ts_contra hn
+  ts_contra hn using em
+  exact h hn
 
 example {X : Type u} {P : X → Prop} (_uc : UniqueChoice.{u}) (_h : ∃ x, P x) (a : X) : X := by
   fail_if_success ts_unique x hx from _h using _uc
@@ -116,6 +122,14 @@ example (a b c d : Nat) (_ab : a = b) (_bc : b = c) (_ca : c = a) (h : False) : 
 example (a b c : Nat) (_ab : a ≤ b) (_bc : b ≤ c) (h : False) : c ≤ a := by
   fail_if_success ts_chain
   exact h.elim
+
+section
+-- Standard order rules must not prove facts about an unrelated local order.
+local instance : LE Nat := ⟨fun _ _ => False⟩
+example (a : Nat) (h : False) : a ≤ a := by
+  fail_if_success ts_chain
+  exact h.elim
+end
 
 example (n : Nat) : n ≤ n := by ts_chain
 example (n : Nat) (h : False) : n < n := by

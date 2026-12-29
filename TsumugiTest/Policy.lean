@@ -23,7 +23,11 @@ open Lean
 
 run_cmd do
   let adapters := #[`Tsumugi.Logic.Classical, `Tsumugi.Game.Classical]
-  let common := TsumugiTactic.sharedAxioms
+  -- Check the interactive policy against an independent bound. A change to
+  -- the helper used by ts_guard must not silently weaken this final audit.
+  let common := #[``propext, ``Quot.sound]
+  unless TsumugiTactic.sharedAxioms == common do
+    throwError "The tactic and library axiom policies disagree"
   let env ← getEnv
   if env.header.isModule then
     throwError "The axiom audit requires private imports. Remove the module header."
@@ -46,6 +50,7 @@ run_cmd do
     -- and every positive tactic client still has the original shared bound.
     let allowed := if adapter || tools then common.push ``Classical.choice else common
     for decl in data.constNames do
-      let bad ← TsumugiTactic.violations decl allowed
-      unless bad.isEmpty do
-        throwError "{mod}: {decl} depends on {bad}. Allowed axioms: {allowed}"
+      let actual ← collectAxioms decl
+      for ax in actual do
+        unless allowed.contains ax do
+          throwError "{mod}: {decl} depends on {ax}. Allowed axioms: {allowed}"
