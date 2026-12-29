@@ -1,0 +1,159 @@
+# 紬の使い方と設計方針
+
+[README](../README.md) · [実際にビルドされる例](../TsumugiTest/Applications.lean) · [整礎再帰の証明](Recursion.md)
+
+紬では、定理を使う側が何を用意すればよいかを型で表す。たとえば「自然数ごとに、条件を満たす無限列を一つずつ選びたい」という問題なら、その選択ができるという命題だけを入力にする。証明を使う人は、自分の立場に合う方法でこの入力を用意できる。
+
+## 1. 最初の一歩
+
+Lean 4.37.1 を指定している。Mathlib は不要。リポジトリのルートで `lake build` を実行すると、ライブラリ、用例、公理依存の検査をまとめてビルドする。以下の各コードブロックは個別のファイルとして読める。
+
+```lean
+import Tsumugi
+
+open Tsumugi
+
+example (em : EM) (P : Prop) (h : ¬ ¬ P) : P :=
+  em.byContradiction h
+
+def mark (uc : UniqueChoice.{0}) (em : EM) (P : Prop) : Nat := by
+  letI := em.decidable uc P
+  exact if P then 1 else 0
+
+#print axioms mark
+```
+
+`mark` は公理定数に依存しない。型を見ると `uc` と `em` は呼び出し側の入力になっている。任意の命題について計算できる判定法が手に入ったという意味ではない。自然数の大小比較など、既に計算できる場合にはその判定法を使う。
+
+一般の選択を許して通常の Lean と接続したいときは、専用のモジュールを読み込む。
+
+```lean
+import Tsumugi.Logic.Classical
+
+open Tsumugi
+
+example : DC.{0} := DC.ofClassical
+example : CountableChoice.{0} := DC.ofClassical.toCountableChoice
+
+#print axioms DC.ofClassical
+```
+
+## 2. 原理を使い分ける
+
+| 必要な操作 | 型または命題 | 意味 |
+| --- | --- | --- |
+| 一意性まで証明する | `HasUnique P` | 条件を満たす元がただ一つ存在する |
+| 一意な値を手にする | `UniqueChoice` | 高々一元で非空の型から値を返す |
+| 証明の中で場合分けする | `EM` | 任意の命題について $P\lor\neg P$ |
+| 順番に選び続けられる | `DC` | 指定した始点から無限に進む列の存在 |
+| 可算個の型から選べる | `CountableChoice` | 各自然数に対応する型の元を並べた関数の存在 |
+| 任意の型の族から選べる | `AC` | 依存関数の存在を `Nonempty` で表す |
+| 任意の非空型から実際に値を返す | `Selector` | 一つの宇宙で使える選択演算子 |
+| ある範囲のゲームで必勝戦略が存在する | `Game.DetOn Γ` | 勝利集合の範囲を $Γ$ に限定する |
+
+`Selector` と `UniqueChoice` はデータ、`AC` と `DC` は命題である。`AC.{u,v}` は添字が `Type u`、各ファイバーが `Type v`。すべての小さな非空型をひとまとめにした添字は一段上にある。このため次の対応には宇宙のずれが現れる。
+
+```lean
+import Tsumugi.Logic
+
+open Tsumugi
+universe u
+
+example : Nonempty (Selector.{u}) ↔ AC.{u+1,u} :=
+  nonemptySelector_iff_ac
+
+example : AC.{u,u} ↔ SplitSurjections.{u} :=
+  ac_iff_splitSurjections
+
+example (ac : AC.{u,u}) : CountableChoice.{u} :=
+  ac.toDC.toCountableChoice
+```
+
+`Nonempty (Selector.{u})` から任意の文脈で演算子そのものを取り出す操作はここには含まれない。反対に、DC の結論をあらゆる入力に一様に列を返す演算子 `Run` に強めれば、最初の一歩だけで一般の `Selector` が得られる。[証明](../Tsumugi/Logic/DependentChoice.lean)
+
+## 3. 共有できる数学を先に探す
+
+Baire 空間 $\mathbb N^{\mathbb N}$ の空でない部分集合を可算個並べ、各集合から一点ずつ取り出す。この原理を `CountableChoiceBaire` と呼ぶ。
+
+```lean
+import Tsumugi.Game
+
+open Tsumugi Tsumugi.Game
+
+example (dc : DC.{0}) : CountableChoiceBaire :=
+  dc.toCountableChoice.toCountableChoiceBaire
+
+example (ad : AD) : CountableChoiceBaire :=
+  adToCountableChoice ad
+
+example (em : EM) : DetOn Requests ↔ CountableChoiceBaire :=
+  detOnRequests_iff em
+```
+
+先手の初手を $n$、後手の全応答を無限列 $y$ とする。先手の勝利条件を $\neg R(n,y)$ に決める。これが `request R` である。
+
+- 各 $n$ に答えがあるなら、先手の特定の戦略にはその初手に対する一つの答えで対抗できる。決定性があれば後手に必勝戦略がある。各 $n$ に対して同じ戦略を使えば、選択関数が得られる。
+- 逆に、答えのない番号があるなら先手がその番号を指定できる。すべてに答えがあるなら、可算選択で得た答えを後手が一桁ずつ再生できる。
+
+排中律の下で両方向を証明した。後手の答えが全桁ゼロかどうかを問うだけでも有限手の一様な上限はない。`TsumugiTest.request_unbounded` がこの点を確認する。全 AD を仮定しなくても扱える無限ゲームの例である。
+
+別の例では、勝敗が最初の $n$ 手だけで決まるゲームを扱う。各手の選択肢は自然数すべてでよい。`solveFinite` は部分ゲームの勝者を調べ、勝てる手があれば最小のものを採る。一意選択を使うことで、各部分ゲームの戦略を一般選択で集める必要がなくなる。[最小元](../Tsumugi/Data/Nat/Least.lean) · [後ろ向き帰納法](../Tsumugi/Game/Finite.lean)
+
+## 4. 位相に接続する
+
+Baire 空間の部分集合 $S$ と点 $x$ について、次の二条件を考える。
+
+1. 任意の $n$ に対し、最初の $n$ 桁が $x$ と一致する $S$ の点がある。
+2. $S$ の点の列で $x$ に収束するものがある。すなわち、任意の $n$ に対し、ある時点以降の各項は最初の $n$ 桁が $x$ と一致する。
+
+2 から 1 はそのまま従う。1 から 2 へ進むとき、各 $n$ で近似点を一つずつ選ぶ必要がある。`CountableChoiceBaire` を仮定すれば、この構成はすぐに書ける。[順方向の証明](../Tsumugi/Topology/Baire/Basic.lean)
+
+では、この選択を避けて証明できるだろうか。実は **零点についてだけ** 1 から 2 を仮定しても、`CountableChoiceBaire` が戻ってくる。
+
+- 空でない部分集合の列を $A_0,A_1,\ldots$ とする。各 $m$ に対し、先頭 $m$ 個の集合から一点ずつ取れることは有限帰納法で示せる。
+- 選んだ $m$ 本の列を一つの列に符号化する。先頭に $m$ 個の 0 と区切りの 1 を置き、その後に各列の第 0 桁を順に並べ、第 1 桁、第 2 桁と続ける。$m=0$ のときは区切りの後をすべて 0 にできる。
+- 可能な符号全体を $S$ とする。任意に長い 0 の列で始まる符号があるから、零点は $S$ の閉包に属する。
+- 零点に収束する $S$ 内の列を一つ取り、$i$ 番目の答えが欲しければ、少なくとも $i+1$ 個の 0 で始まる項を探す。区切りを見つけて第 $i$ 行を読むと $A_i$ の元になる。
+
+二つの探索の条件は有限個の自然数を調べれば判定でき、停止の証明もある。[`searchNat`](../Tsumugi/Data/Nat/Search.lean) はこの場合を扱う。排中律、一意選択、一般選択のいずれも追加せずに[逆向き](../Tsumugi/Topology/Baire.lean)を証明できる。`Acc.rec` による定義なので Lean の実行コード生成は対象外である。
+
+```lean
+import Tsumugi.Topology.Baire
+import Tsumugi.Game
+
+open Tsumugi Tsumugi.Game
+
+example : Baire.ClosureBySequences ↔ CountableChoiceBaire :=
+  Baire.closureBySequences_iff
+
+example (em : EM) : DetOn Requests ↔ Baire.ClosureBySequences :=
+  (detOnRequests_iff em).trans Baire.closureBySequences_iff.symm
+
+#print axioms Baire.closureBySequences_iff
+```
+
+ゲーム論との同値にだけ排中律を入力する。この例の[共通の命題](../Tsumugi/Data/Baire.lean)は位相とゲーム論のどちらにも依存しない。位相だけを使うファイルは `import Tsumugi.Topology.Baire` で足りる。
+
+## 5. 両立の限界
+
+同値類を作ること、各類に元があること、全類の代表元を一度に選ぶことを区別する。最後の操作をある特定の商で許すと、必勝戦略のないゲームができる。
+
+対局 $x$ に対して $S_x(n)=\sum_{i<n}(x_i+1)$ とする。二つの累積和が先頭の有限個をそれぞれ取り除いた後で一致すれば同値とする。累積和は狭義単調なので、代表元に対する添字のずれの偶奇は一意である。偶数なら先手の勝ちと決める。
+
+二手 $a,b$ を一手 $a+b+1$ にまとめると、累積和の末尾は同じまま、添字が一つずれる。同じ戦略に従う二つの対局でこの操作を実現できるため、必勝戦略は存在しない。[証明全体](../Tsumugi/Game/Tail.lean)
+
+| 宣言 | 何が分かるか |
+| --- | --- |
+| `Game.adForbidsSection` | 全 AD はこの商の代表元選択を禁じる |
+| `Game.sectionOfAC` | AC はこの商の代表元選択を許す |
+| `Game.incompatible` | 同じ範囲で AC と全 AD を仮定すると矛盾する |
+| `Game.requestsBoundary` | AC の下で要求ゲームの決定性が成立し、範囲外に非決定ゲームがある |
+| `Game.notAD` | 標準 Lean の選択を明示的に使うと全 AD を否定できる |
+
+**範囲に注意。** `Game.AD` は外側の Lean の全勝利集合を量化する。標準 Lean の環境ではこの仮定を反証できる。一般選択への依存を禁止した証明を監査することと、AD が成り立つモデルを構成することは異なる。ここでは前者を実装した。`DetOn Γ` も対局と戦略は外側のままである。将来、内部モデルを扱うには、内部の集合、関数、戦略とその所属条件を別に定義する必要がある。
+
+## 6. 次の分野を加えるとき
+
+代数なら、まず基底が与えられた空間についての定理を書く。任意の空間への基底の存在は別の定理にする。解析なら、極限の一意性と、極限を値として返す関数の定義を分ける。商に演算を降ろすだけなら `Quot.lift` で済むかを確認する。
+
+`#check` で仮定を、`#print axioms` で実際の証明の依存を見る。後者は論理的な最小性を証明するものではない。新しいファイルの登録方法と検査手順は [開発ガイド](../CONTRIBUTING.md) を参照。

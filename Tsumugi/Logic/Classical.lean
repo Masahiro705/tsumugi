@@ -1,13 +1,27 @@
-import Tsumugi.Logic.UniqueChoice
+import Tsumugi.Logic.DependentChoice
+import Tsumugi.Logic.ExcludedMiddle
 
-/-! An optional implementation. Importing `Tsumugi` does not import this module. -/
+/-!
+# Opt-in realizations in standard Lean
+
+These values are passed explicitly. No default instances or new axioms are added.
+-/
 
 namespace Tsumugi
 
-universe u
+universe u v
 
-/-- General choice can supply the narrower interface. -/
-noncomputable def UniqueChoice.ofClassical : UniqueChoice.{u} where
-  select := fun _ h => Classical.choice h
+noncomputable def Selector.ofClassical : Selector.{u} where
+  select := Classical.choice
+
+/-- The old entry point is preserved. -/
+noncomputable def UniqueChoice.ofClassical : UniqueChoice.{u} :=
+  Selector.ofClassical.toUniqueChoice
+
+theorem EM.ofClassical : EM := Classical.em
+
+theorem AC.ofClassical : AC.{u,v} := Selector.ofClassical.toAC
+
+theorem DC.ofClassical : DC.{u} := AC.ofClassical.toDC
 
 end Tsumugi

@@ -1,98 +1,105 @@
 # Tsumugi · 紬
 
-Tsumugi is a mathematics library built from the ground up in Lean 4.
-Its first results show exactly where a choice principle enters one construction
-of well-founded recursion. The library uses Lean's `Init` and has no external
-package dependencies.
+A mathematics library in Lean 4.37.1 with no Mathlib or external package
+dependency. The aim is to share proofs across different assumptions about
+choice, classical reasoning and determinacy.
 
-## Build and check
+[日本語の入門と設計方針](docs/Guide.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
 
-The toolchain is pinned to Lean 4.37.1. Run these commands from the repository root
-with [Elan](https://github.com/leanprover/elan) installed.
+## Start here
 
-```sh
-lake build
-lake env leanchecker -v Tsumugi TsumugiTest
-```
-
-The default build checks the library, examples and [axiom tests](TsumugiTest/Axioms.lean).
-Warnings are errors. The second command replays the compiled declarations
-through Lean's kernel.
-
-## From a unique witness to a function
-
-[UniqueChoice.lean](Tsumugi/Logic/UniqueChoice.lean) separates two kinds of information.
-A proof of `HasUnique P` establishes existence and uniqueness in `Prop`.
-A value of `UniqueChoice` provides an operation that extracts an element of
-a nonempty subsingleton. Apply it to the subtype of witnesses to obtain
-both a value and a proof that it satisfies `P`. The converse construction is
-`UniqueChoice.ofWitness`.
+Install [Elan](https://github.com/leanprover/elan) and run `lake build`.
+The default build includes the tests. To check that every source file is
+covered and replay the compiled declarations through Lean’s kernel, run
+`sh scripts/check.sh`.
 
 ```lean
 import Tsumugi
 
 open Tsumugi
 
+-- A unique preimage gives an inverse with a certificate.
 example {α β : Type} (uc : UniqueChoice.{0}) (f : α → β)
     (h : ∀ b, HasUnique fun a => f a = b) (b : β) :
     f (uc.chooseFn h b) = b :=
   uc.chooseFn_spec h b
 
+-- A proof of dependent choice suffices for countable choice.
+example (dc : DC.{0}) : CountableChoice.{0} := dc.toCountableChoice
+
 #check Tsumugi.WellFounded.fix_eq
 #print axioms Tsumugi.WellFounded.fix_eq
 ```
 
-The parameter `uc` is explicit. To supply it using general choice, import
-[Tsumugi.Logic.Classical](Tsumugi/Logic/Classical.lean) and pass
-`Tsumugi.UniqueChoice.ofClassical`. This implementation is noncomputable.
+The type of `fix_eq` asks for a unique selector. Its axiom report contains
+`Quot.sound` because of function extensionality. Inspect both the signature
+and the report to learn what a proof uses.
 
-## Why the recursion equation holds
+## Choose an import
 
-[WellFounded.lean](Tsumugi/Order/WellFounded.lean) constructs a dependent function
-`f : (x : α) → C x` for a well-founded relation `r` and a step `F`. The step can
-ask for `f y` whenever it has a proof of `r y x`.
+| Import | Contents |
+| --- | --- |
+| [Tsumugi](Tsumugi.lean) | Shared logic, least natural witnesses and well-founded recursion |
+| [Tsumugi.Logic](Tsumugi/Logic.lean) | Definitions of principles and proved implications |
+| [Tsumugi.Topology.Baire](Tsumugi/Topology/Baire.lean) | Exactly when closure in Baire space is witnessed by sequences |
+| [Tsumugi.Game](Tsumugi/Game.lean) | Games on natural numbers, finite horizons, countable choice and the obstruction to full determinacy |
+| [Tsumugi.Logic.Classical](Tsumugi/Logic/Classical.lean) | Opt-in implementations from standard Lean choice |
+| [Tsumugi.Game.Classical](Tsumugi/Game/Classical.lean) | Standard Lean witnesses of failure of full determinacy |
+| [Tsumugi.Order.AccRec](Tsumugi/Order/AccRec.lean) | Direct accessibility recursion for comparison on the pinned toolchain |
 
-1. **At most one value.** A derivation of `Graph F x a` contains derivations for the
-   recursive calls used to produce `a`. Induction on one derivation shows that two
-   outputs at the same input agree. This works for any relation. Function
-   extensionality identifies the two functions supplied to `F`.
-2. **Existence.** Induct on accessibility with a proposition as the motive.
-   Unique choice assembles the predecessor values into a function so that
-   applying `F` gives a value at the current input.
-3. **Recursion.** Choose the unique graph value at each input. Both sides of
-   `f x = F x (fun y _ => f y)` now have graph derivations, so they agree.
-   Use `fix_eq` to rewrite by this propositional equality.
-4. **Uniqueness.** Every solution has a graph derivation at every input.
-   Thus `fix_unique` characterizes the function and `fix_independent` shows
-   that changing the selector preserves the result.
+The mathematical library declares no new axioms and installs no global
+classical instances. Shared modules permit only `propext` and `Quot.sound`
+as transitive axioms. Both classical adapters may also use `Classical.choice`.
+This is a checked property of declarations. The underlying Lean environment
+still provides its usual axioms.
 
-[Examples.lean](TsumugiTest/Examples.lean) proves the two inverse laws, constructs
-the last element of `Fin (n + 1)` for every `n`, and proves agreement with
-Lean's `WellFounded.fix` for all dependent families `C : α → Type v`.
+## One result, two proofs
 
-## Reading the axiom reports
+In a request game the first player names a natural number. The second writes
+an infinite sequence answering that request. An application can ask for
+determinacy of these games alone.
 
-Read the signature together with the axiom report. For example, `uc` appears
-in the type of `fix_eq` and is an input to the theorem. The report lists
-the axioms Lean finds transitively in the declaration.
+```lean
+import Tsumugi.Game
 
-| Declaration under `Tsumugi` | Explicit selector | Reported axioms |
-| --- | --- | --- |
-| `UniqueChoice.choose`, `UniqueChoice.chooseFn_spec` | yes | none |
-| `WellFounded.inductionProp`, `WellFounded.Graph.of_eq` | no | none |
-| `WellFounded.Graph.unique` | no | `Quot.sound` |
-| `WellFounded.fix`, `fix_eq`, `fix_unique` | yes | `Quot.sound` |
-| `WellFounded.fix_independent` | two | `Quot.sound` |
-| `UniqueChoice.ofClassical` | no | `Classical.choice` |
-| `AccRec.fix`, `AccRec.fix_eq` | no | none |
+open Tsumugi Tsumugi.Game
 
-The optional [AccRec.lean](Tsumugi/Order/AccRec.lean) uses Lean 4.37.1's
-ability to eliminate an accessibility proof directly into data. It gives
-a second, noncomputable definition with no selector. The theorem
-`TsumugiTest.agrees_direct` proves that both constructions agree.
-The graph construction uses only propositional elimination of accessibility.
+example (ac : AC.{0,0}) : DetOn Requests := detOnRequestsOfAC ac
+example (ad : AD) : DetOn Requests := ad.detOn Requests
 
-## Planned extensions
+example (em : EM) (det : DetOn Requests) : CountableChoiceBaire :=
+  (detOnRequests_iff em).mp det
 
-Future modules will treat excluded middle and propositional choice as
-separate parameters so that their use can be inspected independently.
+#check requestsBoundary
+#print axioms Game.incompatible
+```
+
+With excluded middle, `DetOn Requests` is equivalent to countable choice
+for subsets of Baire space. The proof works for genuinely infinite games.
+For games settled by a uniform finite number of moves, `solveFinite` builds
+a certified strategy by taking the least winning move using UC and EM.
+
+For a topological application, [closure by sequences](Tsumugi/Topology/Baire/Basic.lean)
+in Baire space is equivalent to the same choice principle. The [reverse
+implication](Tsumugi/Topology/Baire.lean) needs only the property at the zero
+sequence. Neither direction requires EM. The common statement lives in
+[Data/Baire.lean](Tsumugi/Data/Baire.lean) so topology and games can be
+imported independently.
+
+Full `AD` quantifies over **all** payoffs on the ambient plays. A section
+of [one quotient](Tsumugi/Game/Tail.lean) already produces an undetermined
+game. Thus `AC.{0,0} → ¬ AD`. In standard Lean the hypothesis `AD` is
+refutable. The conditional proofs are audited without general choice.
+They do not construct a model of AD or establish relative consistency.
+
+## Where to read the proofs
+
+| Question | Source |
+| --- | --- |
+| What is the difference between a selector and a proposition? | [Principles](Tsumugi/Logic/Principles.lean), [Choice](Tsumugi/Logic/Choice.lean) |
+| Why keep a path in `Prop`? | [Dependent choice](Tsumugi/Logic/DependentChoice.lean) |
+| How do quotients give extensionality? | [Quotient](Tsumugi/Logic/Quotient.lean) |
+| Why does choosing from subsets of two points imply EM? | [Diaconescu](Tsumugi/Logic/Diaconescu.lean) |
+| How do I use EM without general choice? | [Excluded middle](Tsumugi/Logic/ExcludedMiddle.lean), [Least witnesses](Tsumugi/Data/Nat/Least.lean) |
+| Where can AC and restricted determinacy meet? | [Compatibility](Tsumugi/Game/Compatibility.lean), [Request games](Tsumugi/Game/CountableChoice.lean) |
+| Which declarations are audited? | [Module policy](TsumugiTest/Policy.lean), [Exact checks](TsumugiTest/Axioms.lean) |

@@ -1,0 +1,34 @@
+# Adding mathematics to Tsumugi
+
+[日本語ガイド](docs/Guide.ja.md) · [Proof examples](TsumugiTest/Applications.lean)
+
+## Write the statement first
+
+1. Identify the data already given. A basis, an inverse, or a local decision procedure may suffice.
+2. Distinguish existence in `Prop` from an operation returning a value in `Type`. Prefer a witness with a proof when the user needs to compute with the result.
+3. If an additional assumption is needed, give it a name and take it as an explicit argument. Use a specific relation, space or family of payoffs when possible. A theorem using a stronger assumption can supply this input later.
+4. If uniqueness is available, prove it. When a definition depends on a selector, check whether its value is independent of the selector. See [well-founded recursion](docs/Recursion.md).
+5. Check `#print axioms` alongside `#check`. A dependency may enter through an existing lemma, an inferred instance or a tactic. A proof with a small dependency set does not establish that all its assumptions are necessary.
+
+## Choose a module
+
+| Location | What belongs here |
+| --- | --- |
+| `Tsumugi/Logic` | General principles and implications independent of the application |
+| `Tsumugi/Data`, `Tsumugi/Order` | Reusable constructions on concrete types and relations |
+| `Tsumugi/<Subject>` | Definitions and theorems for one mathematical field |
+| `Tsumugi/<Subject>.lean` | A short public import list for that field |
+| `TsumugiTest` | Examples, comparisons of implementations and checks |
+
+Keep `import Tsumugi` small. Import only the modules a proof uses. A new subject can have its own entry point without changing `Tsumugi.lean`. Put shared statements below the subjects that use them. For example, [Baire space](Tsumugi/Data/Baire.lean) is available to [topology](Tsumugi/Topology/Baire/Basic.lean) and [games](Tsumugi/Game/CountableChoice.lean) without either importing the other.
+
+The adapters `Tsumugi.Logic.Classical` and `Tsumugi.Game.Classical` are explicit entry points for standard Lean choice. Keep adapter imports out of shared modules, including indirect imports. Avoid global instances for logical principles. `letI := em.decidable uc P` is sufficient for a local branch if the proof already has `em` and `uc`.
+
+## Add a test and run the checks
+
+- Import a new public entry point in [Policy.lean](TsumugiTest/Policy.lean) if it is not already reachable. The policy visits library declarations by defining module, including private and generated names.
+- Put examples in [Applications.lean](TsumugiTest/Applications.lean) or import a new test module in [TsumugiTest.lean](TsumugiTest.lean). Include the boundary case, such as the empty prefix or a zero-step game.
+- Record the expected transitive axioms of important declarations in [Axioms.lean](TsumugiTest/Axioms.lean). Include the test module there if one of its names is being checked.
+- Run `sh scripts/check.sh` from the project root. It builds with warnings as errors, checks for files omitted from the imports, and replays the modules with `leanchecker`. During development, `lake build Tsumugi.Topology.Baire` or `lake test` gives a shorter feedback loop.
+
+The shared modules allow `propext` and `Quot.sound`. Many declarations use neither. The two adapters also allow `Classical.choice`. Introducing a new axiom or an unfinished proof fails the library policy. The policy checks proof dependencies in this repository. It makes no claim about the consistency of an alternative mathematical universe.

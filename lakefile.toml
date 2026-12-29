@@ -1,4 +1,5 @@
 name = "tsumugi"
+testDriver = "TsumugiTest"
 defaultTargets = ["Tsumugi", "TsumugiTest"]
 
 [leanOptions]

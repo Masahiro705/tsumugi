@@ -1,4 +1,6 @@
-import Tsumugi.Logic.UniqueChoice
+import Tsumugi.Logic
+import Tsumugi.Data.Nat.Least
+import Tsumugi.Data.Baire
 import Tsumugi.Order.WellFounded
 
-/-! The core library. Classical implementations and comparison proofs are opt-in. -/
+/-! Common foundations. Game theory and standard Lean adapters are separate imports. -/

@@ -20,6 +20,17 @@ structure UniqueChoice where
 
 namespace UniqueChoice
 
+/-- All implementations agree. A definition with an explicit unique selector
+can use this to prove it is independent of the implementation. -/
+theorem ext (a b : UniqueChoice.{u}) : a = b := by
+  cases a with
+  | mk f =>
+    cases b with
+    | mk g =>
+      refine congrArg UniqueChoice.mk ?_
+      exact funext fun X => funext fun sub => funext fun h =>
+        sub.allEq (f (α := X) sub h) (g (α := X) sub h)
+
 variable (uc : UniqueChoice.{u}) {α : Type u} {P : α → Prop}
 
 /-- Apply unique choice to the subtype of witnesses, keeping the certificate. -/
