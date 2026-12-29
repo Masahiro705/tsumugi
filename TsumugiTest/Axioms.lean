@@ -101,7 +101,8 @@ run_cmd do
     ``SetTheory.InternalAD.determined_of_definition, ``SetTheory.InternalAD.parameters_escape,
     ``SetTheory.LReal.allReals, ``SetTheory.Worlds, ``SetTheory.Worlds.model,
     ``SetTheory.Worlds.ofRemainder, ``SetTheory.Worlds.ofReflection,
-    ``TsumugiTest.SetTheory.Sample.innerAD]
+    ``TsumugiTest.SetTheory.Sample.innerAD,
+    ``TsumugiTest.SetTheory.Nontransitive.M, ``TsumugiTest.SetTheory.Nontransitive.edge]
   check #[``propext] #[
     ``SetTheory.History.encode_decode, ``SetTheory.History.decode_encode,
     ``SetTheory.bit_merge, ``SetTheory.PartitionGame.undetermined,

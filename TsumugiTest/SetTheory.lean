@@ -109,15 +109,17 @@ inductive Obj where
   | bad
   | stray
 
-def M : Obj → Prop
-  | .stray => False
-  | _ => True
+-- Use the eliminator directly, as for Sample. Keep this finite table
+-- independent of the equation compiler's recursion machinery.
+def M (x : Obj) : Prop :=
+  Obj.casesOn (motive := fun _ => Prop) x (fun _ => True) True True False
 
-def edge (W : Payoff) : Obj → Obj → Prop
-  | .atom _, .space => True
-  | .atom x, .bad => W x
-  | .stray, .bad => True
-  | _, _ => False
+def edge (W : Payoff) (x y : Obj) : Prop :=
+  Obj.casesOn (motive := fun _ => Prop) x
+    (fun p => Obj.casesOn (motive := fun _ => Prop) y
+      (fun _ => False) True (W p) False)
+    False False
+    (Obj.casesOn (motive := fun _ => Prop) y (fun _ => False) False True False)
 
 /-- A nontransitive domain sees only reals in `bad`. The ambient domain
 also sees `stray`, so the ambient subset test discards this game. -/
