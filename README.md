@@ -43,6 +43,7 @@ and the report to learn what a proof uses.
 | [Tsumugi.Logic](Tsumugi/Logic.lean) | Definitions of principles and proved implications |
 | [Tsumugi.Topology.Baire](Tsumugi/Topology/Baire.lean) | Exactly when closure in Baire space is witnessed by sequences |
 | [Tsumugi.Game](Tsumugi/Game.lean) | Games on natural numbers, finite horizons, countable choice and the obstruction to full determinacy |
+| [Tsumugi.SetTheory](Tsumugi/SetTheory.lean) | Relativized formulas, ZF schemas, constructible levels and games in V and L(ℝ) |
 | [Tsumugi.Logic.Classical](Tsumugi/Logic/Classical.lean) | Opt-in implementations from standard Lean choice |
 | [Tsumugi.Game.Classical](Tsumugi/Game/Classical.lean) | Standard Lean witnesses of failure of full determinacy |
 | [Tsumugi.Order.AccRec](Tsumugi/Order/AccRec.lean) | Direct accessibility recursion for comparison on the pinned toolchain |
@@ -91,6 +92,45 @@ of [one quotient](Tsumugi/Game/Tail.lean) already produces an undetermined
 game. Thus `AC.{0,0} → ¬ AD`. In standard Lean the hypothesis `AD` is
 refutable. The conditional proofs are audited without general choice.
 They do not construct a model of AD or establish relative consistency.
+
+## ZFC in V and determinacy in L(ℝ)
+
+[Worlds](Tsumugi/SetTheory/Worlds.lean) lets one proof use both domains of
+the same membership relation. A play and a strategy each have a real code.
+A payoff requires a set of real codes, and the two domains can disagree
+about which sets exist.
+
+```lean
+import Tsumugi.SetTheory
+
+open Tsumugi.SetTheory Tsumugi.Game
+universe u
+variable {U : Type u} {E : MembershipRel U} {wf : _root_.WellFounded E} {c : BaireCode E}
+
+example (w : Worlds E wf c) (a : U) (ha : LReal E wf c a) (sub : Subset E a c.space) :
+    Determined (payoff E c.real a) :=
+  w.detOn _ ⟨a, ha, sub, rfl⟩
+
+example (w : Worlds E wf c) :
+    InternalAC E (UniverseClass U) ∧ ¬ InternalAC E (LReal E wf c) :=
+  ⟨w.outer.ac, w.notAC⟩
+
+#check Worlds.sharedPartition
+#check Worlds.powerGap
+#print axioms Worlds.powerGap
+```
+
+The outer choice set yields an undetermined payoff **represented by an
+outer set**. Both the choice set and the payoff must be absent from L(ℝ).
+The construction uses formulas for a partition of reals and for the payoff.
+
+The results are conditional on a well-founded presentation with standard
+Baire codes. The inner class is computed by transfinite recursion.
+`Worlds` assumes the two theories. `Worlds.ofReflection` derives inner ZF
+from additional hypotheses on levels, bounds and reflection. Inner AD
+remains an input. No existence or consistency theorem is claimed.
+
+[日本語の解説と仮定一覧](docs/InnerModels.ja.md) · [Checked examples](TsumugiTest/SetTheory.lean)
 
 ## Where to read the proofs
 

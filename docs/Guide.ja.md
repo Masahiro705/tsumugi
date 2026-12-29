@@ -150,7 +150,7 @@ example (em : EM) : DetOn Requests ↔ Baire.ClosureBySequences :=
 | `Game.requestsBoundary` | AC の下で要求ゲームの決定性が成立し、範囲外に非決定ゲームがある |
 | `Game.notAD` | 標準 Lean の選択を明示的に使うと全 AD を否定できる |
 
-**範囲に注意。** `Game.AD` は外側の Lean の全勝利集合を量化する。標準 Lean の環境ではこの仮定を反証できる。一般選択への依存を禁止した証明を監査することと、AD が成り立つモデルを構成することは異なる。ここでは前者を実装した。`DetOn Γ` も対局と戦略は外側のままである。将来、内部モデルを扱うには、内部の集合、関数、戦略とその所属条件を別に定義する必要がある。
+**範囲に注意。** `Game.AD` は外側の Lean の全勝利集合を量化する。標準 Lean の環境ではこの仮定を反証できる。内部モデルの AD には `import Tsumugi.SetTheory` の `InternalAD` を使う。実数をすべて共有するとき、内側の集合で表せる勝利条件に限った `Game.DetOn` と同値になる。詳しくは[二つの宇宙と選択公理](InnerModels.ja.md)を参照。
 
 ## 6. 次の分野を加えるとき
 

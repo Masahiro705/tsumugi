@@ -1,5 +1,6 @@
 import TsumugiTest.Examples
 import TsumugiTest.Applications
+import TsumugiTest.SetTheory
 import Tsumugi.Game.Classical
 import Lean.Elab.Command
 import Lean.Util.CollectAxioms
@@ -67,3 +68,31 @@ run_cmd do
   check #[``Classical.choice] #[``Selector.ofClassical, ``AC.ofClassical, ``DC.ofClassical]
   check #[``propext, ``Quot.sound, ``Classical.choice] #[
     ``EM.ofClassical, ``Game.notAD, ``Game.exists_undetermined]
+  -- Shared set theory has no classical adapter. In particular the
+  -- outer choice principle in Worlds is part of the model hypotheses.
+  check #[] #[
+    ``SetTheory.Formula.Realize, ``SetTheory.Formula.absolute,
+    ``SetTheory.Formula.realize_congr, ``SetTheory.Formula.realize_subtype,
+    ``SetTheory.Formula.realize_over, ``SetTheory.ZF, ``SetTheory.ZFC,
+    ``SetTheory.InnerModel, ``SetTheory.IsPower.trace, ``SetTheory.ZF.definableSubset,
+    ``SetTheory.Constructible, ``SetTheory.Constructible.level_unique_iff,
+    ``SetTheory.Constructible.level_succ, ``SetTheory.Constructible.level_limit,
+    ``SetTheory.Constructible.ordinals, ``SetTheory.Constructible.bounded_separation,
+    ``SetTheory.Constructible.innerModel, ``SetTheory.Constructible.Reflection.remainder,
+    ``SetTheory.BaireCode, ``SetTheory.InternalAD, ``SetTheory.InternalAD.restrict_same,
+    ``SetTheory.InternalAD.determined_of_definition, ``SetTheory.InternalAD.parameters_escape,
+    ``SetTheory.LReal.allReals, ``SetTheory.Worlds, ``SetTheory.Worlds.model,
+    ``SetTheory.Worlds.ofRemainder, ``SetTheory.Worlds.ofReflection,
+    ``TsumugiTest.SetTheory.Sample.innerAD]
+  check #[``propext] #[
+    ``SetTheory.History.encode_decode, ``SetTheory.History.decode_encode,
+    ``SetTheory.bit_merge, ``SetTheory.PartitionGame.undetermined,
+    ``SetTheory.BaireCode.partition, ``SetTheory.LReal.partition_mem]
+  check #[``propext, ``Quot.sound] #[
+    ``SetTheory.Constructible.level_unique, ``SetTheory.internalAD_iff,
+    ``SetTheory.BaireCode.undetermined_of_ac, ``SetTheory.BaireCode.not_ac_of_ad,
+    ``SetTheory.LReal.not_ac, ``SetTheory.Worlds.detOn, ``SetTheory.Worlds.sharedPartition,
+    ``SetTheory.Worlds.missingPayoff, ``SetTheory.Worlds.powerGap,
+    ``SetTheory.Worlds.notAC, ``SetTheory.Worlds.notAD, ``SetTheory.Worlds.outerPowerOutside,
+    ``TsumugiTest.SetTheory.Sample.fromSection, ``TsumugiTest.SetTheory.twoDomains]
+  check #[``propext, ``Quot.sound, ``Classical.choice] #[``TsumugiTest.standardDomains]

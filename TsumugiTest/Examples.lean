@@ -1,6 +1,7 @@
 import Tsumugi
 import Tsumugi.Logic.Classical
 import Tsumugi.Order.AccRec
+import TsumugiTest.SetTheory
 
 /-! Examples and comparisons that keep classical dependencies out of the core. -/
 
@@ -60,5 +61,13 @@ theorem last_eq (uc : UniqueChoice.{0}) :
 example : Tsumugi.WellFounded.fix UniqueChoice.ofClassical Nat.lt_wfRel.wf lastStep 4 =
     (⟨4, by decide⟩ : Fin 5) :=
   congrFun (last_eq UniqueChoice.ofClassical) 4
+
+open Tsumugi.SetTheory TsumugiTest.SetTheory.Sample in
+/-- A concrete domain change in standard Lean. The test structure is
+only a model of the game vocabulary, with no ZF claim. -/
+theorem standardDomains :
+    ∃ W, InternalAD (edge W) inside Obj.atom .space ∧
+      ¬ InternalAD (edge W) (UniverseClass Obj) Obj.atom .space :=
+  fromSection (Game.sectionOfAC AC.ofClassical)
 
 end TsumugiTest

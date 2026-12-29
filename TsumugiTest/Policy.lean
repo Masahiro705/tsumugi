@@ -1,5 +1,6 @@
 import Tsumugi
 import Tsumugi.Game
+import Tsumugi.SetTheory
 import Tsumugi.Topology.Baire
 import Tsumugi.Game.Classical
 import Tsumugi.Logic.Classical
