@@ -49,6 +49,9 @@ run_cmd do
 #tsumugi_inputs Game.chooseOfDetermined [EM, Determined]
 #tsumugi_inputs Game.adToCountableChoice [AD]
 #tsumugi_inputs Worlds.powerGap [BaireCode, Worlds]
+#tsumugi_inputs Worlds.ofLevelDefinition [BaireCode, ZFC, Constructible.LevelDefinition,
+  Constructible.GraphReflection, InternalADIn]
+#tsumugi_inputs Worlds.ofReflectionIn [BaireCode, ZFC, Constructible.Reflection, InternalADIn]
 #tsumugi_inputs Worlds.ofReflection [BaireCode, EM, ZFC, Constructible.Reflection, InternalAD]
 
 /-- error: Tsumugi.EM.decidable: expected named inputs [], found [Tsumugi.EM, Tsumugi.UniqueChoice] -/

@@ -11,7 +11,11 @@ open Lean
 run_cmd do
   let env ← getEnv
   let mut audited : NameSet := {}
-  let mut pending := #[`TsumugiTest.Policy]
+  let some policy := env.getModuleIdx? `TsumugiTest.Policy
+    | throwError "The final axiom policy was not built"
+  unless env.header.moduleData[policy.toNat]!.imports.any (·.module == `TsumugiTest.Targets) do
+    throwError "The policy must import the same targets as the version report"
+  let mut pending := #[`TsumugiTest.Targets]
   while let some mod := pending.back? do
     pending := pending.pop
     if audited.contains mod then continue
@@ -29,7 +33,7 @@ run_cmd do
       unless path.extension == some "lean" do continue
       let mod := (path.withExtension "").components.foldl Name.str Name.anonymous
       if folder != "TsumugiTest" && !audited.contains mod then
-        throwError "{path} is missing from TsumugiTest.Policy. Import it via its library entry point."
+        throwError "{path} is missing from TsumugiTest.Targets. Import it via its library entry point."
       if (env.getModuleIdx? mod).isNone then
         throwError "{path} is missing from the TsumugiTest build."
       checked := checked + 1

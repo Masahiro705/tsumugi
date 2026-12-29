@@ -1,0 +1,15 @@
+import Tsumugi
+import Tsumugi.Data.PartialMap
+import Tsumugi.Game
+import Tsumugi.SetTheory
+import Tsumugi.Topology.Baire
+import Tsumugi.Game.Classical
+import Tsumugi.Logic.Classical
+import Tsumugi.Order.AccGraph
+import Lean.Elab.Command
+import Tsumugi.Tactic
+
+/-!
+Public entry points for the audit. Keep test assertions out of this module
+so the version report can run even when an exact budget has changed.
+-/

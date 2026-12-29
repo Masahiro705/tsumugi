@@ -182,17 +182,17 @@ theorem contains (ord : ∃ i, IsOrdinal E i) : Constructible E wf a a := by
 include wf in
 /-- Ordinal comparison in the ambient structure. The induction on the
 second variable is nested inside the induction on the first. -/
-theorem compare_ordinals (em : EM)
+theorem compare_ordinals_of_mem (mem : ∀ x y, E x y ∨ ¬ E x y)
     (ext : ∀ x y, (∀ z, E z x ↔ E z y) → x = y) (i j : U)
     (hi : IsOrdinal E i) (hj : IsOrdinal E j) : E i j ∨ i = j ∨ E j i := by
   induction i using Tsumugi.WellFounded.inductionProp wf generalizing j with
   | step i ih =>
     induction j using Tsumugi.WellFounded.inductionProp wf with
     | step j jh =>
-      cases em (E i j) with
+      cases mem i j with
       | inl h => exact .inl h
       | inr hij =>
-        cases em (E j i) with
+        cases mem j i with
         | inl h => exact .inr (.inr h)
         | inr hji =>
           right
@@ -210,6 +210,12 @@ theorem compare_ordinals (em : EM)
             · exact False.elim (hij (hj.1 hz hzj))
             · exact False.elim (hij hzj)
             · exact hz
+
+include wf in
+theorem compare_ordinals (em : EM)
+    (ext : ∀ x y, (∀ z, E z x ↔ E z y) → x = y) (i j : U)
+    (hi : IsOrdinal E i) (hj : IsOrdinal E j) : E i j ∨ i = j ∨ E j i :=
+  compare_ordinals_of_mem E wf (fun _ _ => em _) ext i j hi hj
 
 /-- The most recent variable is a transitive set. -/
 private def transitiveFormula {n : Nat} : Formula (n+1) :=
@@ -236,12 +242,15 @@ theorem realize_ordinal {M : Class U} (tr : Transitive E M) {x : U} (hx : M x)
 
 /-- If `i` is not already present by stage `i`, its elements are precisely
 the ordinals of that stage. This argument works even for a large seed. -/
-theorem ordinal_def (em : EM) (ext : ∀ x y, (∀ z, E z x ↔ E z y) → x = y)
+theorem ordinal_def_of_mem
+    (memEM : ∀ x y, E x y ∨ ¬ E x y)
+    (diag : ∀ i, IsOrdinal E i → level E wf a i i ∨ ¬ level E wf a i i)
+    (ext : ∀ x y, (∀ z, E z x ↔ E z y) → x = y)
     (i : U) (hi : IsOrdinal E i) : Def E (level E wf a i) i := by
   induction i using Tsumugi.WellFounded.inductionProp wf with
   | step i ih =>
     have tr := level_transitive E wf a hi.1
-    cases em (level E wf a i i) with
+    cases diag i hi with
     | inl h => exact le_def E tr h
     | inr absent =>
       refine ⟨0, ordinalFormula, Fin.elim0, fun z => Fin.elim0 z, fun z => ?_⟩
@@ -252,10 +261,14 @@ theorem ordinal_def (em : EM) (ext : ∀ x y, (∀ z, E z x ↔ E z y) → x = y
         exact ⟨mem, (realize_ordinal E tr mem Fin.elim0).mpr hz'⟩
       · rintro ⟨mem, ord⟩
         have hz := (realize_ordinal E tr mem Fin.elim0).mp ord
-        rcases compare_ordinals E wf em ext z i hz hi with h | rfl | h
+        rcases compare_ordinals_of_mem E wf memEM ext z i hz hi with h | rfl | h
         · exact h
         · exact False.elim (absent mem)
         · exact False.elim (absent (tr h mem))
+
+theorem ordinal_def (em : EM) (ext : ∀ x y, (∀ z, E z x ↔ E z y) → x = y)
+    (i : U) (hi : IsOrdinal E i) : Def E (level E wf a i) i :=
+  ordinal_def_of_mem E wf a (fun _ _ => em _) (fun _ _ => em _) ext i hi
 
 /-- Every ambient ordinal belongs to L(a) when the ordinals have no last
 element. No assumption that L(a) itself satisfies ZF is required. -/

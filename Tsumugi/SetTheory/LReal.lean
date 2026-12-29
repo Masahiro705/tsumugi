@@ -1,4 +1,4 @@
-import Tsumugi.SetTheory.Closure
+import Tsumugi.SetTheory.Stages
 import Tsumugi.SetTheory.InternalChoice
 
 /-!
@@ -87,7 +87,18 @@ theorem ad_iff : InternalAD E (LReal E wf c) c.real c.space ↔
     DetOn (Payoffs E (LReal E wf c) c.real c.space) :=
   internalAD_iff (allReals wf c)
 
+theorem adIn_iff : InternalADIn E (LReal E wf c) c.real c.space ↔
+    InternalAD E (LReal E wf c) c.real c.space :=
+  internalADIn_iff_of_transitive (transitive wf c)
+
 variable (v : ZF E (UniverseClass U))
+
+include v in
+/-- The uniform stage formula and graph reflection suffice over outer ZF.
+The bound for the seed is a theorem about the real codes. -/
+theorem innerModel_of_definition (d : LevelDefinition E wf c.space)
+    (reflect : GraphReflection E wf c.space) : InnerModel E (LReal E wf c) :=
+  (d.reflection v (c.seed_bound v) reflect).innerModel v
 
 /-- In this presentation ω is the union of all the real codes. Each
 natural number lies in a sufficiently long first block. -/
@@ -158,16 +169,24 @@ theorem no_representatives {t : U} (rep : Represents (payoff E c.real t)) :
 include v ad in
 /-- A single family witnessed in both domains, with no inner transversal.
 Even the outer existence of a transversal is unnecessary here. -/
-theorem obstruction :
-    ∃ f, LReal E wf c f ∧ IsPartition E (UniverseClass U) f ∧
+theorem obstruction_spec :
+    ∃ f, (∀ a, E a f ↔ ∃ x, c.Fibre x a) ∧ LReal E wf c f ∧ IsPartition E (UniverseClass U) f ∧
       IsPartition E (LReal E wf c) f ∧
       ∀ t, IsTransversal E (UniverseClass U) f t → ¬ LReal E wf c t := by
   obtain ⟨f, _, part, spec⟩ := c.partition (transitive_universe E) trivial trivial v
   have mf := partition_mem wf c v (f := f) (fun a => spec a trivial)
-  refine ⟨f, mf, part, part.restrict (transitive wf c) (included_universe _) mf, ?_⟩
+  refine ⟨f, (fun a => spec a trivial), mf, part, part.restrict (transitive wf c) (included_universe _) mf, ?_⟩
   intro t one
   have rep := c.represents (transitive_universe E) trivial trivial v spec one
   exact no_representatives wf c v ad rep.2
+
+include v ad in
+theorem obstruction :
+    ∃ f, LReal E wf c f ∧ IsPartition E (UniverseClass U) f ∧
+      IsPartition E (LReal E wf c) f ∧
+      ∀ t, IsTransversal E (UniverseClass U) f t → ¬ LReal E wf c t := by
+  obtain ⟨f, _, witness⟩ := obstruction_spec wf c v ad
+  exact ⟨f, witness⟩
 
 include v ad in
 theorem not_ac : ¬ InternalAC E (LReal E wf c) := by

@@ -1,13 +1,4 @@
-import Tsumugi
-import Tsumugi.Data.PartialMap
-import Tsumugi.Game
-import Tsumugi.SetTheory
-import Tsumugi.Topology.Baire
-import Tsumugi.Game.Classical
-import Tsumugi.Logic.Classical
-import Tsumugi.Order.AccGraph
-import Lean.Elab.Command
-import Tsumugi.Tactic
+import TsumugiTest.Targets
 import TsumugiTest.Tactic
 
 /-!
@@ -16,8 +7,8 @@ import TsumugiTest.Tactic
 Keep this test outside Lean's `module` mode so that private declarations are
 available. Check by **defining module**, including generated declarations and
 names outside the `Tsumugi` namespace. Propagate actual axioms backwards
-through the checked declarations. Compare Lean’s imported summary separately. The exact budgets of selected
-results are tested separately in `TsumugiTest.Axioms`.
+through the checked declarations. Compare Lean’s imported summary
+separately. See `TsumugiTest.Axioms` for the exact budgets of selected results.
 -/
 
 open Lean

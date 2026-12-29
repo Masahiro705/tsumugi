@@ -1,4 +1,4 @@
-import Tsumugi.SetTheory.Basic
+import Tsumugi.SetTheory.ZF
 import Tsumugi.Game
 
 /-!
@@ -13,7 +13,8 @@ plays and strategies, leaving the payoff guard intact.
 The representation hypotheses (e.g. injectivity and exhaustiveness of the
 codes in `R`) belong to the application. The transfer results here work for
 any coding function. `Subset` uses the ambient relation, which gives the
-same test on internal objects in a transitive class.
+same test on internal objects in a transitive class. For an arbitrary
+domain, use `InternalADIn` and `PayoffsIn` to restrict the subset test too.
 -/
 
 namespace Tsumugi.SetTheory
@@ -148,7 +149,7 @@ def AllReals : Prop := ∀ x, M (real x)
 /-- Interpret a set as a predicate on plays. -/
 def payoff (a : U) : Payoff := fun x => E (real x) a
 
-/-- Payoffs represented by the class's subsets of the real line. -/
+/-- Payoffs represented by ambient subsets of the real line belonging to the class. -/
 def Payoffs (E : MembershipRel U) (M : Class U) (real : Play → U) (R : U)
     (W : Payoff) : Prop :=
   ∃ a, M a ∧ Subset E a R ∧ payoff E real a = W
@@ -159,11 +160,34 @@ def InternalDetermined (W : Payoff) : Prop :=
   (∃ c, M (real c) ∧ ∀ x, M (real x) → Follows .first (decodeStrategy c) x → W x) ∨
   (∃ c, M (real c) ∧ ∀ x, M (real x) → Follows .second (decodeStrategy c) x → ¬ W x)
 
-/-- Determinacy for the class's own games on the natural numbers. -/
+/-- Determinacy for the ambient subsets of `R` belonging to the class.
+Use `InternalADIn` to interpret subsethood inside a nontransitive domain. -/
 def InternalAD (E : MembershipRel U) (M : Class U) (real : Play → U) (R : U) : Prop :=
   ∀ a, M a → Subset E a R → InternalDetermined M real (payoff E real a)
 
+/-- In a general domain, quantify over the elements visible in that domain
+when checking subsethood. As before, the coding function is supplied externally. -/
+def PayoffsIn (E : MembershipRel U) (M : Class U) (real : Play → U) (R : U)
+    (W : Payoff) : Prop :=
+  ∃ a, M a ∧ SubsetIn E M a R ∧ payoff E real a = W
+
+/-- All four domains of quantification are guarded, including the elements
+of a candidate payoff. This does not require transitivity. -/
+def InternalADIn (E : MembershipRel U) (M : Class U) (real : Play → U) (R : U) : Prop :=
+  ∀ a, M a → SubsetIn E M a R → InternalDetermined M real (payoff E real a)
+
 variable {E M real R} {N : Class U}
+
+theorem InternalADIn.toInternalAD (ad : InternalADIn E M real R) : InternalAD E M real R :=
+  fun a ha sub => ad a ha (fun _ _ hz => sub hz)
+
+theorem internalADIn_iff_of_transitive (tr : Transitive E M) :
+    InternalADIn E M real R ↔ InternalAD E M real R :=
+  ⟨InternalADIn.toInternalAD, fun ad a ha sub => ad a ha ((subsetIn_iff tr ha).mp sub)⟩
+
+theorem payoffsIn_iff_of_transitive (tr : Transitive E M) (W : Payoff) :
+    PayoffsIn E M real R W ↔ Payoffs E M real R W :=
+  exists_congr fun _ => and_congr_right fun ha => and_congr (subsetIn_iff tr ha) Iff.rfl
 
 theorem allReals_of_mem (ht : Transitive E M) (hR : M R)
     (codes : ∀ x, E (real x) R) : AllReals M real :=
@@ -196,6 +220,16 @@ theorem internalDetermined_iff (h : AllReals M real) (W : Payoff) :
 /-- Sharing all reals removes exactly the guards on plays and strategies. -/
 theorem internalAD_iff (h : AllReals M real) :
     InternalAD E M real R ↔ DetOn (Payoffs E M real R) := by
+  constructor
+  · rintro ad _ ⟨a, ha, sub, rfl⟩
+    exact (internalDetermined_iff h _).mp (ad a ha sub)
+  · intro det a ha sub
+    exact (internalDetermined_iff h _).mpr (det _ ⟨a, ha, sub, rfl⟩)
+
+/-- With all real codes present, the internally computed payoff family
+is the only restriction left in the fully guarded statement. -/
+theorem internalADIn_iff (h : AllReals M real) :
+    InternalADIn E M real R ↔ DetOn (PayoffsIn E M real R) := by
   constructor
   · rintro ad _ ⟨a, ha, sub, rfl⟩
     exact (internalDetermined_iff h _).mp (ad a ha sub)

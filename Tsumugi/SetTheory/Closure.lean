@@ -56,14 +56,30 @@ theorem ZF.inductiveOrdinal (zf : ZF E (UniverseClass U)) :
       · exact sub h
       · exact hxb
 
+/-- Excluded middle restricted to first-order statements with internal parameters. -/
+def FormulaEM (E : MembershipRel U) (M : Class U) : Prop :=
+  ∀ {n : Nat} (φ : Formula n) (ρ : Fin n → U), InClass M ρ →
+    φ.Realize E M ρ ∨ ¬ φ.Realize E M ρ
+
+/-- Atomic membership is covered by the ambient model's own logic. -/
+theorem ZF.mem_em (zf : ZF E (UniverseClass U)) (x y : U) : E x y ∨ ¬ E x y :=
+  zf.logic (.mem newest newest.succ : Formula 2) (extend x (fun _ => y)) (fun _ => trivial)
+
 /-- For a nonempty comprehension, map each rejected element to one
 accepted element. The image under this definable map is the desired set.
 The argument works with the guarded quantifiers of any domain. -/
-theorem Replacement.separation {M : Class U} (rep : Replacement E M) (em : EM)
+theorem Replacement.separation_of_logic {M : Class U} (rep : Replacement E M)
+    (logic : FormulaEM E M)
     (empty : ∃ o, M o ∧ ∀ z, M z → ¬ E z o) : Separation E M := by
   intro n φ ρ hρ a ha
   let P (x : U) := φ.Realize E M (extend x ρ)
-  cases em (∃ c, M c ∧ E c a ∧ P c) with
+  have testEx : (∃ c, M c ∧ E c a ∧ P c) ∨ ¬ ∃ c, M c ∧ E c a ∧ P c := by
+    let θ := Formula.bex newest φ.weaken
+    have transfer : θ.Realize E M (extend a ρ) ↔ ∃ c, M c ∧ E c a ∧ P c :=
+      exists_congr fun c => and_congr Iff.rfl
+        (and_congr Iff.rfl (φ.realize_weaken E M c a ρ))
+    exact (or_congr transfer (not_congr transfer)).mp (logic θ _ (hρ.extend ha))
+  cases testEx with
   | inr none =>
     obtain ⟨o, ho, e⟩ := empty
     exact ⟨o, ho, fun z hz => ⟨fun h => False.elim (e z hz h),
@@ -81,7 +97,7 @@ theorem Replacement.separation {M : Class U} (rep : Replacement E M) (em : EM)
       exact or_congr (and_congr h Iff.rfl) (and_congr (not_congr h) Iff.rfl)
     have single (x : U) (hx : M x) (_ : E x a) : HasUnique fun y => M y ∧ G x y := by
       have graph : ∃ t, M t ∧ ∀ y, G x y ↔ y = t := by
-        cases em (P x) with
+        cases logic φ _ (hρ.extend hx) with
         | inl h =>
           exact ⟨x, hx, fun y => (spec x y).trans
             ⟨fun g => g.elim And.right (fun k => False.elim (k.1 h)), fun e => .inl ⟨h, e⟩⟩⟩
@@ -100,6 +116,10 @@ theorem Replacement.separation {M : Class U} (rep : Replacement E M) (em : EM)
       · exact ⟨hca, good⟩
     · rintro ⟨h, g⟩
       exact ⟨z, hz, h, (spec z z).mpr (.inl ⟨g, rfl⟩)⟩
+
+theorem Replacement.separation {M : Class U} (rep : Replacement E M) (em : EM)
+    (empty : ∃ o, M o ∧ ∀ z, M z → ¬ E z o) : Separation E M :=
+  rep.separation_of_logic (fun _ _ _ => em _) empty
 
 namespace Constructible
 
@@ -121,10 +141,11 @@ theorem of_def {i x : U} (hi : IsOrdinal E i) (hx : Def E (level E wf a i) x) :
   obtain ⟨j, hj, hij⟩ := zf.nextOrdinal i hi
   exact ⟨j, hj, (level_iff E wf a j x).mpr (.inr ⟨i, hij, hx⟩)⟩
 
-include em zf in
+include zf in
 /-- A finite tuple of constructible parameters fits in a common stage,
 which can be required to contain any previously given stage. -/
-theorem common_level {n : Nat} (ρ : Fin n → U) (hρ : InClass (Constructible E wf a) ρ)
+theorem common_level_of_mem (mem : ∀ x y, E x y ∨ ¬ E x y)
+    {n : Nat} (ρ : Fin n → U) (hρ : InClass (Constructible E wf a) ρ)
     {i : U} (hi : IsOrdinal E i) :
     ∃ j, IsOrdinal E j ∧ Included (level E wf a i) (level E wf a j) ∧
       InClass (level E wf a j) ρ := by
@@ -135,7 +156,7 @@ theorem common_level {n : Nat} (ρ : Fin n → U) (hρ : InClass (Constructible 
     obtain ⟨k, hk, head⟩ := hρ newest
     have join : ∃ l, IsOrdinal E l ∧ Included (level E wf a j) (level E wf a l) ∧
         level E wf a l (ρ newest) := by
-      rcases compare_ordinals E wf em zf.ext_universe j k hj hk with h | rfl | h
+      rcases compare_ordinals_of_mem E wf mem zf.ext_universe j k hj hk with h | rfl | h
       · exact ⟨k, hk, level_mono E wf a hk.1 h, head⟩
       · exact ⟨j, hj, fun _ hx => hx, head⟩
       · exact ⟨j, hj, fun _ hx => hx, level_mono E wf a hj.1 h head⟩
@@ -146,13 +167,20 @@ theorem common_level {n : Nat} (ρ : Fin n → U) (hρ : InClass (Constructible 
     · exact sub' (tail ⟨m, Nat.lt_of_succ_lt_succ hm⟩)
 
 include em zf in
-theorem pair {x y : U} (hx : Constructible E wf a x) (hy : Constructible E wf a y) :
+theorem common_level {n : Nat} (ρ : Fin n → U) (hρ : InClass (Constructible E wf a) ρ)
+    {i : U} (hi : IsOrdinal E i) :
+    ∃ j, IsOrdinal E j ∧ Included (level E wf a i) (level E wf a j) ∧
+      InClass (level E wf a j) ρ :=
+  common_level_of_mem E wf a zf (fun _ _ => em _) ρ hρ hi
+
+include zf in
+theorem pair_of_mem (mem : ∀ x y, E x y ∨ ¬ E x y) {x y : U} (hx : Constructible E wf a x) (hy : Constructible E wf a y) :
     ∃ p, Constructible E wf a p ∧ ∀ z, E z p ↔ z = x ∨ z = y := by
   obtain ⟨p, _, hp⟩ := zf.pair x trivial y trivial
   refine ⟨p, ?_, fun z => hp z trivial⟩
   obtain ⟨i, hi, hxi⟩ := hx
   obtain ⟨j, hj, sub, hyj⟩ :=
-    common_level E wf a em zf (fun _ : Fin 1 => y) (fun _ => hy) hi
+    common_level_of_mem E wf a zf mem (fun _ : Fin 1 => y) (fun _ => hy) hi
   have hxj := sub hxi
   refine of_def E wf a zf hj ⟨2, .disj (.eq newest newest.succ) (.eq newest newest.succ.succ),
     extend x (fun _ : Fin 1 => y), hyj.extend hxj, fun z => ?_⟩
@@ -160,6 +188,11 @@ theorem pair {x y : U} (hx : Constructible E wf a x) (hy : Constructible E wf a 
   rcases h with rfl | rfl
   · exact hxj
   · exact hyj newest
+
+include em zf in
+theorem pair {x y : U} (hx : Constructible E wf a x) (hy : Constructible E wf a y) :
+    ∃ p, Constructible E wf a p ∧ ∀ z, E z p ↔ z = x ∨ z = y :=
+  pair_of_mem E wf a zf (fun _ _ => em _) hx hy
 
 include zf in
 theorem union {x : U} (hx : Constructible E wf a x) :
@@ -221,23 +254,28 @@ theorem bounded_separation {n : Nat} (φ : Formula (n+1)) (hb : φ.Bounded)
   have hxj := sub hxi
   exact separate_at E wf a zf hj φ hb hjρ hxj
 
-include em zf in
-/-- Assemble the inner model with just the two remaining obligations. -/
-theorem innerModel (rest : Remainder E wf a) : InnerModel E (Constructible E wf a) := by
+include zf in
+/-- It suffices to decide formulas of the inner class and membership
+of each ordinal in its own level. The latter gives ordinal inclusion. -/
+theorem innerModel_of_logic (logic : FormulaEM E (Constructible E wf a))
+    (diag : ∀ i, IsOrdinal E i → level E wf a i i ∨ ¬ level E wf a i i)
+    (rest : Remainder E wf a) : InnerModel E (Constructible E wf a) := by
   have tr := transitive E wf a
-  have ord := ordinals E wf a em zf.ext_universe zf.nextOrdinal
+  have ord : ∀ ⦃i⦄, IsOrdinal E i → Constructible E wf a i :=
+    fun i hi => of_def E wf a zf hi
+      (ordinal_def_of_mem E wf a zf.mem_em diag zf.ext_universe i hi)
   have empty : ∃ o, Constructible E wf a o ∧ ∀ z, Constructible E wf a z → ¬ E z o := by
     obtain ⟨o, _, ho⟩ := zf.empty
     have ho' : IsOrdinal E o :=
       ⟨fun _ _ _ h => False.elim (ho _ trivial h), fun _ h => False.elim (ho _ trivial h)⟩
     exact ⟨o, ord ho', fun x _ => ho x trivial⟩
-  refine ⟨tr, ord, ⟨fun _ _ _ => em _, ?_, empty, ?_, ?_, rest.power, ?_, ?_,
-    Replacement.separation rest.replacement em empty, rest.replacement⟩⟩
+  refine ⟨tr, ord, ⟨logic, ?_, empty, ?_, ?_, rest.power, ?_, ?_,
+    Replacement.separation_of_logic rest.replacement logic empty, rest.replacement⟩⟩
   · intro x hx y hy h
     exact zf.ext_universe x y fun z =>
       ⟨fun hz => (h z (tr hz hx)).mp hz, fun hz => (h z (tr hz hy)).mpr hz⟩
   · intro x hx y hy
-    obtain ⟨p, hp, h⟩ := pair E wf a em zf hx hy
+    obtain ⟨p, hp, h⟩ := pair_of_mem E wf a zf zf.mem_em hx hy
     exact ⟨p, hp, fun z _ => h z⟩
   · intro x hx
     obtain ⟨b, hb, h⟩ := union E wf a zf hx
@@ -252,6 +290,11 @@ theorem innerModel (rest : Remainder E wf a) : InnerModel E (Constructible E wf 
   · rintro x hx ⟨y, _, hy⟩
     obtain ⟨z, _, hz, h⟩ := zf.foundation x trivial ⟨y, trivial, hy⟩
     exact ⟨z, tr hz hx, hz, fun w _ => h w trivial⟩
+
+include em zf in
+/-- Assemble the inner model with just the two remaining obligations. -/
+theorem innerModel (rest : Remainder E wf a) : InnerModel E (Constructible E wf a) :=
+  innerModel_of_logic E wf a zf (fun _ _ _ => em _) (fun _ _ => em _) rest
 
 end Constructible
 end Tsumugi.SetTheory

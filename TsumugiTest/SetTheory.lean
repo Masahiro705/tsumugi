@@ -101,8 +101,64 @@ theorem fromSection (h : HasSection) :
 
 end Sample
 
+namespace Nontransitive
+
+inductive Obj where
+  | atom (x : Play)
+  | space
+  | bad
+  | stray
+
+def M : Obj → Prop
+  | .stray => False
+  | _ => True
+
+def edge (W : Payoff) : Obj → Obj → Prop
+  | .atom _, .space => True
+  | .atom x, .bad => W x
+  | .stray, .bad => True
+  | _, _ => False
+
+/-- A nontransitive domain sees only reals in `bad`. The ambient domain
+also sees `stray`, so the ambient subset test discards this game. -/
+theorem mismatch (W : Payoff) (bad : ¬ Determined W) : InternalAD (edge W) M Obj.atom .space ∧
+    ¬ InternalADIn (edge W) M Obj.atom .space ∧ ¬ Transitive (edge W) M := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro a ha sub
+    cases a with
+    | atom _ => exact .inr ⟨fun _ => 0, trivial, fun _ _ _ h => h⟩
+    | space => exact .inl ⟨fun _ => 0, trivial, fun _ _ _ => trivial⟩
+    | bad => exact False.elim (show False from sub (z := .stray) trivial)
+    | stray => exact False.elim ha
+  · intro ad
+    have h : SubsetIn (edge W) M .bad .space := by
+      intro x hx hx'
+      cases x <;> first | exact trivial | exact hx' | exact hx
+    exact bad ((internalDetermined_iff (M := M) (real := Obj.atom) (fun _ => trivial)
+      (payoff (edge W) Obj.atom .bad)).mp (ad .bad trivial h))
+  · intro ht
+    exact ht (x := .stray) (y := .bad) trivial trivial
+
+theorem fromSection (h : HasSection) :
+    ∃ W, InternalAD (edge W) M Obj.atom .space ∧
+      ¬ InternalADIn (edge W) M Obj.atom .space ∧ ¬ Transitive (edge W) M := by
+  obtain ⟨s, hs⟩ := h
+  exact ⟨_, mismatch _ (undetermined s hs)⟩
+
+end Nontransitive
+
 universe u
 variable {U : Type u} {E : MembershipRel U} {wf : _root_.WellFounded E} {c : BaireCode E}
+
+example (w : Worlds E wf c) : InternalADIn E (LReal E wf c) c.real c.space := w.adIn
+
+example (v : ZF E (UniverseClass U)) (d : Constructible.LevelDefinition E wf c.space)
+    (reflect : Constructible.GraphReflection E wf c.space) : InnerModel E (LReal E wf c) :=
+  LReal.innerModel_of_definition wf c v d reflect
+
+example (v : ZFC E (UniverseClass U)) (h : Constructible.Reflection E wf c.space)
+    (ad : InternalAD E (LReal E wf c) c.real c.space) : Worlds E wf c :=
+  Worlds.ofReflectionIn v h ((LReal.adIn_iff wf c).mpr ad)
 
 -- The same parameter supplies both branches without installing an instance.
 theorem twoDomains (w : Worlds E wf c) :

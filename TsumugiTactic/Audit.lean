@@ -100,6 +100,8 @@ private def category (n : Name) : Option String :=
   else if #[`Tsumugi.SetTheory.Worlds, `Tsumugi.SetTheory.InnerModel, `Tsumugi.SetTheory.ZF,
       `Tsumugi.SetTheory.ZFC, `Tsumugi.SetTheory.InternalAC, `Tsumugi.SetTheory.InternalAD,
       `Tsumugi.SetTheory.InternalADIn, `Tsumugi.SetTheory.BaireCode,
+      `Tsumugi.SetTheory.FormulaEM, `Tsumugi.SetTheory.Constructible.Represented,
+      `Tsumugi.SetTheory.Constructible.LevelDefinition, `Tsumugi.SetTheory.Constructible.GraphReflection,
       `Tsumugi.SetTheory.Constructible.Reflection, `Tsumugi.SetTheory.Constructible.Remainder].contains n
     then some "model"
   else none

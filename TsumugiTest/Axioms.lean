@@ -83,7 +83,13 @@ run_cmd do
   -- Shared set theory has no classical adapter. In particular the
   -- outer choice principle in Worlds is part of the model hypotheses.
   check #[] #[
-    ``SetTheory.Formula.Realize, ``SetTheory.Formula.absolute,
+    ``SetTheory.InternalADIn, ``SetTheory.internalADIn_iff_of_transitive,
+    ``SetTheory.payoffsIn_iff_of_transitive, ``SetTheory.Replacement.separation_of_logic,
+    ``SetTheory.Constructible.Represented.power_iff, ``SetTheory.Constructible.Reflection.innerModel,
+    ``SetTheory.Worlds.ofReflectionIn, ``SetTheory.BaireCode.seed_bound,
+    ``SetTheory.Constructible.LevelDefinition.represented, ``SetTheory.Constructible.LevelDefinition.bounded,
+    ``SetTheory.LReal.innerModel_of_definition, ``SetTheory.Worlds.ofLevelDefinition,
+    ``SetTheory.Worlds.adIn, ``SetTheory.Formula.Realize, ``SetTheory.Formula.absolute,
     ``SetTheory.Formula.realize_congr, ``SetTheory.Formula.realize_subtype,
     ``SetTheory.Formula.realize_over, ``SetTheory.ZF, ``SetTheory.ZFC,
     ``SetTheory.InnerModel, ``SetTheory.IsPower.trace, ``SetTheory.ZF.definableSubset,
@@ -101,7 +107,8 @@ run_cmd do
     ``SetTheory.bit_merge, ``SetTheory.PartitionGame.undetermined,
     ``SetTheory.BaireCode.partition, ``SetTheory.LReal.partition_mem]
   check #[``propext, ``Quot.sound] #[
-    ``SetTheory.Constructible.level_unique, ``SetTheory.internalAD_iff,
+    ``SetTheory.internalADIn_iff, ``TsumugiTest.SetTheory.Nontransitive.fromSection,
+    ``SetTheory.Worlds.sharedPartition_spec, ``SetTheory.Constructible.level_unique, ``SetTheory.internalAD_iff,
     ``SetTheory.BaireCode.undetermined_of_ac, ``SetTheory.BaireCode.not_ac_of_ad,
     ``SetTheory.LReal.not_ac, ``SetTheory.Worlds.detOn, ``SetTheory.Worlds.sharedPartition,
     ``SetTheory.Worlds.missingPayoff, ``SetTheory.Worlds.powerGap,

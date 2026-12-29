@@ -1,5 +1,4 @@
 import Tsumugi.SetTheory.LReal
-import Tsumugi.SetTheory.Reflection
 import Tsumugi.SetTheory.DefinableGames
 
 /-!
@@ -42,6 +41,21 @@ theorem ofReflection (em : EM) (v : ZFC E (UniverseClass U))
     (ad : InternalAD E (LReal E wf c) c.real c.space) : Worlds E wf c :=
   ofRemainder em v (h.remainder em v.toZF) ad
 
+/-- Fully relativized AD and the hierarchy assumptions suffice. All logic
+used to construct the inner model comes from the outer first-order ZF. -/
+theorem ofReflectionIn (v : ZFC E (UniverseClass U))
+    (h : Constructible.Reflection E wf c.space)
+    (ad : InternalADIn E (LReal E wf c) c.real c.space) : Worlds E wf c :=
+  ⟨v, (h.innerModel v.toZF).zf, ad.toInternalAD⟩
+
+/-- A uniform first-order definition of stage membership replaces the two
+separate obligations of stage representation and power-set bounds. -/
+theorem ofLevelDefinition (v : ZFC E (UniverseClass U))
+    (d : Constructible.LevelDefinition E wf c.space)
+    (reflect : Constructible.GraphReflection E wf c.space)
+    (ad : InternalADIn E (LReal E wf c) c.real c.space) : Worlds E wf c :=
+  ⟨v, (LReal.innerModel_of_definition wf c v.toZF d reflect).zf, ad.toInternalAD⟩
+
 variable (w : Worlds E wf c)
 include w
 
@@ -49,6 +63,9 @@ theorem model (em : EM) : InnerModel E (LReal E wf c) :=
   ⟨LReal.transitive wf c,
     Constructible.ordinals E wf c.space em w.outer.toZF.ext_universe w.outer.toZF.nextOrdinal,
     w.inner⟩
+
+theorem adIn : InternalADIn E (LReal E wf c) c.real c.space :=
+  (LReal.adIn_iff wf c).mpr w.ad
 
 theorem detOn : DetOn (Payoffs E (LReal E wf c) c.real c.space) :=
   (LReal.ad_iff wf c).mp w.ad
@@ -70,16 +87,27 @@ theorem notAD : ¬ InternalAD E (UniverseClass U) c.real c.space := by
 
 /-- Witness the difference on one and the same family of disjoint sets.
 All its members and their individual elements are shared. -/
+theorem sharedPartition_spec :
+    ∃ f, (∀ a, E a f ↔ ∃ x, c.Fibre x a) ∧
+      LReal E wf c f ∧ IsPartition E (LReal E wf c) f ∧
+      IsPartition E (UniverseClass U) f ∧
+      (∃ t, IsTransversal E (UniverseClass U) f t) ∧
+      (∀ t, IsTransversal E (UniverseClass U) f t → ¬ LReal E wf c t) ∧
+      ¬ ∃ t, IsTransversal E (LReal E wf c) f t := by
+  obtain ⟨f, spec, mf, p, q, outside⟩ := LReal.obstruction_spec wf c w.outer.toZF w.ad
+  refine ⟨f, spec, mf, q, p, w.outer.ac f trivial p, outside, ?_⟩
+  rintro ⟨t, one⟩
+  exact outside t (one.lift (LReal.transitive wf c) (included_universe _) mf) one.1
+
+/-- Forget the description of the partition when only the gap is needed. -/
 theorem sharedPartition :
     ∃ f, LReal E wf c f ∧ IsPartition E (LReal E wf c) f ∧
       IsPartition E (UniverseClass U) f ∧
       (∃ t, IsTransversal E (UniverseClass U) f t) ∧
       (∀ t, IsTransversal E (UniverseClass U) f t → ¬ LReal E wf c t) ∧
       ¬ ∃ t, IsTransversal E (LReal E wf c) f t := by
-  obtain ⟨f, mf, p, q, outside⟩ := LReal.obstruction wf c w.outer.toZF w.ad
-  refine ⟨f, mf, q, p, w.outer.ac f trivial p, outside, ?_⟩
-  rintro ⟨t, one⟩
-  exact outside t (one.lift (LReal.transitive wf c) (included_universe _) mf) one.1
+  obtain ⟨f, _, witness⟩ := w.sharedPartition_spec
+  exact ⟨f, witness⟩
 
 /-- The internal power set is the trace of the outer power set. The
 strict difference has an explicit witness with no winning strategy. -/

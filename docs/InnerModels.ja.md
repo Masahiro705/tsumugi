@@ -7,7 +7,7 @@
 - $V$ には、そのような $T$ が存在する。
 - $L(ℝ)$ には、そのような $T$ が一つも存在しない。
 
-個々の代表元はどれも実数なので内側にある。問題は **代表元を全部集めた集合自身が内側に属するか** である。`Worlds.sharedPartition` は、外側の ZFC と内側の ZF + AD を仮定して両方を満たす $F$ の存在を示す。さらに、内側の ZF 全体を使わずにこの分割を扱う定理もある。
+個々の代表元はどれも実数なので内側にある。問題は **代表元を全部集めた集合自身が内側に属するか** である。`Worlds.sharedPartition` は、外側の ZFC と内側の ZF + AD を仮定して両方を満たす $F$ の存在を示す。`Worlds.sharedPartition_spec` を使うと、得られた $F$ が第5節のどの分割かを `∀ a, E a f ↔ ∃ x, c.Fibre x a` として取り出せる。内側の ZF 全体を使わずにこの分割を扱う定理もある。
 
 ## 1. 同じ証明で両方の仮定を使う
 
@@ -43,7 +43,8 @@ example (v : ZF E (UniverseClass U)) (ad : InternalAD E (LReal E wf c) c.real c.
 | `M : Class U`、`M x` | 部分クラスと、そこに $x$ が入るという命題 |
 | `LReal E wf c` | $ℝ$ を表す集合 `c.space` から計算した $L(ℝ)$ |
 | `InternalAC E M` | $M$ 内の非空な集合からなる互いに素な族に、$M$ 内の代表元集合がある |
-| `InternalAD E M c.real c.space` | $M$ にある各勝利集合について、どちらかに $M$ 内の必勝戦略がある |
+| `InternalADIn E M c.real c.space` | $M$ が実数の部分集合と判定する各勝利集合について、どちらかに $M$ 内の必勝戦略がある |
+| `InternalAD E M c.real c.space` | 勝利集合が実数の部分集合かどうかを外側で判定する。推移的な $M$ では上の行と同値 |
 
 $V$ は Lean の全型を集めたものではない。たとえば `AC.ofClassical` からメタ理論で代表元を選べても、それを表す $U$ の対象があることや、その対象が $M$ に入ることは別々に示す必要がある。両方のクラスで $E$ と等号は共通である。
 
@@ -79,13 +80,17 @@ $$
 
 最後の等式は非零の極限順序数に対するもの。実装では `AccRec.fix` で「初期クラスと、全ての先行段階の Def の合併」を一つの再帰式として定めた。零・後続・極限の各等式、段階の単調性、推移性、一意性を証明した上で、順序数全体で合併する。$a$ に `c.space` を代入したのが `LReal` である。
 
-**何を別途仮定しているか** は次の表の通り。下の三通りの入口のどれでも、外側の ZFC と内側の AD は入力である。
+**何を別途仮定しているか** は次の表の通り。どの入口でも、外側の ZFC と内側の AD は入力である。
 
 | 入口 | 内側の ZF に関する入力 |
 | --- | --- |
 | `Worlds.mk` | 内側の ZF 全体 |
 | `Worlds.ofRemainder` | メタ理論の命題的排中律 `EM`、内側の冪集合公理と置換公理図式 |
-| `Worlds.ofReflection` | `EM` と、後述する階層についての三条件 |
+| `Worlds.ofReflection` | `EM` と後述の三条件。従来の呼び出し方を維持 |
+| `Worlds.ofReflectionIn` | 後述の三条件だけ |
+| `Worlds.ofLevelDefinition` | 段階への所属を表す一つの一階論理式と、後述の条件3 |
+
+最後の二つは `InternalADIn` を受け取る。既存の `ad : InternalAD …` からは `(LReal.adIn_iff wf c).mpr ad` で変換できる。
 
 [Closure.lean](../Tsumugi/SetTheory/Closure.lean) では、外側の ZF と `EM` から全順序数の包含、対、和集合、無限公理、限量式の分出などを示す。一般の分出は置換から導く。分出する集合が空でなければ、採用しない元を採用する元の一つに写すと、その像が目的の集合になる。
 
@@ -95,7 +100,41 @@ $$
 2. 各 $x∈L(a)$ について、$x$ 自身と、$L(a)$ に属する $x$ の部分集合すべてが一つの段階に収まる。
 3. 任意の段階とグラフを表す式 $φ(y,x,\vec p)$ に対し、その段階を含む段階で $φ$ と $∃y\,φ$ の両方が $L(a)$ と同じ真偽を持つ。パラメータはその段階から取る。
 
-2 があれば部分集合を一つの段階で集められる。3 の存在量化の反映があれば、置換で必要な出力がその段階に見つかる。関数性から他の出力はあり得ない。これらの条件から内側の ZF を導く証明は実装済みであり、三条件そのものを外側の ZFC だけから導く証明は含まない。
+外側の ZF と条件1のもとで、条件2は各 $x$ に対する内部冪集合の存在と同値である（`Represented.power_iff`）。内部冪集合があれば、それを含む段階は推移性により全ての内部部分集合を含む。逆に条件2があれば、その一つの段階の上で部分集合を集められる。条件3の存在量化の反映により、置換で必要な出力も段階内に見つかる。関数性から他の出力はあり得ない。
+
+**どこで場合分けを行うか。** `Reflection.innerModel` はメタ理論全体の排中律を要求しない。順序数の比較に必要な $x∈y$ の真偽は、外側の ZF の `logic` から得る。条件1があれば $i∈L_i(a)$ も同様である。任意の内部式については、その式を条件3である段階に反映し、段階を表す集合に量化を制限した式を外側で判定する。これで内側の式に限った排中律が得られる。
+
+### 段階の集合性と有界性を導く方法
+
+[Stages.lean](../Tsumugi/SetTheory/Stages.lean) の `LevelDefinition` は、ある一階論理式 $θ$ と固定した有限個のパラメータ $\vec p$ が存在し、任意の $i,x$ について次の同値が成り立つという仮定である。
+
+$$
+V ⊨ θ(i,x,\vec p) \quad\Longleftrightarrow\quad
+i \text{ は順序数 } ∧ x∈L_i(a).
+$$
+
+この仮定から、外側の置換公理図式を二度使って条件1、2を導く。
+
+1. **段階の集合性。** 順序数 $i$ について帰納する。$j<i$ に対し、$L_j(a)$ を表す集合は帰納法の仮定で存在し、外延性で一意である。$θ$ を使ってこの対応を一階論理式で書き、置換で先行段階の族を作る。その和集合の冪集合は、先行段階から新たに定義できる集合を全て含む。さらに初期クラスを覆う集合を合わせ、$θ(i,x,\vec p)$ で分出する。$a=ℝ$ の場合、初期クラスは $\{ℝ\}∪ℝ∪ω$ に含まれる（`BaireCode.seed_bound`）。
+2. **部分集合の有界性。** 外側の $\mathcal P(x)$ から $∃i\,θ(i,y,\vec p)$ を満たす $y$ を分出する。それぞれの $y$ が初めて現れる最小の順序数を置換で集める。これらの順序数の和集合が求める上界になる。最小の段階が一意なので、選択関数を別に仮定する必要はない。
+
+```lean
+import Tsumugi.SetTheory
+open Tsumugi.SetTheory
+universe u
+variable {U : Type u} {E : MembershipRel U} {wf : WellFounded E} {c : BaireCode E}
+
+example (v : ZF E (UniverseClass U)) (d : Constructible.LevelDefinition E wf c.space)
+    (r : Constructible.GraphReflection E wf c.space) : InnerModel E (LReal E wf c) :=
+  LReal.innerModel_of_definition wf c v d r
+
+example (v : ZFC E (UniverseClass U)) (d : Constructible.LevelDefinition E wf c.space)
+    (r : Constructible.GraphReflection E wf c.space)
+    (ad : InternalADIn E (LReal E wf c) c.real c.space) : Worlds E wf c :=
+  Worlds.ofLevelDefinition v d r ad
+```
+
+この経路でも、$θ$ の具体的な構成と条件3の証明は残る。外側の ZFC だけから内側の ZF を導いたとは主張していない。
 
 ## 4. 実数の共有とゲームの決定性
 
@@ -110,6 +149,12 @@ $$
 $$
 
 右辺では既存の `Game.Determined` を使える（`LReal.ad_iff`）。また [DefinableGames.lean](../Tsumugi/SetTheory/DefinableGames.lean) では、外側で Δ₀ 式によって定義したゲームが非決定的なら、パラメータをすべて内側から取ることはできないと示した。
+
+### 一般の領域における部分集合の判定
+
+`InternalADIn` と `PayoffsIn` は $A⊆ℝ$ を $∀x∈M\,(x∈A→x∈ℝ)$ と読む。従来の `InternalAD` と `Payoffs` は $x$ を外側全体で動かす。$M$ が推移的で $A∈M$ なら $A$ の要素は全て $M$ に入るため、判定は一致する（`internalADIn_iff_of_transitive`、`payoffsIn_iff_of_transitive`）。
+
+[非推移的な領域のテスト](../TsumugiTest/SetTheory.lean) では、非決定的なゲームを表す集合 $A$ に $M$ から見えない実数以外の元を一つだけ加える。こうすると外側の部分集合判定では $A$ が対象から外れ、内側の判定では残る。全ての対局と戦略を共有していてもこの差は生じる。この例には ZF を仮定しない。
 
 ## 5. 代表元を選ぶとどこで差が出るか
 
