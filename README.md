@@ -4,7 +4,7 @@ A mathematics library in Lean 4.37.1 with no Mathlib or external package
 dependency. The aim is to share proofs across different assumptions about
 choice, classical reasoning and determinacy.
 
-[日本語の入門と設計方針](docs/Guide.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
+[日本語の入門](docs/Guide.ja.md) · [定義域と引数順](docs/Definitions.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
 
 ## Start here
 
@@ -44,12 +44,14 @@ and the report to learn what a proof uses.
 | [Tsumugi](Tsumugi.lean) | Shared logic, least natural witnesses and well-founded recursion |
 | [Tsumugi.Tactic](Tsumugi/Tactic.lean) | Checked proof search, explicit logical inputs and [dependency diagnostics (日本語)](docs/Tactics.ja.md) |
 | [Tsumugi.Logic](Tsumugi/Logic.lean) | Definitions of principles and proved implications |
+| [Tsumugi.Data.PartialMap](Tsumugi/Data/PartialMap.lean) | Operations with a domain, certified evaluation and optional results when decidable |
 | [Tsumugi.Topology.Baire](Tsumugi/Topology/Baire.lean) | Exactly when closure in Baire space is witnessed by sequences |
 | [Tsumugi.Game](Tsumugi/Game.lean) | Games on natural numbers, finite horizons, countable choice and the obstruction to full determinacy |
 | [Tsumugi.SetTheory](Tsumugi/SetTheory.lean) | Relativized formulas, ZF schemas, constructible levels and games in V and L(ℝ) |
 | [Tsumugi.Logic.Classical](Tsumugi/Logic/Classical.lean) | Opt-in implementations from standard Lean choice |
 | [Tsumugi.Game.Classical](Tsumugi/Game/Classical.lean) | Standard Lean witnesses of failure of full determinacy |
 | [Tsumugi.Order.AccRec](Tsumugi/Order/AccRec.lean) | Direct accessibility recursion for comparison on the pinned toolchain |
+| [Tsumugi.Order.AccGraph](Tsumugi/Order/AccGraph.lean) | The exact domain of the recursion graph and agreement of both implementations |
 
 The mathematical library declares no new axioms and installs no global
 classical instances. Shared modules permit only `propext` and `Quot.sound`
@@ -68,10 +70,22 @@ theorem eliminateDoubleNegation (em : EM) (P : Prop) : ¬ ¬ P ↔ P := by
   ts_auto
 
 #tsumugi_check eliminateDoubleNegation []
+#tsumugi_inputs eliminateDoubleNegation [EM]
+#tsumugi_audit eliminateDoubleNegation
 ```
 
 Here the explicit input `em` supplies a decision inside a proof. The empty
-list checks that the finished declaration uses no axiom constants.
+list checks that the finished declaration uses no axiom constants. The
+second check records recognized principles in the outer binder types,
+in order. Keep a typed example for the full signature. Neither check
+establishes the necessity of an assumption.
+
+Run these checks in a file without a `module` header so private imports
+are available. The [audit](TsumugiTactic/Dependencies.lean) follows checked
+types, bodies and constructors, including cycles. It reports a path for
+each axiom. The library policy also compares these results with Lean's
+own summaries. Run `sh scripts/check.sh` to generate `.lake/axioms.tsv`.
+
 Use `ts_guard (…)` on each candidate inside `first`, then `#tsumugi_audit`
 on a declaration to locate an unexpected dependency. The optional tactic
 implementation can use Lean's elaborator, including choice. The [same
@@ -98,6 +112,12 @@ example (em : EM) (det : DetOn Requests) : CountableChoiceBaire :=
 #check requestsBoundary
 #print axioms Game.incompatible
 ```
+
+For a single game, `determined_request_iff` gives a characterization
+without excluded middle. Either some request has no answer, or a single
+function supplies answers satisfying double-negated membership. For
+inhabited rows, `chooseOfDeterminedStable` only needs stability of that
+relation to turn these into witnesses.
 
 With excluded middle, `DetOn Requests` is equivalent to countable choice
 for subsets of Baire space. The proof works for genuinely infinite games.
@@ -150,9 +170,13 @@ The construction uses formulas for a partition of reals and for the payoff.
 
 The results are conditional on a well-founded presentation with standard
 Baire codes. The inner class is computed by transfinite recursion.
-`Worlds` assumes the two theories. `Worlds.ofReflection` derives inner ZF
-from additional hypotheses on levels, bounds and reflection. Inner AD
-remains an input. No existence or consistency theorem is claimed.
+`Worlds` assumes the two theories. `Worlds.ofLevelDefinition` derives
+inner ZF given a uniform first-order definition of stage membership and
+reflection for graphs. It proves stage representation and subset bounds
+without a separate external EM argument. Inner AD remains an input.
+Use `InternalADIn` to test inclusion of payoff sets inside the given
+domain. On transitive domains it agrees with `InternalAD`. No existence
+or consistency theorem is claimed.
 
 [日本語の解説と仮定一覧](docs/InnerModels.ja.md) · [Checked examples](TsumugiTest/SetTheory.lean)
 

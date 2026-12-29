@@ -41,9 +41,38 @@ theorem splitByDecision (P : Prop) [Decidable P] : P ∨ ¬ P := by
 | `ts_guard! (証明)` | 同じ範囲で公理定数を一つも許さない |
 | `#tsumugi_check 名前` | 完成した宣言が共有部分の上限に収まるか検査する |
 | `#tsumugi_check 名前 [公理名, …]` | 完成した宣言の依存集合が指定と一致するか検査する。順不同で、空なら `[]` |
-| `#tsumugi_audit 名前` | 型と公理一覧を表示する。上限を超えた公理ごとに、型と本体のどの定数を経由したか、見える範囲で経路を一つ示す |
+| `#tsumugi_audit 名前` | 型・仮定・公理の一覧を表示する。許可された公理も含め、型と本体それぞれの入口と、公理ごとに最短経路を一つ示す |
+| `#tsumugi_inputs 名前 [原理名, …]` | 引数の型の先頭にある登録済みの原理名を順番と重複も含めて照合する |
 
-局所検査には範囲がある。たとえば外で `let bad := Classical.em P` と定義し、最後の一行だけを `ts_guard!` で閉じると、最後の行が `bad` を使わなくても外側の定義が宣言に残ることがある。局所仮定に値が見えない場合や、後から補助定理ができる場合もある。最後に完成した宣言を検査する。[実例](../TsumugiTest/TacticBoundary.lean)では、型の中に既に `Classical.choice` があるため `rfl` でも依存が残る場合も確認できる。別モジュールの本体が見えず経路を復元できないときも、公理一覧は Lean の `collectAxioms` で取得する。
+局所検査には範囲がある。たとえば外で `let bad := Classical.em P` と定義し、最後の一行だけを `ts_guard!` で閉じると、最後の行が `bad` を使わなくても外側の定義が宣言に残ることがある。局所仮定に値が見えない場合や、後から補助定理ができる場合もある。最後に完成した宣言を検査する。[実例](../TsumugiTest/TacticBoundary.lean)では、型の中に既に `Classical.choice` があるため `rfl` でも依存が残る場合も確認できる。
+
+### 結果の読み方
+
+```lean
+import Tsumugi.Tactic
+import Tsumugi.SetTheory
+open Tsumugi.SetTheory
+
+#tsumugi_check Worlds.powerGap [propext, Quot.sound]
+#tsumugi_inputs Worlds.powerGap [BaireCode, Worlds]
+#tsumugi_audit Worlds.powerGap
+```
+
+`Worlds.powerGap` は、内外の実数の冪集合の差に非決定ゲームを見つける。報告は次の順に読める。
+
+1. **何を渡すか。** 暗黙の引数を含めて型を見る。`[model]` の付いた `w : Worlds …` については `w.outer`、`w.inner`、`w.ad` の型まで表示される。ここで外側の ZFC と内側の ZF、AD を仮定している。
+2. **何を参照したか。** `axioms` に並ぶのは、宣言の型と本体から到達できる公理定数である。`type via` と `body/constructors via` は最初に通る定数の候補を分けて示す。例えば `Quot.sound` には `Worlds.missingPayoff` から `funext` を経由する道がある。
+3. **何が必要か。** ある証明の依存だけでは、別の証明で仮定を減らせるかは決まらない。必要性を示したい場合には逆向きの含意や反例を証明する。
+
+`#tsumugi_inputs` は[登録表](../TsumugiTactic/Audit.lean)を使う構文検査である。暗黙引数とインスタンスも対象にする。別名の展開、入れ子の命題中の探索、同じ原理のパラメータの比較は行わない。例えば `chooseOfDeterminedStable` の一覧は `[Determined]` だが、関係の安定性や各行の非空性も必要になる。型全体は型を明記した `example` で固定する。
+
+### 循環する参照をどう調べるか
+
+宣言からその型、本体、帰納型の構成子にある定数をたどる。構成子の型から親の帰納型に戻る場合がある。探索途中の空集合を確定した結果として扱うと、別の構成子が参照する公理を落としうる（[Lean #15226](https://github.com/leanprover/lean4/issues/15226)）。
+
+[紬の監査](../TsumugiTactic/Dependencies.lean)は、単発の検査では問い合わせごとに訪問済み集合を作る。一括検査では、公理から参照元へ依存を伝え、変化がなくなるまで続ける。[別ファイルの人工例](../TsumugiTest/AuditFixture.lean)で、探索順を変えても両方が `Classical.choice` を拾うことをテストする。`#tsumugi_audit` は Lean 標準の `collectAxioms` と食い違えば両方を示す。ライブラリの監査対象で差が出た場合は CI が失敗する。
+
+**検査用ファイルは冒頭の `module` 宣言を省き、`import` から始める。** 非公開の本体まで参照するため、`module` モードや参照先が欠けた場合は検査をエラーで止める。`ts_guard` も同じ条件で動く。
 
 ## 2. 場合分けと背理法
 
@@ -142,3 +171,20 @@ Lean 4.37.1 の [`WellFounded.induction`](https://github.com/leanprover/lean4/bl
 ## 6. ライブラリ全体の検査
 
 `import Tsumugi` は従来どおり軽量に保つ。`import Tsumugi.Tactic` が読み込むメタプログラムは [別ライブラリ](../TsumugiTactic.lean)に置く。メタプログラム側には標準 Lean の一般選択を許し、数学側の共有宣言と [tactic の正常系テスト](../TsumugiTest/Tactic.lean)には従来の上限を課す。宣言を追加したら `sh scripts/check.sh` で漏れ・公理依存・文書例・カーネルでの再検査をまとめて確認する。
+
+### Lean のバージョンを上げるとき
+
+`sh scripts/check.sh` は、個別の公理一覧を照合する前に `.lake/axioms.tsv` を作る。各行に定義元モジュール、宣言名、紬の検査結果、Lean 標準の結果を記録する。`LeanBaseline` の行には標準の `WellFounded.fix`、`WellFounded.induction`、`Classical.em`、`funext` が入る。
+
+```sh
+sh scripts/check.sh
+before=$(mktemp)
+cp .lake/axioms.tsv "$before"
+# 同じソースで比較先のツールチェーンに切り替えた後に実行する
+lake build TsumugiTest.Targets
+after=$(mktemp)
+lake env lean scripts/AxiomReport.lean > "$after"
+diff -u "$before" "$after"
+```
+
+差があると `diff` の終了コードは 1 になる。標準の定義、数学側の定理、生成された補助宣言のどこで変わったかを調べる。対象がビルドできない場合は、まず構文や API の互換性を直す。依存が増えた場合は `#tsumugi_audit` で経路を追い、元の仮定を保つ書き方を探してから、期待値を変更するか判断する。

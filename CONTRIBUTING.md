@@ -1,6 +1,6 @@
 # Adding mathematics to Tsumugi
 
-[日本語ガイド](docs/Guide.ja.md) · [Proof examples](TsumugiTest/Applications.lean)
+[日本語ガイド](docs/Guide.ja.md) · [定義と境界例](docs/Definitions.ja.md) · [Proof examples](TsumugiTest/Applications.lean)
 
 ## Write the statement first
 
@@ -8,7 +8,8 @@
 2. Distinguish existence in `Prop` from an operation returning a value in `Type`. Prefer a witness with a proof when the user needs to compute with the result.
 3. If an additional assumption is needed, give it a name and take it as an explicit argument. Use a specific relation, space or family of payoffs when possible. A theorem using a stronger assumption can supply this input later.
 4. If uniqueness is available, prove it. When a definition depends on a selector, check whether its value is independent of the selector. See [well-founded recursion](docs/Recursion.md).
-5. Check `#print axioms` alongside `#check`. A dependency may enter through an existing lemma, an inferred instance or a tactic. A proof with a small dependency set does not establish that all its assumptions are necessary.
+5. Specify the domain, indexing convention and argument order. Test an undefined input separately from a valid zero. [PartialMap](Tsumugi/Data/PartialMap.lean) takes the input before the domain proof. Its graph works even without decidability.
+6. Use `#tsumugi_audit` in a file without a `module` header. Inspect the explicit and implicit inputs and the paths through types and bodies. Necessity requires a mathematical argument.
 
 ## Choose a module
 
@@ -38,10 +39,13 @@ the enclosing proof and its signature.
 
 ## Add a test and run the checks
 
-- Import a new public entry point in [Policy.lean](TsumugiTest/Policy.lean) if it is not already reachable. The policy visits library declarations by defining module, including private and generated names.
+- Import a new public entry point in [Targets.lean](TsumugiTest/Targets.lean) if it is not already reachable. Keep this module free of test assertions. The [policy](TsumugiTest/Policy.lean) and version report use the same roots. They visit library declarations by defining module, including private and generated names.
 - Put examples in [Applications.lean](TsumugiTest/Applications.lean) or import a new test module in [TsumugiTest.lean](TsumugiTest.lean). Include the boundary case, such as the empty prefix or a zero-step game.
 - Record the expected transitive axioms of important declarations in [Axioms.lean](TsumugiTest/Axioms.lean). Include the test module there if one of its names is being checked.
+- Pin recognized outer input heads with `#tsumugi_inputs` in [Audit.lean](TsumugiTest/Audit.lean). Preserve order and repetitions. Test the entire signature independently, including any conditions on the supplied relation.
 - Write standalone `lean` or `lean4` fenced examples in `README.md`, `CONTRIBUTING.md` and `docs/**/*.md`. Each is compiled separately with the project toolchain and warnings as errors. Use a fully typed `example : ExpectedType := @theoremName` to document an important theorem’s signature, including its explicit hypotheses; `#check` alone cannot detect a changed signature. Review mathematical prose and axiom claims separately (a typecheck is not a proof of minimality).
 - Run `sh scripts/check.sh` from the project root (requires Python 3 for the documentation checker). It builds with warnings as errors, checks for files omitted from the imports, compiles the documentation examples, and replays the modules with `leanchecker`. During development, `lake build Tsumugi.Topology.Baire` or `lake test` gives a shorter feedback loop.
 
-The shared modules allow `propext` and `Quot.sound`. Many declarations use neither. The two adapters also allow `Classical.choice`. Introducing a new axiom or an unfinished proof fails the library policy. The policy checks proof dependencies in this repository. It makes no claim about the consistency of an alternative mathematical universe.
+The shared modules allow `propext` and `Quot.sound`. Many declarations use neither. The two adapters and the optional metaprograms also allow `Classical.choice`. Introducing a new axiom or an unfinished proof fails the library policy. The policy checks proof dependencies in this repository. It makes no claim about the consistency of an alternative mathematical universe.
+
+Before a toolchain upgrade, save a copy of `.lake/axioms.tsv` from a passing run. Compare it with the report generated on the new version before adjusting any expectations. Investigate discrepancies with Lean's summaries, including dependencies introduced through inferred instances. See the [version check](docs/Tactics.ja.md) for commands.
