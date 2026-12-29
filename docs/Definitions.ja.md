@@ -14,7 +14,7 @@ def quotient : PartialMap (Nat × Nat) Nat where
   Defined p := 0 < p.2
   eval p _ := p.1 / p.2
 
-example : quotient.eval (8, 3) (by decide) = 2 := rfl
+example : quotient.eval (8, 3) (Nat.zero_lt_succ 2) = 2 := rfl
 
 example (n : Nat) : ¬ ∃ y, quotient.Graph (n, 0) y :=
   fun ⟨_, h, _⟩ => Nat.not_lt_zero _ h
