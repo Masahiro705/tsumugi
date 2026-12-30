@@ -1,6 +1,8 @@
 import Tsumugi
 import Tsumugi.Data.PartialMap
 import Tsumugi.Data.Division
+import Tsumugi.Algebra
+import Tsumugi.Linear
 import Tsumugi.Game
 import Tsumugi.SetTheory
 import Tsumugi.Topology.Baire

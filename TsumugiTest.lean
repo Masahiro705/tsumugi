@@ -11,3 +11,4 @@ import TsumugiTest.Operators
 import TsumugiTest.Specification
 import TsumugiTest.Semantics
 import TsumugiTest.Division
+import TsumugiTest.LinearAlgebra
