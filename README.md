@@ -4,7 +4,7 @@ A mathematics library in Lean 4.37.1 with no Mathlib or external package
 dependency. The aim is to share proofs across different assumptions about
 choice, classical reasoning and determinacy.
 
-[日本語の入門](docs/Guide.ja.md) · [基礎群論と Sylow の定理](docs/Group.ja.md) · [数と線形代数](docs/LinearAlgebra.ja.md) · [実解析・複素解析](docs/Analysis.ja.md) · [実型・複素型のスカラー](docs/RCLike.ja.md) · [定義域と引数順](docs/Definitions.ja.md) · [数値・記法・仕様の監査](docs/Semantics.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
+[日本語の入門](docs/Guide.ja.md) · [正則性・集合帰納法と排中律](docs/Foundations.ja.md) · [基礎群論と Sylow の定理](docs/Group.ja.md) · [数と線形代数](docs/LinearAlgebra.ja.md) · [実解析・複素解析](docs/Analysis.ja.md) · [実型・複素型のスカラー](docs/RCLike.ja.md) · [定義域と引数順](docs/Definitions.ja.md) · [数値・記法・仕様の監査](docs/Semantics.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
 
 ## Start here
 
@@ -43,6 +43,8 @@ and the report to learn what a proof uses.
 | --- | --- |
 | [Tsumugi](Tsumugi.lean) | Shared logic, least natural witnesses and well-founded recursion |
 | [Tsumugi.Tactic](Tsumugi/Tactic.lean) | Checked proof search, explicit logical inputs and [dependency diagnostics (日本語)](docs/Tactics.ja.md) |
+| [Tsumugi.Audit](Tsumugi/Audit.lean) | All proof rules for checking the logical consequences of inputs, without classical adapters |
+| [Tsumugi.SetTheory.Constructive](Tsumugi/SetTheory/Constructive.lean) | Set induction, IZF and CZF, with derived Replacement |
 | [Tsumugi.Logic](Tsumugi/Logic.lean) | Definitions of principles and proved implications |
 | [Tsumugi.Data.PartialMap](Tsumugi/Data/PartialMap.lean) | Operations with a domain, certified evaluation and optional results when decidable |
 | [Tsumugi.Data.Division](Tsumugi/Data/Division.lean) | Euclidean quotient/remainder and exact division on natural numbers and integers, with proofs or optional values |
@@ -292,6 +294,30 @@ of [one quotient](Tsumugi/Game/Tail.lean) already produces an undetermined
 game. Thus `AC.{0,0} → ¬ AD`. In standard Lean the hypothesis `AD` is
 refutable. The conditional proofs are audited without general choice.
 They do not construct a model of AD or establish relative consistency.
+
+## Which logic follows from the inputs?
+
+`ZF.logic` has no axiom constants in its proof. It derives excluded middle
+for **internal formulas** from regularity, separation, pairing and the
+empty set. The constructive structures use set induction. When migrating a
+`ZF` constructor, remove the former first field `logic`. Reading `z.logic`
+still works.
+
+```lean
+import Tsumugi.Audit
+open Tsumugi Tsumugi.SetTheory
+
+#tsumugi_check ZF.logic []
+#tsumugi_consequences IZF.replacement []
+#tsumugi_consequences ZF.logic [FormulaEM, BoundedFormulaEM]
+#tsumugi_consequences Worlds.powerGap [LPO, FormulaEM, BoundedFormulaEM]
+```
+
+The last line also detects a consequence for external binary sequences.
+The model represents every external play. Two bounded tests on the codes
+suffice for LPO. Use `#tsumugi_audit` to see the proof terms.
+An empty report only describes the [registered rules](TsumugiTactic/Consequences.lean).
+See [the proofs and limits of the check](docs/Foundations.ja.md).
 
 ## ZFC in V and determinacy in L(ℝ)
 

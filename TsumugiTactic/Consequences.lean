@@ -115,7 +115,14 @@ private def candidates (facts : Array Fact) (keys : Array Name) : Array (Array E
 private def applyRule (r : Rule) (args : Array Expr) : MetaM (Option Fact) := do
   let some term ← observing? (do
     let e ← if r.viaIff then do
-      let bridge ← mkAppM r.lemmaName args.pop
+      -- mkAppM stops after the last explicit argument. Some equivalences
+      -- take the scalar type first, followed by the algebraic instances.
+      let mut bridge ← mkAppM r.lemmaName args.pop
+      let mut t ← inferType bridge
+      while t.isForall && t.binderInfo.isInstImplicit do
+        let inst ← synthInstance t.bindingDomain!
+        bridge := mkApp bridge inst
+        t := t.bindingBody!.instantiate1 inst
       mkAppM ``Iff.mp #[bridge, args.back!]
     else mkAppM r.lemmaName args
     instantiateMVars e) | return none

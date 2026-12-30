@@ -16,6 +16,12 @@
    Check original notation with `set_option tsumugi.checkNotation true` in a
    tactic client. See [semantic checks](docs/Semantics.ja.md).
 
+For conditional results, distinguish the axiom budget from the strength of
+the hypotheses. Import `Tsumugi.Audit` in a test and use
+`#tsumugi_consequences` to pin the consequences found by the current rules.
+Keep a negative case with a weaker or unrelated premise. See
+[the foundations tests](TsumugiTest/Foundations.lean).
+
 ## Choose a module
 
 | Location | What belongs here |

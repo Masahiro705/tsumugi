@@ -42,6 +42,8 @@ example : CountableChoice.{0} := DC.ofClassical.toCountableChoice
 
 ## 2. 原理を使い分ける
 
+集合論では、[正則性と集合帰納法](Foundations.ja.md)を分けて使う。`import Tsumugi.SetTheory.Constructive` で IZF と CZF を扱える。明示した入力の組み合わせからどの排中律が従うかを調べるには、`import Tsumugi.Audit` と `#tsumugi_audit` を使う。
+
 | 必要な操作 | 型または命題 | 意味 |
 | --- | --- | --- |
 | 一意性まで証明する | `HasUnique P` | 条件を満たす元がただ一つ存在する |
