@@ -11,7 +11,7 @@ open Tsumugi Tsumugi.Subspace
 #tsumugi_inputs IsField.toField [UniqueChoice]
 #tsumugi_inputs LinearMap.injective_iff_surjective_of_dimension_eq []
 #tsumugi_check LinearMap.injective_iff_surjective_of_dimension_eq [propext, Quot.sound]
-#tsumugi_check LinearMap.eigenvalue_unique_iff_stableZero [propext, Quot.sound]
+#tsumugi_check LinearMap.eigenvalue_unique_iff_stableZero [Quot.sound]
 #tsumugi_check Matrix.ranks_iff_zero_cases [propext, Quot.sound]
 #tsumugi_check Matrix.descriptions_iff_zero_cases [propext, Quot.sound]
 #tsumugi_check Subspace.rank_nullity_line_iff_em [propext, Quot.sound]

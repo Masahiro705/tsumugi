@@ -56,24 +56,36 @@ theorem not_hasDimension_sequences [NontrivialSemiring K] (n : Nat) :
     ((takeCoordinates K (n+1)).dimension_le_of_surjective
       (takeCoordinates_surjective K (n+1)) h (hasDimension_fin K (n+1)))
 
-theorem dimension_undefined_sequences (uc : UniqueChoice.{0}) :
-    ¬ (dimension uc).Defined (top K (Nat → K)) := by
-  intro h
-  have hnz : (0 : K) ≠ 1 := by
+/-- For every fixed module, uniqueness of basis length is exactly the
+nontriviality of the coefficient ring. If 0 = 1 then every vector is zero,
+so both the empty list and a singleton are bases. -/
+theorem dimension_unique_iff_nontrivial (V : Type v) [AddCommGroup V] [Module K V] :
+    (∀ m n : Nat, (top K V).HasDimension m → (top K V).HasDimension n → m = n) ↔
+      NontrivialSemiring K := by
+  constructor
+  · intro hu
+    constructor
     intro e
     have hz (a : K) : a = 0 := (mul_one a).symm.trans
       ((congrArg (fun b => a*b) e.symm).trans (mul_zero a))
-    have he (xs : List (Nat → K)) : span K xs = top K (Nat → K) := by
+    have he (xs : List V) : span K xs = top K V := by
       apply ext
       intro x
-      have hx : x = 0 := funext fun i => hz (x i)
+      have hx : x = 0 := (one_smul (R := K) x).symm.trans
+        ((congrArg (fun a : K => a • x) e.symm).trans (zero_smul (R := K) x))
       exact ⟨fun _ => trivial, fun _ => hx.symm ▸ (span K xs).zero_mem⟩
-    have h₀ : (top K (Nat → K)).HasDimension 0 := ⟨[], ⟨trivial, he []⟩, rfl⟩
-    have h₁ : (top K (Nat → K)).HasDimension 1 :=
-      ⟨[0], ⟨⟨fun a _ => hz a, trivial⟩, he [0]⟩, rfl⟩
-    change HasUnique (fun n => (top K (Nat → K)).HasDimension n) at h
-    exact Nat.zero_ne_one (h.unique h₀ h₁)
-  letI : NontrivialSemiring K := ⟨hnz⟩
+    exact Nat.zero_ne_one (hu 0 1 ⟨[], ⟨trivial, he []⟩, rfl⟩
+      ⟨[0], ⟨⟨fun a _ => hz a, trivial⟩, he [0]⟩, rfl⟩)
+  · intro h m n hm hn
+    letI : NontrivialSemiring K := h
+    exact hm.unique hn
+
+theorem dimension_undefined_sequences (uc : UniqueChoice.{0}) :
+    ¬ (dimension uc).Defined (top K (Nat → K)) := by
+  intro h
+  change HasUnique (fun n => (top K (Nat → K)).HasDimension n) at h
+  letI : NontrivialSemiring K := (dimension_unique_iff_nontrivial K (Nat → K)).mp
+    fun _ _ hm hn => h.unique hm hn
   obtain ⟨n, hn⟩ := (dimension_defined uc).mp h
   exact not_hasDimension_sequences K n hn
 

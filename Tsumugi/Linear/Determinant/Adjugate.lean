@@ -198,6 +198,28 @@ theorem det_ne_zero_iff (A : Matrix R n n) : det A ≠ 0 ↔ ∃ B, IsInverse A 
   · rintro ⟨_, h⟩
     exact det_ne_zero_of_right_inverse h.1
 
+/-- The full determinant criterion in size one already forces every
+nonzero element of the ring to have an inverse. -/
+theorem det_criterion_one_iff_isField (K : Type u) [CommRing K] :
+    (∀ A : Matrix K 1 1, det A ≠ 0 ↔ ∃ B, IsInverse A B) ↔ IsField K := by
+  constructor
+  · intro h
+    refine { zero_ne_one := ?_, exists_inv := ?_ }
+    · have hn := (h (identity K 1)).mpr
+        ⟨identity K 1, identity_mul _, identity_mul _⟩
+      rw [det_identity] at hn
+      exact fun he => hn he.symm
+    · intro a ha
+      let A : Matrix K 1 1 := of fun _ _ => a
+      have e : det A = a := det_one A
+      obtain ⟨d, hd⟩ := (invertible_iff_det_unit A).mp
+        ((h A).mp (fun he => ha (e.symm.trans he)))
+      rw [e] at hd
+      exact ⟨d, (mul_comm a d).trans hd⟩
+  · intro h A
+    letI : IsField K := h
+    exact det_ne_zero_iff A
+
 theorem injective_iff_invertible (A : Matrix R n n) :
     Function.Injective A.act ↔ ∃ B, IsInverse A B := by
   constructor
