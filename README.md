@@ -4,7 +4,7 @@ A mathematics library in Lean 4.37.1 with no Mathlib or external package
 dependency. The aim is to share proofs across different assumptions about
 choice, classical reasoning and determinacy.
 
-[日本語の入門](docs/Guide.ja.md) · [定義域と引数順](docs/Definitions.ja.md) · [数値・記法・仕様の監査](docs/Semantics.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
+[日本語の入門](docs/Guide.ja.md) · [数と線形代数](docs/LinearAlgebra.ja.md) · [定義域と引数順](docs/Definitions.ja.md) · [数値・記法・仕様の監査](docs/Semantics.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
 
 ## Start here
 
@@ -46,6 +46,8 @@ and the report to learn what a proof uses.
 | [Tsumugi.Logic](Tsumugi/Logic.lean) | Definitions of principles and proved implications |
 | [Tsumugi.Data.PartialMap](Tsumugi/Data/PartialMap.lean) | Operations with a domain, certified evaluation and optional results when decidable |
 | [Tsumugi.Data.Division](Tsumugi/Data/Division.lean) | Euclidean quotient/remainder and exact division on natural numbers and integers, with proofs or optional values |
+| [Tsumugi.Algebra](Tsumugi/Algebra.lean) | Partial arithmetic, rational and Gaussian rational fields, ordered Dedekind cuts with addition, finite sums |
+| [Tsumugi.Linear](Tsumugi/Linear.lean) | Bases, quotients, linear maps, matrices, exact solvers, rank, determinants, eigenspaces and orthogonalization |
 | [Tsumugi.Topology.Baire](Tsumugi/Topology/Baire.lean) | Exactly when closure in Baire space is witnessed by sequences |
 | [Tsumugi.Game](Tsumugi/Game.lean) | Games on natural numbers, finite horizons, countable choice and the obstruction to full determinacy |
 | [Tsumugi.SetTheory](Tsumugi/SetTheory.lean) | Relativized formulas, ZF schemas, constructible levels and games in V and L(ℝ) |
@@ -59,6 +61,28 @@ classical instances. Shared modules permit only `propext` and `Quot.sound`
 as transitive axioms. Both classical adapters may also use `Classical.choice`.
 This is a checked property of declarations. The underlying Lean environment
 still provides its usual axioms.
+
+## Compute with matrices and prove what the result means
+
+```lean
+import Tsumugi.Linear
+open Tsumugi
+
+example {K : Type} [Field K] {n : Nat} (A : Matrix K n n) :
+    A.det ≠ 0 ↔ ∃ B, Matrix.IsInverse A B :=
+  Matrix.det_ne_zero_iff A
+
+def singular : Matrix Rational 2 2 := Matrix.two 1 1 1 1
+example : singular.inverse? = none := by decide
+example : (singular.solve? (fun _ => 1)).isSome := by decide
+example : singular.rank = 1 := by decide
+```
+
+The determinant criterion works over any field. The algorithms take a
+decision procedure for scalar equality. Abstract finite dimension is a
+proposition witnessed by a basis. See the [Japanese guide](docs/LinearAlgebra.ja.md)
+for the hypotheses, examples and comparison with Mathlib v4.37.1.
+Run `lake build TsumugiTest.LinearAlgebra` for these regression tests.
 
 ## Check a proof as you write it
 
