@@ -75,10 +75,12 @@ theorem StrongCollection.collection (h : StrongCollection E M) : Collection E M 
   exact ⟨b, hb, cover⟩
 
 /-- Cut away the superfluous outputs by a formula of the object language. -/
-theorem Collection.strong (h : Collection E M) (sep : Separation E M) :
-    StrongCollection E M := by
-  intro n φ ρ env a ha total
-  obtain ⟨b, hb, covered⟩ := h φ ρ env a ha total
+theorem Separation.restrictCover (sep : Separation E M)
+    {n : Nat} (φ : Formula (n+2)) {ρ : Fin n → U} (env : InClass M ρ)
+    {a b : U} (ha : M a) (hb : M b)
+    (covered : Covers E M a b (fun x y => φ.Realize E M (extend y (extend x ρ)))) :
+    ∃ c, M c ∧ SubsetIn E M c b ∧
+      Collects E M a c (fun x y => φ.Realize E M (extend y (extend x ρ))) := by
   let f : Fin (n+2) → Fin (n+3) :=
     extend newest.succ (extend newest (fun l => l.succ.succ.succ))
   let ψ : Formula (n+2) := .bex newest.succ (φ.rename f)
@@ -88,13 +90,20 @@ theorem Collection.strong (h : Collection E M) (sep : Separation E M) :
     refine φ.realize_rename E M f (extend y (extend x ρ)) _ ?_
     rintro ⟨_ | _ | l, _⟩ <;> rfl
   obtain ⟨c, hc, spec⟩ := sep ψ _ (env.extend ha) b hb
-  refine ⟨c, hc, ?_, ?_⟩
+  refine ⟨c, hc, fun y hy yc => ((spec y hy).mp yc).1, ?_, ?_⟩
   · intro x hx xa
     obtain ⟨y, hy, yb, g⟩ := covered x hx xa
     exact ⟨y, hy, (spec y hy).mpr ⟨yb, x, hx, xa, (transfer x y).mpr g⟩, g⟩
   · intro y hy yc
     obtain ⟨x, hx, xa, g⟩ := ((spec y hy).mp yc).2
     exact ⟨x, hx, xa, (transfer x y).mp g⟩
+
+theorem Collection.strong (h : Collection E M) (sep : Separation E M) :
+    StrongCollection E M := by
+  intro n φ ρ env a ha total
+  obtain ⟨b, hb, covered⟩ := h φ ρ env a ha total
+  obtain ⟨c, hc, _, good⟩ := Separation.restrictCover sep φ env ha hb covered
+  exact ⟨c, hc, good⟩
 
 theorem StrongCollection.replacement (h : StrongCollection E M) : Replacement E M := by
   intro n φ ρ env a ha fn
@@ -104,6 +113,20 @@ theorem StrongCollection.replacement (h : StrongCollection E M) : Replacement E 
   obtain ⟨z, hz, zb, gz⟩ := covered x hx xa
   have eq : z = y := (fn x hx xa).unique ⟨hz, gz⟩ ⟨hy, g⟩
   exact eq ▸ zb
+
+/-- The internal power set of b works uniformly in the extra parameter. -/
+theorem IZF.subsetCollection (h : IZF E M) : SubsetCollection E M := by
+  intro n φ ρ env a ha b hb
+  obtain ⟨p, hp, power⟩ := h.power b hb
+  refine ⟨p, hp, ?_⟩
+  intro u hu covered
+  obtain ⟨d, hd, sub, good⟩ :=
+    Separation.restrictCover h.separation φ (env.extend hu) ha hb covered
+  exact ⟨d, hd, (power d hd).mpr sub, sub, good⟩
+
+theorem IZF.toCZF (h : IZF E M) : CZF E M :=
+  ⟨h.toConstructiveBase, Separation.bounded h.separation,
+    Collection.strong h.collection h.separation, h.subsetCollection⟩
 
 theorem IZF.replacement (h : IZF E M) : Replacement E M :=
   StrongCollection.replacement (Collection.strong h.collection h.separation)
@@ -117,5 +140,10 @@ theorem IZF.foundation_iff_formulaEM (h : IZF E M) : Foundation E M ↔ FormulaE
 theorem CZF.foundation_iff_boundedFormulaEM (h : CZF E M) :
     Foundation E M ↔ BoundedFormulaEM E M :=
   SetTheory.foundation_iff_boundedFormulaEM h.toConstructiveBase.empty h.pair h.separation h.induction
+
+/-- With full Separation, even bounded EM suffices to recover full internal EM. -/
+theorem IZF.formulaEM_of_bounded (h : IZF E M) (logic : BoundedFormulaEM E M) :
+    FormulaEM E M :=
+  h.foundation_iff_formulaEM.mp (foundation_of_boundedFormulaEM h.induction logic)
 
 end Tsumugi.SetTheory

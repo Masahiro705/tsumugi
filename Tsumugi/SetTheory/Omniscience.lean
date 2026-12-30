@@ -46,7 +46,7 @@ variable {U : Type u} {E : MembershipRel U} {M : Class U}
 private theorem bit_test (c : BaireCode E) (tr : Transitive E M)
     (all : AllReals M c.real) (logic : BoundedFormulaEM E M) (x y : Play) :
     (∃ k, bit x k ∧ ¬ bit y k) ∨ (∀ k, bit x k → bit y k) := by
-  let φ : Formula 2 := .bex 0 (.neg (.mem 0 2))
+  let φ : Formula 2 := .bex newest (.neg (.mem newest newest.succ.succ))
   have env : InClass M (fun _ : Fin 1 => c.real y) := fun _ => all y
   have test : (∃ z, M z ∧ E z (c.real x) ∧ ¬ E z (c.real y)) ∨
       ¬ (∃ z, M z ∧ E z (c.real x) ∧ ¬ E z (c.real y)) :=
@@ -69,10 +69,10 @@ theorem BaireCode.lpo_of_bounded (c : BaireCode E) (tr : Transitive E M)
   · exact .inl (hit_of_bit_difference b k fun eq => no (eq.mp h))
   rcases bit_test c tr all logic z (digits b) with ⟨k, h, no⟩ | rev
   · exact .inl (hit_of_bit_difference b k fun eq => no (eq.mpr h))
-  have e : digits b = z := bit_injective fun k => ⟨fwd k, rev k⟩
   right
   intro i
-  have zero : digits b i = 0 := congrFun e i
+  have zero : digits b i = 0 :=
+    bit_pointwise (x := digits b) (y := z) (fun k => ⟨fwd k, rev k⟩) i
   cases h : b i with
   | false => rfl
   | true =>

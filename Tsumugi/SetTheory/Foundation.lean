@@ -70,13 +70,13 @@ theorem boundedFormulaEM_of_foundation (empty : EmptySetExists E M) (pair : Pair
 theorem foundation_of_boundedFormulaEM (ind : SetInduction E M)
     (logic : BoundedFormulaEM E M) : Foundation E M := by
   rintro a ha ⟨x, hx, xa⟩
-  let test : Formula 1 := .bex 0 (.ball 1 (.neg (.mem 0 1)))
+  let test : Formula 1 := .bex newest (.ball newest.succ (.neg (.mem newest newest.succ)))
   have h : test.Bounded := ⟨trivial, trivial⟩
   have env : InClass M (fun _ : Fin 1 => a) := fun _ => ha
   rcases logic test h _ env with yes | no
   · exact yes
   · have out : ∀ z, M z → ¬ E z a := by
-      refine ind (.mem 0 1 : Formula 2).neg _ env ?_
+      refine ind (.mem newest newest.succ : Formula 2).neg _ env ?_
       intro z hz ih za
       exact no ⟨z, hz, za, fun y hy ya yz => ih y hy yz ya⟩
     exact False.elim (out x hx xa)
@@ -104,6 +104,6 @@ theorem em_of_truth_representation (logic : BoundedFormulaEM E M)
   obtain ⟨x, y, hx, hy, eq⟩ := rep P
   have env : InClass M (fun _ : Fin 1 => y) := fun _ => hy
   exact (or_congr eq (not_congr eq)).mp
-    (logic (.mem 0 1 : Formula 2) trivial _ (env.extend hx))
+    (logic (.mem newest newest.succ : Formula 2) trivial _ (env.extend hx))
 
 end Tsumugi.SetTheory

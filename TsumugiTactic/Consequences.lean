@@ -64,6 +64,7 @@ private def rules : Array Rule := #[
   ⟨`Tsumugi.SetTheory.CZF.separation, #[`Tsumugi.SetTheory.CZF], false⟩,
   ⟨`Tsumugi.SetTheory.formulaEM_of_foundation, #[`Tsumugi.SetTheory.EmptySetExists, `Tsumugi.SetTheory.Pairing, `Tsumugi.SetTheory.Separation, `Tsumugi.SetTheory.Foundation], false⟩,
   ⟨`Tsumugi.SetTheory.boundedFormulaEM_of_foundation, #[`Tsumugi.SetTheory.EmptySetExists, `Tsumugi.SetTheory.Pairing, `Tsumugi.SetTheory.BoundedSeparation, `Tsumugi.SetTheory.Foundation], false⟩,
+  ⟨`Tsumugi.SetTheory.IZF.formulaEM_of_bounded, #[`Tsumugi.SetTheory.IZF, `Tsumugi.SetTheory.BoundedFormulaEM], false⟩,
   ⟨`Tsumugi.SetTheory.FormulaEM.bounded, #[`Tsumugi.SetTheory.FormulaEM], false⟩,
   ⟨`Tsumugi.SetTheory.em_of_truth_representation, #[`Tsumugi.SetTheory.BoundedFormulaEM, `Tsumugi.SetTheory.TruthRepresentation], false⟩,
   ⟨`Tsumugi.SetTheory.em_of_external_separation, #[`Tsumugi.SetTheory.EmptySetExists, `Tsumugi.SetTheory.Pairing, `Tsumugi.SetTheory.ExternalSeparation, `Tsumugi.SetTheory.Foundation], false⟩,

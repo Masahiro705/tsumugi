@@ -2,6 +2,7 @@ import Tsumugi
 import Tsumugi.SetTheory
 import Tsumugi.Game
 import Tsumugi.Analysis
+import Tsumugi.Algebra.RealCuts
 import Tsumugi.Group
 import Tsumugi.Linear
 import Tsumugi.Tactic
@@ -18,13 +19,15 @@ open Tsumugi Tsumugi.SetTheory Tsumugi.Game
 #tsumugi_check IZF.replacement []
 #tsumugi_check CZF.replacement []
 #tsumugi_check IZF.toZF []
+#tsumugi_check IZF.toCZF []
+#tsumugi_check IZF.formulaEM_of_bounded []
 #tsumugi_check setInduction_of_wellFounded []
 #tsumugi_check foundation_iff_formulaEM []
 #tsumugi_check foundation_iff_boundedFormulaEM []
 #tsumugi_check em_of_external_separation []
 #tsumugi_check em_of_truth_representation []
-#tsumugi_check BaireCode.lpo_of_bounded [propext, Quot.sound]
-#tsumugi_check Worlds.lpo [propext, Quot.sound]
+#tsumugi_check BaireCode.lpo_of_bounded [propext]
+#tsumugi_check Worlds.lpo [propext]
 #tsumugi_check AC.toEMAt [propext, Quot.sound]
 #tsumugi_check RealCut.stableZero_iff_em [propext, Quot.sound]
 #tsumugi_check RealCut.zeroCases_iff_em [propext, Quot.sound]
@@ -33,8 +36,8 @@ open Tsumugi Tsumugi.SetTheory Tsumugi.Game
 #tsumugi_check detOnRequests_to_lpo
 #tsumugi_check detOnFinite_to_em
 
-example (P : Prop) : True := by
-  fail_if_success have _ := (inferInstance : Decidable P)
+example (_P : Prop) : True := by
+  fail_if_success have _ := (inferInstance : Decidable _P)
   fail_if_success have _ := (inferInstance : DecidableEq Prop)
   fail_if_success have _ := (inferInstance : StableZero RealCut)
   fail_if_success have _ := (inferInstance : ZeroCases RealCut)
@@ -71,6 +74,7 @@ theorem allNormals {G : Type} [Group G] {n : Nat} (_g : HasOrder G n) {x : G} (_
 #tsumugi_consequences setInduction_of_wellFounded []
 #tsumugi_consequences ZF.logic [FormulaEM, BoundedFormulaEM]
 #tsumugi_consequences formulaEM_of_foundation [FormulaEM, BoundedFormulaEM]
+#tsumugi_consequences IZF.formulaEM_of_bounded [FormulaEM, BoundedFormulaEM]
 #tsumugi_consequences withReg [FormulaEM, BoundedFormulaEM]
 #tsumugi_consequences withBounded [BoundedFormulaEM]
 #tsumugi_consequences mixed [EM, WEM, LPO, FormulaEM, BoundedFormulaEM]
@@ -97,4 +101,74 @@ theorem allNormals {G : Type} [Group G] {n : Nat} (_g : HasOrder G n) {x : G} (_
 #tsumugi_consequences allNormals [EM, WEM, LPO]
 #tsumugi_consequences leastNat_iff_em []
 
+/- A three-object relation, with o ∈ s ∈ a and o ∈ a iff P.
+Accessibility is unconditional. Minimality for a must decide P. -/
+namespace Three
+
+inductive Obj where
+  | o
+  | s
+  | a
+
+def edge (P : Prop) (x y : Obj) : Prop :=
+  Obj.casesOn (motive := fun _ => Prop) y False
+    (Obj.casesOn (motive := fun _ => Prop) x True False False)
+    (Obj.casesOn (motive := fun _ => Prop) x P True False)
+
+theorem accessible (P : Prop) : _root_.WellFounded (edge P) := by
+  have ho : Acc (edge P) .o := .intro _ fun _ h => False.elim h
+  have hs : Acc (edge P) .s := by
+    refine .intro _ ?_
+    intro y h
+    cases y
+    · exact ho
+    · exact False.elim h
+    · exact False.elim h
+  constructor
+  intro x
+  cases x
+  · exact ho
+  · exact hs
+  · refine .intro _ ?_
+    intro y h
+    cases y
+    · exact ho
+    · exact hs
+    · exact False.elim h
+
+theorem induction_schema (P : Prop) : SetInduction (edge P) (UniverseClass Obj) :=
+  setInduction_of_wellFounded (accessible P)
+
+theorem regularity (P : Prop) : Foundation (edge P) (UniverseClass Obj) ↔ P ∨ ¬ P := by
+  constructor
+  · intro reg
+    obtain ⟨m, _, hm, minimal⟩ := reg .a trivial ⟨.s, trivial, trivial⟩
+    cases m
+    · exact .inl hm
+    · exact .inr fun hp => minimal .o trivial hp trivial
+    · exact False.elim hm
+  · rintro dec x _ ⟨y, _, h⟩
+    cases x
+    · exact False.elim h
+    · exact ⟨.o, trivial, trivial, fun _ _ _ k => k⟩
+    · rcases dec with yes | no
+      · exact ⟨.o, trivial, yes, fun _ _ _ k => k⟩
+      · refine ⟨.s, trivial, trivial, ?_⟩
+        intro z _ za zs
+        cases z
+        · exact no za
+        · exact zs
+        · exact zs
+
+theorem em_of_upgrade
+    (upgrade : ∀ E : MembershipRel Obj, _root_.WellFounded E →
+      SetInduction E (UniverseClass Obj) → Foundation E (UniverseClass Obj)) : EM :=
+  fun P => (regularity P).mp (upgrade _ (accessible P) (induction_schema P))
+
+#tsumugi_check accessible []
+#tsumugi_check induction_schema []
+#tsumugi_check regularity []
+#tsumugi_check em_of_upgrade []
+
+end Three
 end TsumugiTest.Foundations
