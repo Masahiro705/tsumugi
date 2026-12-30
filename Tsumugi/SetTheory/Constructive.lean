@@ -106,9 +106,10 @@ theorem StrongCollection.replacement (h : StrongCollection E M) : Replacement E 
   exact eq ▸ zb
 
 theorem IZF.replacement (h : IZF E M) : Replacement E M :=
-  (h.collection.strong h.separation).replacement
+  StrongCollection.replacement (Collection.strong h.collection h.separation)
 
-theorem CZF.replacement (h : CZF E M) : Replacement E M := h.collection.replacement
+theorem CZF.replacement (h : CZF E M) : Replacement E M :=
+  StrongCollection.replacement h.collection
 
 theorem IZF.foundation_iff_formulaEM (h : IZF E M) : Foundation E M ↔ FormulaEM E M :=
   SetTheory.foundation_iff_formulaEM h.toConstructiveBase.empty h.pair h.separation h.induction

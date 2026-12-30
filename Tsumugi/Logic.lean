@@ -5,8 +5,11 @@ import Tsumugi.Logic.Diaconescu
 
 namespace Tsumugi
 
-theorem Selector.toEM (s : Selector.{0}) : EM := AC.toEM s.toAC
-theorem Run.toEM (r : Run.{0}) : EM := r.toSelector.toEM
-theorem SplitSurjections.toEM (h : SplitSurjections.{0}) : EM := h.toAC.toEM
+universe u
+
+theorem Selector.toEM (s : Selector.{u}) : EM :=
+  AC.toEMAt (s.toAC : AC.{0,u})
+theorem Run.toEM (r : Run.{u}) : EM := r.toSelector.toEM
+theorem SplitSurjections.toEM (h : SplitSurjections.{u}) : EM := h.toAC.toEMAt
 
 end Tsumugi
