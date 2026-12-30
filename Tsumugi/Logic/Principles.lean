@@ -13,6 +13,12 @@ universe u v
 /-- Propositional excluded middle. No decision procedure is supplied. -/
 def EM : Prop := ∀ P : Prop, P ∨ ¬ P
 
+/-- Weak excluded middle, with both alternatives negative. -/
+def WEM : Prop := ∀ P : Prop, ¬ P ∨ ¬ ¬ P
+
+/-- Limited principle of omniscience for binary sequences. -/
+def LPO : Prop := ∀ b : Nat → Bool, (∃ n, b n = true) ∨ ∀ n, b n = false
+
 /-- Choice for families of types, with the conclusion in `Prop`. -/
 def AC : Prop :=
   ∀ (I : Type u) (X : I → Type v), (∀ i, Nonempty (X i)) → Nonempty (∀ i, X i)

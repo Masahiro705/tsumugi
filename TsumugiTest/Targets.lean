@@ -13,7 +13,7 @@ import Tsumugi.Game.Classical
 import Tsumugi.Logic.Classical
 import Tsumugi.Order.AccGraph
 import Lean.Elab.Command
-import Tsumugi.Tactic
+import Tsumugi.Audit
 
 /-!
 Public entry points for the audit. Keep test assertions out of this module

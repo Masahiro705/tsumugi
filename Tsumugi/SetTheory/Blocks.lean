@@ -93,16 +93,19 @@ private theorem end_le {x y : Play} (h : ∀ n, bit x n ↔ bit y n)
   have no : ¬ turn (i+1) = .first := fun a => bad.mp a a
   exact no (bad.mpr no)
 
-theorem bit_injective {x y : Play} (h : ∀ n, bit x n ↔ bit y n) : x = y := by
+/-- Recover each coordinate without invoking function extensionality. -/
+theorem bit_pointwise {x y : Play} (h : ∀ n, bit x n ↔ bit y n) (i : Nat) : x i = y i := by
   have endpoints (i : Nat) : total x i = total y i := by
     induction i with
     | zero => rfl
     | succ i ih =>
       exact Nat.le_antisymm (end_le h ih) (end_le (fun n => (h n).symm) ih.symm)
-  funext i
   have e := endpoints (i+1)
   rw [total, total, endpoints i] at e
   exact Nat.succ.inj (Nat.add_left_cancel e)
+
+theorem bit_injective {x y : Play} (h : ∀ n, bit x n ↔ bit y n) : x = y :=
+  funext (bit_pointwise h)
 
 /-- Beyond the merged block, the same interval now has the opposite parity. -/
 theorem bit_merge (k : Nat) (x : Play) :

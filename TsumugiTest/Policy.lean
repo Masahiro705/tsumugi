@@ -71,12 +71,22 @@ run_cmd do
     throwError "{violation}\n{String.intercalate "\n" failures.toList}"
   let mut sharedCount : Nat := 0
   let mut numericCount : Nat := 0
+  let externalPrinciples := #[``Tsumugi.EM, ``Tsumugi.WEM, ``Tsumugi.LPO]
+  let mut logicalCount : Nat := 0
   for (mod, decl, allowed) in checks do
     let actual ← ofExcept (idx.get decl)
     let reported ← collectAxioms decl
     unless actual == reported do
       throwError "{mod}: {decl} graph {actual}, Lean {reported}. Investigate before updating budgets."
-    if allowed == common then sharedCount := sharedCount + 1
+    if allowed == common then
+      sharedCount := sharedCount + 1
+      -- Check the whole signature before opening any binders. This
+      -- includes anonymous spellings such as ∀ P : Prop, P ∨ ¬ P.
+      let some d := env.checked.get.find? decl | throwError "Missing declaration {decl}"
+      for principle in externalPrinciples do
+        if Kernel.isDefEqGuarded env {} d.type (mkConst principle) then
+          throwError "{mod}: {decl} supplies unconditional {principle}"
+      logicalCount := logicalCount + 1
     -- Check even private mathematical definitions and adapter bodies. Tool
     -- implementations construct syntax and have their own negative fixtures.
     unless (`TsumugiTactic).isPrefixOf mod do
@@ -85,5 +95,6 @@ run_cmd do
           (← TsumugiTactic.Semantics.inspectDecl decl (deep := false))
       numericCount := numericCount + 1
   if sharedCount == 0 then throwError "No shared declarations checked"
+  logInfo m!"Closed EM/WEM/LPO check: {logicalCount} shared signatures."
   logInfo m!"Numeric policy: {numericCount} mathematical declarations checked."
   logInfo m!"Independent audit: {checks.size} declarations, {sharedCount} under the shared limit."

@@ -11,6 +11,8 @@ Arbitrary predicates on that finite carrier need not be decidable.
 
 namespace Tsumugi
 
+universe u v
+
 abbrev BoolSubset := {U : Bool → Prop // ∃ b, U b}
 
 /-- Membership in the chosen subset, uniformly in the subset. -/
@@ -37,6 +39,16 @@ theorem BoolChoice.toEM (sel : BoolChoice) : EM := by
       intro hp
       have bad : false = true := a.symm.trans ((congrArg c (eq hp)).trans b)
       cases bad
+
+/-- Lifting the two-point family prevents a universe mismatch from hiding EM. -/
+theorem AC.toEMAt (ac : AC.{u,v}) : EM := by
+  apply BoolChoice.toEM
+  have h (S : ULift.{u} BoolSubset) : ∃ b : ULift.{v} Bool, S.down.val b.down := by
+    obtain ⟨b, hb⟩ := S.down.property
+    exact ⟨⟨b⟩, hb⟩
+  obtain ⟨f, hf⟩ := ac.select (X := fun _ : ULift.{u} BoolSubset => ULift.{v} Bool)
+    (R := fun S b => S.down.val b.down) h
+  exact ⟨fun S => (f ⟨S⟩).down, fun S => hf ⟨S⟩⟩
 
 theorem AC.toEM (ac : AC.{0,0}) : EM := ac.boolChoice.toEM
 

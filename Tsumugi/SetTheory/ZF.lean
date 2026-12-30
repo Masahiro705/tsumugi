@@ -1,13 +1,10 @@
-import Tsumugi.SetTheory.Basic
-import Tsumugi.Logic.UniqueChoice
+import Tsumugi.SetTheory.Constructive
 
 /-!
-# ZF and choice in a specified domain
+# Classical ZF and choice in a specified domain
 
-Each quantifier over objects is guarded by `M`, even in the bounded
-clauses. Thus the definitions also apply to a nontransitive structure.
-The fixed axioms are written out semantically. The two schemas use the
-first-order syntax, including a finite tuple of internal parameters.
+The internal logic follows from regularity and Separation. The theorem
+`ZF.logic` retains the calling convention of the former field.
 -/
 
 namespace Tsumugi.SetTheory
@@ -15,45 +12,28 @@ namespace Tsumugi.SetTheory
 universe u
 variable {U : Type u} (E : MembershipRel U) (M : Class U)
 
-def SubsetIn (x a : U) : Prop := ∀ z, M z → E z x → E z a
-
-def IsPower (a p : U) : Prop :=
-  M p ∧ ∀ x, M x → (E x p ↔ SubsetIn E M x a)
-
-def InductiveSet (a : U) : Prop :=
-  (∃ o, M o ∧ E o a ∧ ∀ z, M z → ¬ E z o) ∧
-  ∀ x, M x → E x a → ∃ y, M y ∧ E y a ∧ ∀ z, M z → (E z y ↔ E z x ∨ z = x)
-
-def Separation : Prop :=
-  ∀ {n : Nat} (φ : Formula (n+1)) (ρ : Fin n → U), InClass M ρ →
-    ∀ a, M a → ∃ b, M b ∧ ∀ x, M x →
-      (E x b ↔ E x a ∧ φ.Realize E M (extend x ρ))
-
-/-- Bound variables are ordered as output, input, parameters. The graph
-need only be total and functional on the set being mapped. -/
-def Replacement : Prop :=
-  ∀ {n : Nat} (φ : Formula (n+2)) (ρ : Fin n → U), InClass M ρ →
-    ∀ a, M a →
-      (∀ x, M x → E x a →
-        HasUnique fun y => M y ∧ φ.Realize E M (extend y (extend x ρ))) →
-      ∃ b, M b ∧ ∀ y, M y →
-        (E y b ↔ ∃ x, M x ∧ E x a ∧ φ.Realize E M (extend y (extend x ρ)))
-
-/-- Classical first-order ZF. The logic field is confined to formulas of
-this structure. It supplies no decision procedure for arbitrary Lean types. -/
+/-- Classical first-order ZF. Its logical consequences apply to the
+formulas of this structure with internal parameters. -/
 structure ZF : Prop where
-  logic : ∀ {n : Nat} (φ : Formula n) (ρ : Fin n → U), InClass M ρ →
-    φ.Realize E M ρ ∨ ¬ φ.Realize E M ρ
   ext : ∀ x, M x → ∀ y, M y → (∀ z, M z → (E z x ↔ E z y)) → x = y
-  empty : ∃ a, M a ∧ ∀ x, M x → ¬ E x a
-  pair : ∀ x, M x → ∀ y, M y → ∃ a, M a ∧ ∀ z, M z → (E z a ↔ z = x ∨ z = y)
+  empty : EmptySetExists E M
+  pair : Pairing E M
   union : ∀ a, M a → ∃ b, M b ∧ ∀ x, M x → (E x b ↔ ∃ y, M y ∧ E y a ∧ E x y)
   power : ∀ a, M a → ∃ p, IsPower E M a p
   infinity : ∃ a, M a ∧ InductiveSet E M a
-  foundation : ∀ a, M a → (∃ x, M x ∧ E x a) →
-    ∃ x, M x ∧ E x a ∧ ∀ y, M y → E y a → ¬ E y x
+  foundation : Foundation E M
   separation : Separation E M
   replacement : Replacement E M
+
+theorem ZF.logic {E : MembershipRel U} {M : Class U} (zf : ZF E M) : FormulaEM E M :=
+  formulaEM_of_foundation zf.empty zf.pair zf.separation zf.foundation
+
+/-- The upgrade to classical ZF explicitly requests internal logic. -/
+theorem IZF.toZF {E : MembershipRel U} {M : Class U} (h : IZF E M)
+    (logic : FormulaEM E M) : ZF E M := by
+  obtain ⟨a, ha, ha', _⟩ := h.infinity
+  exact ⟨h.ext, h.toConstructiveBase.empty, h.pair, h.union, h.power, ⟨a, ha, ha'⟩,
+    foundation_of_formulaEM h.induction logic, h.separation, h.replacement⟩
 
 /-- A family of disjoint nonempty sets. Its union is implicit. -/
 def IsPartition (f : U) : Prop :=

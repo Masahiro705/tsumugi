@@ -74,3 +74,42 @@ theorem isLUB_add (S : RealCut → Prop) (hne : ∃ x, S x) (hb : ∃ u, UpperBo
     exact hw (x+z) ⟨x,hx,rfl⟩ ⟨a,b,ha,hz,rfl⟩
 
 end Tsumugi.RealCut
+
+namespace Tsumugi.RealCut
+
+/-- An unrestricted lower cut can encode any proposition in its equality to zero.
+The anchor below −1 keeps the cut inhabited for unknown P. -/
+theorem exists_zero_iff (P : Prop) : ∃ x : RealCut, (x = 0 ↔ P) := by
+  let S : RealCut → Prop := fun x => x = ofRat (-1) ∨ (P ∧ x = 0)
+  have ne : ∃ x, S x := ⟨_, .inl rfl⟩
+  have ub : UpperBound S 0 := by
+    rintro x (rfl | ⟨_, rfl⟩)
+    · exact ofRat_le.mpr (by decide)
+    · exact le_refl _
+  let x := sup S ne ⟨0, ub⟩
+  have h : IsLUB S x := isLUB_sup S ne ⟨0, ub⟩
+  refine ⟨x, ?_, fun hp => le_antisymm (h.2 _ ub) (h.1 0 (.inr ⟨hp, rfl⟩))⟩
+  intro eq
+  have a : (-1 : Rational) ∈ x := eq.symm ▸
+    (show (-1 : Rational) ∈ (0 : RealCut) from mem_ofRat.mpr (by decide))
+  obtain ⟨y, hy, k⟩ := mem_sup.mp a
+  rcases hy with e | hp
+  · exact False.elim (Rational.lt_irrefl (-1) (e ▸ k : (-1 : Rational) ∈ ofRat (-1)))
+  · exact hp.1
+
+theorem stableZero_iff_em : StableZero RealCut ↔ EM := by
+  constructor
+  · intro h
+    apply em_of_double_negation
+    intro P nn
+    obtain ⟨x, eq⟩ := exists_zero_iff P
+    exact eq.mp (h.eq_zero fun no => nn fun hp => no (eq.mpr hp))
+  · exact fun em => ⟨fun {_} => em.byContradiction⟩
+
+theorem zeroCases_iff_em : ZeroCases RealCut ↔ EM :=
+  ⟨fun h P => by
+    obtain ⟨x, eq⟩ := exists_zero_iff P
+    exact (or_congr eq (not_congr eq)).mp (h.cases_zero x),
+    fun em => ⟨fun x => em (x = 0)⟩⟩
+
+end Tsumugi.RealCut

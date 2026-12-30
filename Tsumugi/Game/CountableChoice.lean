@@ -140,3 +140,21 @@ theorem detOnRequests_iff (em : EM) : DetOn Requests ↔ CountableChoiceBaire :=
     exact determinedOfAnswers f hf
 
 end Tsumugi.Game
+
+namespace Tsumugi.Game
+
+theorem detOnRequests_to_wem (d : DetOn Requests) : WEM :=
+  fun P => (determined_constant_iff (¬ P)).mp (d _ ⟨fun _ _ => P, rfl⟩)
+
+theorem detOnRequests_to_lpo (d : DetOn Requests) : LPO := by
+  intro b
+  let R : Nat → Play → Prop := fun n _ => b n = false
+  rcases (determined_request_iff R).mp (d _ ⟨R, rfl⟩) with ⟨n, no⟩ | ⟨_, yes⟩
+  · left
+    refine ⟨n, ?_⟩
+    cases h : b n with
+    | true => rfl
+    | false => exact False.elim (no (fun _ => 0) h)
+  · exact .inr fun n => Decidable.not_not.mp (yes n)
+
+end Tsumugi.Game

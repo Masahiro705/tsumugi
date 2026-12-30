@@ -1,4 +1,4 @@
-import Tsumugi.SetTheory.Worlds
+import Tsumugi.SetTheory.Omniscience
 
 /-!
 # Set theory with a shared membership relation

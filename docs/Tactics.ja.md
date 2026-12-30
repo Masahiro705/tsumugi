@@ -41,6 +41,7 @@ theorem splitByDecision (P : Prop) [Decidable P] : P ∨ ¬ P := by
 | `ts_guard! (証明)` | 同じ範囲で公理定数を一つも許さない |
 | `#tsumugi_check 名前` | 共有部分の公理上限と、対応する数値・演算の両方を検査する |
 | `#tsumugi_check 名前 [公理名, …]` | 数値・演算の検査に加え、完成した宣言の公理依存集合が指定と一致するか検査する。順不同で、空なら `[]` |
+| `#tsumugi_consequences 名前 [原理名, …]` | 入力から証明できた原理を所定の順序で照合する。[規則・結果の読み方](Foundations.ja.md) |
 | `#tsumugi_axioms 名前 [公理名, …]` | 公理の集合だけを指定と照合する |
 | `#tsumugi_semantics 名前` | 対応する数値・演算だけを検査する |
 | `#tsumugi_audit_full 名前 : 仕様名` | 診断を表示し、公理上限と数値を検査したうえで仕様の命題と照合する |
@@ -65,7 +66,8 @@ open Tsumugi.SetTheory
 
 1. **何を渡すか。** 暗黙の引数を含めて型を見る。`[model]` の付いた `w : Worlds …` については `w.outer`、`w.inner`、`w.ad` の型まで表示される。ここで外側の ZFC と内側の ZF、AD を仮定している。
 2. **何を参照したか。** `axioms` に並ぶのは、宣言の型と本体から到達できる公理定数である。`type via` と `body/constructors via` は最初に通る定数の候補を分けて示す。例えば `Quot.sound` には `Worlds.missingPayoff` から `funext` を経由する道がある。
-3. **何が必要か。** ある証明の依存だけでは、別の証明で仮定を減らせるかは決まらない。必要性を示したい場合には逆向きの含意や反例を証明する。
+3. **仮定から何が従うか。** `Input consequences` には入力だけから組み立てた証明を示す。登録した補題のうち使用可能な件数も表示される。全規則を読み込むには `import Tsumugi.Audit` を使う。空の結果は独立性を示さない。
+4. **何が必要か。** ある証明の依存だけでは、別の証明で仮定を減らせるかは決まらない。必要性を示したい場合には逆向きの含意や反例を証明する。
 
 `#tsumugi_inputs` は[登録表](../TsumugiTactic/Audit.lean)を使う構文検査である。暗黙引数とインスタンスも対象にする。別名の展開、入れ子の命題中の探索、同じ原理のパラメータの比較は行わない。例えば `chooseOfDeterminedStable` の一覧は `[Determined]` だが、関係の安定性や各行の非空性も必要になる。型全体は型を明記した `example` で固定する。
 
