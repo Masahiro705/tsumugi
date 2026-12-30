@@ -46,13 +46,33 @@ run_cmd do
     for decl in data.constNames do
       checks := checks.push (mod, decl, allowed)
   let idx ← ofExcept (TsumugiTactic.Dependencies.index env (checks.map fun t => t.2.1))
+  -- Report the direct dependencies entering the library at **every**
+  -- offending boundary. A single imported lemma can otherwise obscure
+  -- several unrelated changes behind thousands of transitive failures.
+  let mut owned : NameSet := {}
+  for (_, decl, _) in checks do owned := owned.insert decl
+  let mut seen : NameMap NameSet := {}
+  let mut failures : Array String := #[]
+  let mut firstViolation : Option String := none
+  for (mod, decl, allowed) in checks do
+    for ax in (← ofExcept (idx.get decl)) do
+      if allowed.contains ax then continue
+      if firstViolation.isNone then
+        firstViolation := some s!"{mod}: {decl} depends on {ax}. Allowed axioms: {allowed}"
+      let some d := (env.setExporting false).checked.get.find? decl
+        | throwError "Missing declaration {decl}"
+      for dep in TsumugiTactic.Dependencies.refs d do
+        let prior := seen.getD ax {}
+        if owned.contains dep || prior.contains dep then continue
+        if (← ofExcept (idx.get dep)).contains ax then
+          seen := seen.insert ax (prior.insert dep)
+          failures := failures.push s!"{decl} → {dep} → … → {ax}"
+  if let some violation := firstViolation then
+    throwError "{violation}\n{String.intercalate "\n" failures.toList}"
   let mut sharedCount : Nat := 0
   let mut numericCount : Nat := 0
   for (mod, decl, allowed) in checks do
     let actual ← ofExcept (idx.get decl)
-    for ax in actual do
-      unless allowed.contains ax do
-        throwError "{mod}: {decl} depends on {ax}. Allowed axioms: {allowed}"
     let reported ← collectAxioms decl
     unless actual == reported do
       throwError "{mod}: {decl} graph {actual}, Lean {reported}. Investigate before updating budgets."
