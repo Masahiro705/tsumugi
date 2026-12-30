@@ -112,7 +112,8 @@ private def pathTo (env : Environment) (root ax : Name) : Option (List Name) := 
 subjects into the tactic implementation. Arbitrary predicates still appear
 in the full signature and in the list of binders. -/
 private def category (n : Name) : Option String :=
-  if #[`Tsumugi.EM, `Decidable, `DecidableEq, `DecidablePred].contains n then some "logic"
+  if #[`Tsumugi.EM, `Tsumugi.ZeroCases, `Tsumugi.StableZero,
+      `Decidable, `DecidableEq, `DecidablePred].contains n then some "logic"
   else if #[`Tsumugi.AC, `Tsumugi.DC, `Tsumugi.CountableChoice, `Tsumugi.CountableChoiceOn,
       `Tsumugi.CountableChoiceBaire, `Tsumugi.BoolChoice, `Tsumugi.SplitSurjections,
       `Tsumugi.Game.HasSection].contains n then some "choice"

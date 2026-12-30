@@ -296,9 +296,14 @@ open Tsumugi
 
 #tsumugi_inputs LinearMap.rank_nullity_of_finite [EM]
 #tsumugi_inputs Matrix.rank_nullity [DecidableEq]
+#tsumugi_inputs LinearMap.eigenvalue_unique [StableZero]
+#tsumugi_inputs Matrix.eigenvalue_iff_det [ZeroCases]
+#tsumugi_inputs Matrix.diagonalize_distinct []
 #tsumugi_check Matrix.rank_nullity [propext, Quot.sound]
 #tsumugi_check Subspace.IsBasis.length_eq []
 ```
+
+`#tsumugi_inputs` は外側の引数に現れる既知の論理原理の名前を順に調べる。`[]` でも係数環の構造、体の性質、明示した局所的な場合分けなどはあり得る。完全な定理文は `#check`、各引数の型と公理への経路は `#tsumugi_audit` で読める。
 
 行列式とその積公式は任意の有限サイズに対応する。ケイリー・ハミルトンの定理は現在 $2\times 2$ の場合を扱う。行列式の定義は余因子展開を用いるので、大きな行列での連立方程式には直接 `solve` や `solve?` を使う。数値誤差を含む浮動小数点計算は対象外である。
 
