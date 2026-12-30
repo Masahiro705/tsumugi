@@ -40,6 +40,9 @@ instance intCommRing : CommRing Int where
   mul_zero := Int.mul_zero
   mul_comm := Int.mul_comm
 
+instance natNontrivial : NontrivialSemiring Nat := ⟨Nat.zero_ne_one⟩
+instance intNontrivial : NontrivialSemiring Int := ⟨Int.zero_ne_one⟩
+
 instance rationalField : Field Rational where
   add_assoc := Rational.add_assoc
   add_comm := Rational.add_comm

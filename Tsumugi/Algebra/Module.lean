@@ -4,7 +4,7 @@ import Tsumugi.Algebra.Basic
 # Scalar actions
 
 Left semimodules already suffice for many identities. A vector space
-uses the same operations with a field and an additive commutative group.
+uses the same operations with the field laws and an additive commutative group.
 -/
 
 namespace Tsumugi
@@ -22,7 +22,8 @@ class Module (R : Type u) (V : Type v) [Semiring R] [AddCommMonoid V]
 
 export Module (one_smul mul_smul smul_add add_smul zero_smul smul_zero)
 
-abbrev VectorSpace (K : Type u) (V : Type v) [Field K] [AddCommGroup V] := Module K V
+abbrev VectorSpace (K : Type u) (V : Type v) [CommRing K] [IsField K] [AddCommGroup V] :=
+  Module K V
 
 instance selfModule (R : Type u) [Semiring R] : Module R R where
   smul := (· * ·)
@@ -61,9 +62,15 @@ theorem inv_smul_smul (a : K) (h : a ≠ 0) (x : V) :
     Field.inv a h • (a • x) = x := by
   rw [← mul_smul, inv_mul_cancel, one_smul]
 
-theorem smul_left_cancel {a : K} (ha : a ≠ 0) {x y : V} (h : a • x = a • y) : x = y :=
-  (inv_smul_smul a ha x).symm.trans
-    ((congrArg (fun z => Field.inv a ha • z) h).trans (inv_smul_smul a ha y))
+end
+
+section
+variable {K : Type u} {V : Type v} [CommRing K] [IsField K] [AddCommMonoid V] [Module K V]
+
+theorem smul_left_cancel {a : K} (ha : a ≠ 0) {x y : V} (h : a • x = a • y) : x = y := by
+  obtain ⟨r, hr⟩ := IsField.exists_inv a ha
+  have e : r • (a • x) = r • (a • y) := congrArg (fun z => r • z) h
+  rwa [← mul_smul, ← mul_smul, mul_comm r a, hr, one_smul, one_smul] at e
 
 end
 

@@ -34,6 +34,24 @@ class CommSemiring (R : Type u) extends Semiring R where
 
 class CommRing (R : Type u) extends CommSemiring R, AddCommGroup R
 
+/-- The scalar unit and zero differ. No assumption about division. -/
+class NontrivialSemiring (K : Type u) [Semiring K] : Prop where
+  zero_ne_one : (0 : K) ≠ 1
+
+/-- A law on a given ring. A proof can use an inverse locally without
+constructing a global operation. -/
+class IsField (K : Type u) [CommRing K] : Prop extends NontrivialSemiring K where
+  exists_inv (a : K) : a ≠ 0 → ∃ b, a * b = 1
+
+/-- Stability at zero suffices for some proofs by contradiction. -/
+class StableZero (K : Type u) [Zero K] : Prop where
+  eq_zero {a : K} : ¬¬ a = 0 → a = 0
+
+instance stableZeroOfDecidableEq (K : Type u) [Zero K] [DecidableEq K] : StableZero K :=
+  ⟨fun {_} => Decidable.not_not.mp⟩
+
+/-- Data for division on the nonzero domain. Equality tests remain
+a separate input even when a reciprocal operation is available. -/
 class Field (K : Type u) extends CommRing K where
   zero_ne_one : (0 : K) ≠ 1
   inv (a : K) : a ≠ 0 → K
@@ -43,7 +61,12 @@ export AddCommMonoid (add_assoc add_comm zero_add)
 export AddCommGroup (neg_add_cancel)
 export Semiring (mul_assoc one_mul mul_one mul_add add_mul zero_mul mul_zero)
 export CommSemiring (mul_comm)
-export Field (zero_ne_one mul_inv_cancel)
+export NontrivialSemiring (zero_ne_one)
+export Field (mul_inv_cancel)
+
+instance Field.isField (K : Type u) [Field K] : IsField K where
+  zero_ne_one := Field.zero_ne_one
+  exists_inv a h := ⟨Field.inv a h, mul_inv_cancel a h⟩
 
 section Addition
 variable {A : Type u} [AddCommMonoid A]
@@ -113,21 +136,51 @@ theorem mul_neg (a b : R) : a * -b = -(a * b) := by
 
 end Signs
 
+theorem one_ne_zero {K : Type u} [Semiring K] [NontrivialSemiring K] :
+    (1 : K) ≠ 0 := fun e => zero_ne_one e.symm
+
+section Laws
+variable {K : Type u} [CommRing K] [IsField K]
+
+theorem mul_left_cancel₀ {a b c : K} (ha : a ≠ 0) (h : a*b = a*c) : b = c := by
+  obtain ⟨r, hr⟩ := IsField.exists_inv a ha
+  have e : r * (a*b) = r * (a*c) := congrArg (fun x => r*x) h
+  rwa [← mul_assoc, ← mul_assoc, mul_comm r a, hr, one_mul, one_mul] at e
+
+theorem mul_ne_zero {a b : K} (ha : a ≠ 0) (hb : b ≠ 0) : a*b ≠ 0 :=
+  fun h => hb (mul_left_cancel₀ ha (h.trans (mul_zero _).symm))
+
+theorem IsField.uniqueQuotient (a b : K) (hb : b ≠ 0) :
+    HasUnique (fun q => b * q = a) := by
+  refine ⟨?_, fun {_ _} h k => mul_left_cancel₀ hb (h.trans k.symm)⟩
+  obtain ⟨r, hr⟩ := IsField.exists_inv b hb
+  exact ⟨r * a, by rw [← mul_assoc, hr, one_mul]⟩
+
+theorem IsField.uniqueInverse (a : K) (ha : a ≠ 0) :
+    HasUnique (fun b => a * b = 1) :=
+  IsField.uniqueQuotient 1 a ha
+
+end Laws
+
+/-- An explicit unique selector upgrades the very same ring. This is
+deliberately not an instance. No new equality test is introduced. -/
+def IsField.toField (K : Type u) [CommRing K] [IsField K] (uc : UniqueChoice.{u}) :
+    Field K where
+  toCommRing := inferInstance
+  zero_ne_one := NontrivialSemiring.zero_ne_one
+  inv a h := uc.choose (IsField.uniqueInverse a h)
+  mul_inv_cancel a h := uc.choose_spec (IsField.uniqueInverse a h)
+
 section Division
 variable {K : Type u} [Field K]
-
-theorem one_ne_zero : (1 : K) ≠ 0 := fun e => zero_ne_one e.symm
 
 theorem inv_mul_cancel (a : K) (h : a ≠ 0) : Field.inv a h * a = 1 :=
   (mul_comm _ _).trans (mul_inv_cancel _ _)
 
-theorem mul_left_cancel₀ {a b c : K} (ha : a ≠ 0) (h : a*b = a*c) : b = c := by
-  have e := congrArg (fun x => Field.inv a ha * x) h
-  change Field.inv a ha * (a*b) = Field.inv a ha * (a*c) at e
-  rwa [← mul_assoc, ← mul_assoc, inv_mul_cancel, one_mul, one_mul] at e
-
-theorem mul_ne_zero {a b : K} (ha : a ≠ 0) (hb : b ≠ 0) : a*b ≠ 0 :=
-  fun h => hb (mul_left_cancel₀ ha (h.trans (mul_zero _).symm))
+/-- A given reciprocal agrees pointwise with the unique-description construction. -/
+theorem Field.inv_agrees (uc : UniqueChoice.{u}) (a : K) (h : a ≠ 0) :
+    @Field.inv K (IsField.toField K uc) a h = Field.inv a h :=
+  uc.choose_eq (IsField.uniqueInverse a h) (mul_inv_cancel a h)
 
 def quotient (a b : K) (h : b ≠ 0) : K := a * Field.inv b h
 
