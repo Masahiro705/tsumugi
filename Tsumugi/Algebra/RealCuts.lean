@@ -112,4 +112,8 @@ theorem zeroCases_iff_em : ZeroCases RealCut ↔ EM :=
     exact (or_congr eq (not_congr eq)).mp (h.cases_zero x),
     fun em => ⟨fun x => em (x = 0)⟩⟩
 
+/-- Deciding equality on unrestricted lower cuts decides every proposition. -/
+theorem em_of_decidableEq (d : DecidableEq RealCut) : EM :=
+  zeroCases_iff_em.mp ⟨fun x => @Decidable.em (x = 0) (d x 0)⟩
+
 end Tsumugi.RealCut

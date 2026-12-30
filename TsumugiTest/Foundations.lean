@@ -114,6 +114,74 @@ theorem allNormals {G : Type} [Group G] {n : Nat} (_g : HasOrder G n) {x : G} (_
 #tsumugi_consequences allNormals [EM, WEM, LPO]
 #tsumugi_consequences leastNat_iff_em []
 
+-- A single scan missed the full principle even with induction.
+theorem individual (_e : EmptySetExists E M) (_p : Pairing E M) (_s : Separation E M)
+    (_i : SetInduction E M) (_b : BoundedFormulaEM E M) : True := trivial
+theorem reordered (_b : BoundedFormulaEM E M) (_s : Separation E M) (_p : Pairing E M)
+    (_e : EmptySetExists E M) : True := trivial
+theorem nested (_h : (Pairing E M ∧ EmptySetExists E M) ∧
+    (BoundedFormulaEM E M ∧ Separation E M)) : True := trivial
+theorem restricted (_e : EmptySetExists E M) (_p : Pairing E M) (_s : BoundedSeparation E M)
+    (_i : SetInduction E M) (_b : BoundedFormulaEM E M) : True := trivial
+theorem differentClass (_e : EmptySetExists E M) (_p : Pairing E M) (_s : Separation E N)
+    (_b : BoundedFormulaEM E M) : True := trivial
+theorem differentRel (_e : EmptySetExists E M) (_p : Pairing E M) (_s : Separation E M)
+    (_b : BoundedFormulaEM F M) : True := trivial
+theorem manyModels (_z : ZF E N) (_z' : ZF E M) (_s : TruthRepresentation E M) : True := trivial
+theorem extraSep (_z : CZF E M) (_s : Separation E M) (_b : BoundedFormulaEM E M) : True := trivial
+theorem bundled (_h : True ∧ (True ∧ (∀ P : Prop, P ∨ ¬ P))) : True := trivial
+theorem conditional (P : Prop) (_h : P → EM) : True := trivial
+theorem disjunction (_h : EM ∨ True) : True := trivial
+theorem legacy (_z : Compat.ZF E M) : True := trivial
+theorem cut [DecidableEq RealCut] : True := trivial
+theorem arbitraryEq (K : Type) [DecidableEq K] : True := trivial
+
+#tsumugi_check formulaEM_of_mem []
+#tsumugi_check mem_of_empty_pair []
+#tsumugi_check RealCut.em_of_decidableEq [propext, Quot.sound]
+#tsumugi_consequences formulaEM_of_mem [FormulaEM, BoundedFormulaEM]
+#tsumugi_consequences individual [FormulaEM, BoundedFormulaEM]
+#tsumugi_consequences reordered [FormulaEM, BoundedFormulaEM]
+#tsumugi_consequences nested [FormulaEM, BoundedFormulaEM]
+#tsumugi_consequences restricted [BoundedFormulaEM]
+#tsumugi_consequences differentClass [BoundedFormulaEM]
+#tsumugi_consequences differentRel [BoundedFormulaEM]
+#tsumugi_consequences manyModels [EM, WEM, LPO, FormulaEM, BoundedFormulaEM]
+#tsumugi_consequences extraSep [FormulaEM, BoundedFormulaEM]
+#tsumugi_consequences bundled [EM, WEM, LPO]
+#tsumugi_consequences conditional []
+#tsumugi_consequences disjunction []
+#tsumugi_consequences legacy [FormulaEM, BoundedFormulaEM]
+#tsumugi_consequences cut [EM, WEM, LPO]
+#tsumugi_consequences arbitraryEq []
+
+-- Separation can encode the truth of an internal formula. Encoding
+-- an arbitrary ambient proposition requires an additional bridge.
+theorem external (_edge : ∃ x a, M x ∧ M a ∧ E x a)
+    (_s : ExternalSeparation E M) (_b : BoundedFormulaEM E M) : True := trivial
+theorem noEdge (_s : ExternalSeparation E M) (_b : BoundedFormulaEM E M) : True := trivial
+theorem codes (c : BaireCode E) (_w : InnerModel E M) (_h : AllReals M c.real) : True := trivial
+theorem wrongCodes (c : BaireCode E) (_w : InnerModel E N) (_h : AllReals M c.real) : True := trivial
+abbrev Context (E : MembershipRel U) (M : Class U) := ZF E M ∧ ExternalSeparation E M
+theorem aliasInput (_h : Context E M) : True := trivial
+#tsumugi_check truthRepresentation_of_mem []
+#tsumugi_check TruthRepresentation.mem []
+#tsumugi_check ExternalSeparation.separation []
+#tsumugi_inputs legacy [Compat.ZF]
+#tsumugi_consequences external [EM, WEM, LPO, FormulaEM, BoundedFormulaEM]
+#tsumugi_consequences noEdge [BoundedFormulaEM]
+#tsumugi_consequences codes [LPO, FormulaEM, BoundedFormulaEM]
+#tsumugi_consequences wrongCodes [FormulaEM, BoundedFormulaEM]
+#tsumugi_consequences aliasInput [EM, WEM, LPO, FormulaEM, BoundedFormulaEM]
+
+abbrev CutDecisions := DecidableEq RealCut
+theorem decisionAlias (_d : CutDecisions) : True := trivial
+theorem explicitDecisions (_d : ∀ a b : RealCut, Decidable (a = b)) : True := trivial
+theorem explicitProp (_d : ∀ a b : Prop, Decidable (a = b)) : True := trivial
+#tsumugi_consequences decisionAlias [EM, WEM, LPO]
+#tsumugi_consequences explicitDecisions [EM, WEM, LPO]
+#tsumugi_consequences explicitProp [EM, WEM, LPO]
+
 /- A three-object relation, with o ∈ s ∈ a and o ∈ a iff P.
 Accessibility is unconditional. Minimality for a must decide P. -/
 namespace Three

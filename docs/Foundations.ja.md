@@ -38,7 +38,15 @@ $$
 | 空集合・対・全分出・集合帰納法 | `Foundation E M ↔ FormulaEM E M` |
 | 空集合・対・有界分出・集合帰納法 | `Foundation E M ↔ BoundedFormulaEM E M` |
 
-正則性から排中律へ進む向きには集合帰納法が要らない。逆向きには分出・空集合・対が要らない。全分出と集合帰納法などを備えた IZF では、有界式の排中律を足すだけで全内部式の排中律まで回復する。
+正則性から排中律へ進む向きには集合帰納法が要らない。逆向きには分出・空集合・対が要らない。IZF では、有界式の排中律を足すだけで全内部式の排中律まで回復する。
+
+さらに、この最後の推論には集合帰納法も正則性も要らない。
+内部で $x∈a$ となる一組を固定し、全分出で $b=\{y∈a\mid φ\}$ を作る。
+ここで $φ$ は $y$ に依存せず、既に与えられた内部パラメータだけを使う。
+すると $x∈b\iff φ$ となる。左辺は原子式なので有界式の排中律を使える。
+この証明が `formulaEM_of_mem` である。空集合と対からは $∅∈\{∅\}$ を使えばよい。
+有界分出だけでは、非有界な $φ$ に対してこの $b$ を作る手順が使えない。
+任意の Lean 命題 $P$ を同じ方法で扱うには、たとえば外部分出が要る（`truthRepresentation_of_mem`）。
 
 ```lean
 import Tsumugi.SetTheory.ZF
@@ -95,6 +103,13 @@ open Tsumugi Tsumugi.SetTheory
 #tsumugi_consequences CZF.replacement []
 #tsumugi_consequences Worlds.powerGap [LPO, FormulaEM, BoundedFormulaEM]
 
+theorem internalTest {U : Type} {E : MembershipRel U} {M : Class U}
+    (_a : Pairing E M ∧ EmptySetExists E M)
+    (_b : BoundedFormulaEM E M ∧ Separation E M) : True := trivial
+
+#tsumugi_check internalTest []
+#tsumugi_consequences internalTest [FormulaEM, BoundedFormulaEM]
+
 theorem exampleBridge {U : Type} {E : MembershipRel U} {M : Class U}
     (_z : ZF E M) (_s : ExternalSeparation E M) : True := trivial
 
@@ -105,6 +120,11 @@ theorem exampleBridge {U : Type} {E : MembershipRel U} {M : Class U}
 
 最後の例の結論は単に `True` であり、証明は二つの仮定を使わない。それでも同じ $E,M$ についてこれらを渡せる人は `EM` を導ける。監査では型から取り出した入力を[登録した補題](../TsumugiTactic/Consequences.lean)に適用し、組み立てた項を局所文脈の中でカーネルに検査させる。異なる領域の仮定を結びつける誤りは[回帰テスト](../TsumugiTest/Foundations.lean)で調べている。
 
+導いた事実を再び入力に加え、新しい型の事実がなくなるまで検査する。
+たとえば `internalTest` では、連言の取り出し、所属の一例の構成、全分出による式の判定を順に行える。
+規則を記載する順番には依存しない。新しい事実を含む組だけを試し、同じ型が再び現れたらそこで止める。
+型の比較には関係と領域が含まれる。証明項の公理依存も共有部分の上限内か確認する。
+
 他の分野でも、引数の具体的な型に注意が要る。
 
 | 入力の例 | 導ける原理 |
@@ -112,11 +132,11 @@ theorem exampleBridge {U : Type} {E : MembershipRel U} {M : Class U}
 | `UniqueChoice` や個別の `Decidable P` | 単独ではこの検査に一般の排中律の規則はない |
 | `AC`、`Selector`、データを返す `Run` | `EM`。宇宙レベルの違いは二点の族を持ち上げて扱う |
 | 任意の充足可能な自然数述語に対する最小元の存在 | `EM`。述語 $n=1∨P$ で試す |
-| `StableZero RealCut` または `ZeroCases RealCut` | `EM`。$-1$ と、$P$ の場合にだけ加える $0$ の上限を使う。一般の係数型や located cut にこの議論は適用しない |
+| `StableZero RealCut`、`ZeroCases RealCut`、`DecidableEq RealCut` | `EM`。$-1$ と、$P$ の場合にだけ加える $0$ の上限を使う。一般の係数型や located cut にこの議論は適用しない |
 | `Game.DetOn Game.Requests` | `WEM` と `LPO` |
 | `Game.AD` または `Game.DetOn Game.FiniteHorizon` | 定数ゲームで `EM`。内部の AD とは量化範囲が異なる |
 | 非自明な有限群で全ての正規部分群に重複のない完全な列挙が存在する | `EM`。単位元以外の元と群の有限性も照合する |
 
 `#tsumugi_consequences` のリストは外部の `EM, WEM, LPO`、内部の `FormulaEM, BoundedFormulaEM` の順である。表示には `#tsumugi_audit` を使う。軽量な `Tsumugi.Tactic` では読み込んだ補題だけが対象になる。一括検査には `Tsumugi.Audit` を使う。
 
-**検査の限界**　候補は外側の引数と登録した規則の順方向の合成に限定される。任意の定義の展開、入れ子の仮定、同値な言い換えを全て探索する機能はない。空の一覧は独立性や無矛盾性の証明にはならない。共有部分の CI はさらに宣言の型全体が無条件の `EM`・`WEM`・`LPO` と定義的に等しくないかを検査する。
+**検査の限界**　候補は外側の引数と登録した規則の順方向の合成に限定される。入れ子の連言を分解し、略記も一部展開する。選言の片方や含意の結論を無条件には採用しない。任意の定義や同値な言い換えを全て探索する機能はない。空の一覧は独立性や無矛盾性の証明にはならない。共有部分の CI はさらに宣言の型全体が無条件の `EM`・`WEM`・`LPO` と定義的に等しくないかを検査する。

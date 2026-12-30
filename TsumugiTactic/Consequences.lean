@@ -5,7 +5,7 @@ import Lean.Meta.AppBuilder
 /-!
 # Inspect the strength of a telescope
 
-Use already available lemmas in dependency order. The tags only shortlist
+Close the inputs under available lemmas, independently of rule order. The tags only shortlist
 candidates. The kernel checks each resulting term in the original local
 context, including the indices of the relation, domain and universe.
 There is no search for arbitrary proofs or for proofs of the conclusion.
@@ -79,6 +79,27 @@ private def rules : Array Rule := #[
   ⟨`Tsumugi.SetTheory.LReal.lpo,
     #[`WellFounded, `Tsumugi.SetTheory.BaireCode, `Tsumugi.SetTheory.BoundedFormulaEM], false⟩,
   ⟨`Tsumugi.SetTheory.BaireCode.lpo_of_bounded, #[`Tsumugi.SetTheory.BaireCode, `Tsumugi.SetTheory.Transitive, `Tsumugi.SetTheory.AllReals, `Tsumugi.SetTheory.BoundedFormulaEM], false⟩,
+  -- DecidableEq is reducible. Explicit binders and abbreviations can
+  -- present the same decision procedure with a function type.
+  ⟨`Tsumugi.em_of_decidableEqProp, #[`fn], false⟩,
+  ⟨`Tsumugi.RealCut.em_of_decidableEq, #[`fn], false⟩,
+  ⟨`Tsumugi.RealCut.em_of_decidableEq, #[`DecidableEq], false⟩,
+  ⟨`Tsumugi.SetTheory.ExternalSeparation.separation, #[`Tsumugi.SetTheory.ExternalSeparation], false⟩,
+  ⟨`Tsumugi.SetTheory.truthRepresentation_of_mem, #[`Exists, `Tsumugi.SetTheory.ExternalSeparation], false⟩,
+  ⟨`Tsumugi.SetTheory.TruthRepresentation.mem, #[`Tsumugi.SetTheory.TruthRepresentation], false⟩,
+  ⟨`Tsumugi.SetTheory.formulaEM_of_mem,
+    #[`Exists, `Tsumugi.SetTheory.Separation, `Tsumugi.SetTheory.BoundedFormulaEM], false⟩,
+  ⟨`Tsumugi.SetTheory.mem_of_empty_pair,
+    #[`Tsumugi.SetTheory.EmptySetExists, `Tsumugi.SetTheory.Pairing], false⟩,
+  ⟨`Tsumugi.SetTheory.foundation_of_boundedFormulaEM,
+    #[`Tsumugi.SetTheory.SetInduction, `Tsumugi.SetTheory.BoundedFormulaEM], false⟩,
+  ⟨`Tsumugi.SetTheory.ConstructiveBase.induction, #[`Tsumugi.SetTheory.ConstructiveBase], false⟩,
+  ⟨`Tsumugi.SetTheory.Separation.bounded, #[`Tsumugi.SetTheory.Separation], false⟩,
+  ⟨`Tsumugi.SetTheory.ZF.separation, #[`Tsumugi.SetTheory.ZF], false⟩,
+  ⟨`Tsumugi.SetTheory.InnerModel.transitive, #[`Tsumugi.SetTheory.InnerModel], false⟩,
+  ⟨`Tsumugi.Compat.ZF.toCurrent, #[`Tsumugi.Compat.ZF], false⟩,
+  ⟨`And.left, #[`And], false⟩,
+  ⟨`And.right, #[`And], false⟩,
   ⟨`Tsumugi.EM.toWEM, #[`Tsumugi.EM], false⟩,
   ⟨`Tsumugi.EM.toLPO, #[`Tsumugi.EM], false⟩]
 
@@ -103,18 +124,10 @@ private def inputKey (t : Expr) : MetaM Name := do
   let env ← getEnv
   for n in targets.extract 0 3 do
     if env.contains n && Kernel.isDefEqGuarded env (← getLCtx) t (mkConst n) then return n
-  return key
-
-private def candidates (facts : Array Fact) (keys : Array Name) : Array (Array Expr) := Id.run do
-  let mut rows : Array (Array Expr) := #[#[]]
-  for k in keys do
-    let mut next := #[]
-    for row in rows do
-      for f in facts do
-        if f.key == k then next := next.push (row.push f.term)
-    if next.isEmpty then return #[]
-    rows := next
-  return rows
+  -- Keep registered heads such as DecidableEq intact. Look through
+  -- abbreviations of other inputs, without unfolding arbitrary definitions.
+  if rules.any (fun r => r.keys.contains key) then return key
+  return keyOf (← withReducible <| whnf t).consumeMData
 
 private def applyRule (r : Rule) (args : Array Expr) : MetaM (Option Fact) := do
   let some term ← observing? (do
@@ -132,7 +145,49 @@ private def applyRule (r : Rule) (args : Array Expr) : MetaM (Option Fact) := do
     instantiateMVars e) | return none
   if term.hasMVar then return none
   let t ← ofExceptKernelException (Kernel.check (← getEnv) (← getLCtx) term)
-  return some ⟨keyOf t.consumeMData, t, term⟩
+  let t := t.consumeMData
+  return some ⟨← inputKey t, t, term⟩
+
+/-- Stream tuples whose last-discovered premise is `fresh`. A rule with
+a repeated key can use this fact more than once. Never materialize a
+Cartesian product or retry a tuple on every pass through the registry. -/
+private def extend (env : Environment) (r : Rule) (prior : NameMap (Array Expr))
+    (fresh : Fact) (keys : List Name) (used : Bool) (args : Array Expr)
+    (facts : Array Fact) : MetaM (Array Fact) := do
+  match keys with
+  | [] =>
+    unless used do return facts
+    let some f ← withoutModifyingState (applyRule r args) | return facts
+    if facts.any (fun old => old.type == f.type) then return facts
+    let deps ← ofExcept (Dependencies.reachable env f.term.getUsedConstants)
+    let bad := deps.filter fun ax => !sharedAxioms.contains ax
+    unless bad.isEmpty do throwError "Unapproved consequence rule {r.lemmaName}: {bad}"
+    return facts.push f
+  | k :: rest =>
+    let mut out := facts
+    if k == fresh.key then
+      out ← extend env r prior fresh rest true (args.push fresh.term) out
+    if !used && !rest.contains fresh.key then return out
+    for a in prior.getD k #[] do
+      out ← extend env r prior fresh rest used (args.push a) out
+    return out
+
+/-- The registry only projects subformulas or combines existing indices
+into a finite collection of principles. Keep this invariant when adding
+rules: in particular never generate progressively larger domains. -/
+private def close (env : Environment) (available : Array Rule)
+    (inputs : Array Fact) : MetaM (Array Fact) := do
+  let mut prior : NameMap (Array Expr) := {}
+  let mut facts := inputs
+  let mut i := 0
+  while let some fresh := facts[i]? do
+    i := i + 1
+    for r in available do
+      unless r.keys.contains fresh.key do continue
+      unless r.keys.all (fun k => k == fresh.key || prior.contains k) do continue
+      facts ← extend env r prior fresh r.keys.toList false #[] facts
+    prior := prior.insert fresh.key ((prior.getD fresh.key #[]).push fresh.term)
+  return facts
 
 /-- Fail the regression suite if the aggregate import loses a rule. -/
 def requireAllRules (env : Environment) : Except String Unit := do
@@ -147,19 +202,10 @@ def inspect (decl : Name) (report : Bool) : Command.CommandElabM (Array Name) :=
     for x in xs do
       let t := (← inferType x).consumeMData
       facts := facts.push (Fact.mk (← inputKey t) t x)
-    for rule in rules do
-      unless env.contains rule.lemmaName do continue
-      for args in candidates facts rule.keys do
-        let some f ← withoutModifyingState (applyRule rule args) | continue
-        if facts.any (fun old => old.type == f.type) then continue
-        -- A future change to a rule must not import an unapproved axiom.
-        let deps ← ofExcept (Dependencies.reachable env f.term.getUsedConstants)
-        let bad := deps.filter fun ax => !sharedAxioms.contains ax
-        unless bad.isEmpty do throwError "Unapproved consequence rule {rule.lemmaName}: {bad}"
-        facts := facts.push f
+    let available := rules.filter fun r => env.contains r.lemmaName
+    facts ← close env available facts
     let found := targets.filter fun n => facts.any (·.key == n)
     if report then
-      let available := rules.filter fun r => env.contains r.lemmaName
       logInfo m!"Input consequences ({available.size}/{rules.size} rules available): {found}"
       if available.size < rules.size then logInfo "Import Tsumugi.Audit to load all rules."
       for f in facts do

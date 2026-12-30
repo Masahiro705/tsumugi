@@ -66,6 +66,26 @@ theorem boundedFormulaEM_of_foundation (empty : EmptySetExists E M) (pair : Pair
     ⟨trivial, (φ.bounded_rename (fun i => i.succ.succ)).mpr h⟩
   exact cases_of_test φ ρ env empty pair reg (sep (pairTest φ) test)
 
+/-- A single internal membership suffices to test arbitrary formulas by
+Separation. In particular neither induction nor regularity is needed. -/
+theorem formulaEM_of_mem (edge : ∃ x a, M x ∧ M a ∧ E x a)
+    (sep : Separation E M) (logic : BoundedFormulaEM E M) : FormulaEM E M := by
+  obtain ⟨x, a, hx, ha, xa⟩ := edge
+  intro n φ ρ env
+  obtain ⟨b, hb, spec⟩ := sep (φ.rename Fin.succ) ρ env a ha
+  have rename := φ.realize_rename E M Fin.succ ρ (extend x ρ) (fun _ => rfl)
+  have e : E x b ↔ φ.Realize E M ρ := (spec x hx).trans
+    ⟨fun h => rename.mp h.2, fun h => ⟨xa, rename.mpr h⟩⟩
+  have domain : InClass M (fun _ : Fin 1 => b) := fun _ => hb
+  exact (or_congr e (not_congr e)).mp
+    (logic (.mem newest newest.succ : Formula 2) trivial _ (domain.extend hx))
+
+theorem mem_of_empty_pair (empty : EmptySetExists E M) (pair : Pairing E M) :
+    ∃ x a, M x ∧ M a ∧ E x a := by
+  obtain ⟨o, ho, _⟩ := empty
+  obtain ⟨a, ha, spec⟩ := pair o ho o ho
+  exact ⟨o, a, ho, ha, (spec o ho).mpr (.inl rfl)⟩
+
 /-- The failure of minimality would make nonmembership inductive. -/
 theorem foundation_of_boundedFormulaEM (ind : SetInduction E M)
     (logic : BoundedFormulaEM E M) : Foundation E M := by
@@ -98,15 +118,26 @@ theorem em_of_external_separation (empty : EmptySetExists E M) (pair : Pairing E
     (sep : ExternalSeparation E M) (reg : Foundation E M) : EM :=
   fun P => cases_of_pair empty pair reg P fun s _ => sep (fun x => x = s ∨ P)
 
-/-- Restrict the singleton of o by a constant external predicate. -/
-theorem truthRepresentation_of_external_separation (empty : EmptySetExists E M)
-    (pair : Pairing E M) (sep : ExternalSeparation E M) : TruthRepresentation E M := by
+theorem ExternalSeparation.separation (sep : ExternalSeparation E M) : Separation E M :=
+  fun φ ρ _ => sep (fun x => φ.Realize E M (extend x ρ))
+
+/-- With external predicates the same test can represent even an
+arbitrary ambient proposition by a single membership. -/
+theorem truthRepresentation_of_mem (edge : ∃ x a, M x ∧ M a ∧ E x a)
+    (sep : ExternalSeparation E M) : TruthRepresentation E M := by
   intro P
-  obtain ⟨o, ho, _⟩ := empty
-  obtain ⟨s, hs, single⟩ := pair o ho o ho
-  obtain ⟨b, hb, test⟩ := sep (fun _ => P) s hs
-  exact ⟨o, b, ho, hb, (test o ho).trans
-    ⟨And.right, fun hp => ⟨(single o ho).mpr (.inl rfl), hp⟩⟩⟩
+  obtain ⟨x, a, hx, ha, xa⟩ := edge
+  obtain ⟨b, hb, test⟩ := sep (fun _ => P) a ha
+  exact ⟨x, b, hx, hb, (test x hx).trans ⟨And.right, fun hp => ⟨xa, hp⟩⟩⟩
+
+theorem TruthRepresentation.mem (rep : TruthRepresentation E M) :
+    ∃ x a, M x ∧ M a ∧ E x a := by
+  obtain ⟨x, a, hx, ha, test⟩ := rep True
+  exact ⟨x, a, hx, ha, test.mpr trivial⟩
+
+theorem truthRepresentation_of_external_separation (empty : EmptySetExists E M)
+    (pair : Pairing E M) (sep : ExternalSeparation E M) : TruthRepresentation E M :=
+  truthRepresentation_of_mem (mem_of_empty_pair empty pair) sep
 
 theorem em_of_truth_representation (logic : BoundedFormulaEM E M)
     (rep : TruthRepresentation E M) : EM := by

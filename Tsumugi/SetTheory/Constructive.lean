@@ -144,6 +144,6 @@ theorem CZF.foundation_iff_boundedFormulaEM (h : CZF E M) :
 /-- With full Separation, even bounded EM suffices to recover full internal EM. -/
 theorem IZF.formulaEM_of_bounded (h : IZF E M) (logic : BoundedFormulaEM E M) :
     FormulaEM E M :=
-  h.foundation_iff_formulaEM.mp (foundation_of_boundedFormulaEM h.induction logic)
+  formulaEM_of_mem (mem_of_empty_pair h.toConstructiveBase.empty h.pair) h.separation logic
 
 end Tsumugi.SetTheory

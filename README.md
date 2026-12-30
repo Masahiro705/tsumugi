@@ -317,6 +317,10 @@ open Tsumugi Tsumugi.SetTheory
 The last line also detects a consequence for external binary sequences.
 The model represents every external play. Two bounded tests on the codes
 suffice for LPO. Use `#tsumugi_audit` to see the proof terms.
+The checker follows conjunctions and chains of rules to a fixed point.
+With full Separation, one internal membership is enough to turn bounded
+excluded middle into `FormulaEM`. The corresponding test for arbitrary
+Lean propositions uses a bridge such as external Separation.
 An empty report only describes the [registered rules](TsumugiTactic/Consequences.lean).
 See [the proofs and limits of the check](docs/Foundations.ja.md).
 
