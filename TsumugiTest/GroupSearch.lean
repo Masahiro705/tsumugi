@@ -7,6 +7,7 @@ open Tsumugi
 open TsumugiTest.Triangle
 open TsumugiTest.Triangle.Sym
 
+#tsumugi_check Listing.squarePow_eq
 #tsumugi_check Listing.selections_eq_spec [propext, Quot.sound]
 #tsumugi_check Listing.subgroups_eq_spec [propext, Quot.sound]
 #tsumugi_check Listing.firstSubgroup?_eq [propext, Quot.sound]

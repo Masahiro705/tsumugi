@@ -110,10 +110,18 @@ private theorem squarePowAux_eq (x : G) (fuel n : Nat) (bound : n ≤ fuel) :
     | 0 => rfl
     | 1 => exact (Group.pow_one x).symm
     | n+2 =>
-      have less : (n+2)/2 ≤ f :=
-        Nat.le_of_lt_succ (Nat.lt_of_lt_of_le (Nat.div_lt_self (Nat.succ_pos _) (by decide)) bound)
       have split := Nat.div_add_mod (n+2) 2
       rw [Nat.two_mul] at split
+      -- Derive strict decrease from the same quotient/remainder equation.
+      -- Nat.div_lt_self depends on Classical.choice in Lean 4.37.1.
+      have small : (n+2)/2 < n+2 := by
+        have le : (n+2)/2 + (n+2)/2 ≤ n+2 := Nat.le.intro split
+        cases h : (n+2)/2 with
+        | zero => exact Nat.succ_pos _
+        | succ d =>
+          rw [h] at le
+          exact Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (Nat.succ_pos d)) le
+      have less : (n+2)/2 ≤ f := Nat.le_of_lt_succ (Nat.lt_of_lt_of_le small bound)
       rw [squarePowAux,ih _ less]
       -- Expose the product for rewriting even when the equation
       -- compiler retains the shared half-power as a local binding.
