@@ -45,7 +45,7 @@ and the report to learn what a proof uses.
 | [Tsumugi.Tactic](Tsumugi/Tactic.lean) | Checked proof search, explicit logical inputs and [dependency diagnostics (日本語)](docs/Tactics.ja.md) |
 | [Tsumugi.Logic](Tsumugi/Logic.lean) | Definitions of principles and proved implications |
 | [Tsumugi.Data.PartialMap](Tsumugi/Data/PartialMap.lean) | Operations with a domain, certified evaluation and optional results when decidable |
-| [Tsumugi.Data.Division](Tsumugi/Data/Division.lean) | Euclidean quotient and remainder on natural numbers and integers, with proofs or optional values |
+| [Tsumugi.Data.Division](Tsumugi/Data/Division.lean) | Euclidean quotient/remainder and exact division on natural numbers and integers, with proofs or optional values |
 | [Tsumugi.Topology.Baire](Tsumugi/Topology/Baire.lean) | Exactly when closure in Baire space is witnessed by sequences |
 | [Tsumugi.Game](Tsumugi/Game.lean) | Games on natural numbers, finite horizons, countable choice and the obstruction to full determinacy |
 | [Tsumugi.SetTheory](Tsumugi/SetTheory.lean) | Relativized formulas, ZF schemas, constructible levels and games in V and L(ℝ) |
@@ -127,6 +127,10 @@ Unicode notation. A compiled declaration alone cannot recover every spelling.
 proposition against a reviewed definition. `#tsumugi_equiv theoremName
 specName using bridgeName` accepts a separate proof of equivalence. None of
 these determines whether the reference definition captures human intent.
+The audit also reports `TS-LOSS` for verified nonexact standard Nat/Int
+division and truncated Nat subtraction on closed inputs. These are advisory
+observations, not proof failures. Use the exact division API when a
+nonzero divisor and a zero remainder are part of the mathematical domain.
 See [scope, diagnostics and examples](docs/Semantics.ja.md).
 
 ## One result, two proofs

@@ -74,6 +74,37 @@ example (a b q r : Int) (h : intDivMod? a b = some (q,r)) :
 
 `emod_lt_abs` は除数をその絶対値と符号に分け、正の除数についての補題を使う。Lean 4.37.1 で一般選択への依存が入る `Int.emod_lt` の使用を避け、依存公理を `propext` だけに抑えた。
 
+### 割り切れる場合だけ値を求める
+
+商と余りを求める操作と、整数の範囲で方程式 $bq=a$ を解く操作を区別する。
+`natExactDiv?` と `intExactDiv?` は除数が非零で余りもゼロのときだけ値を返す。
+$1/3$ は有理数としては定義されるが、自然数や整数の範囲では厳密な商は存在しない。
+$0/3$ は正しく $0$ になり、$0/0$ は一意な答えがないので `none` になる。
+定義域の証明が手元にあるときは、対応する部分写像の `eval` を使う。
+
+```lean
+import Tsumugi.Data.Division
+open Tsumugi.Division
+
+example : natExactDiv? 6 3 = some 2 := rfl
+example : natExactDiv? 1 3 = none := rfl
+example : natExactDiv? 0 3 = some 0 := rfl
+example : natExactDiv? 0 0 = none := rfl
+example : intExactDiv? (-8) 3 = none := rfl
+example : intExactDiv? (-6) (-3) = some 2 := rfl
+
+example (a b q : Int) : intExactDiv? a b = some q ↔ b ≠ 0 ∧ b*q = a :=
+  intExactDiv?_eq_some_iff a b q
+
+example (a b : Nat) : natExactDiv? a b = none ↔ b = 0 ∨ a % b ≠ 0 :=
+  natExactDiv?_eq_none_iff a b
+```
+
+これらのAPIは通常の除算や剰余のインスタンスを変更しない。
+計算関数の公理依存は空、グラフの仕様および `some`・`none` の同値定理は
+Lean 4.37.1 では `propext` のみである。
+これは現在の証明の依存関係であって、最小必要公理の主張ではない。
+
 ## 2. 同じ記号に複数の読み方があるとき
 
 以下は今後の実数・解析ライブラリに向けた仕様例である。実数の冪や級数の実装はまだ含まれていない。

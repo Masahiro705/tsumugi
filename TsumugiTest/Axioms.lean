@@ -25,9 +25,13 @@ run_cmd do
       unless actual == expected.qsort Name.lt do
         throwError "{name}: expected {expected}, found {actual}"
   check #[``propext] #[
-    ``Division.natDivMod_spec, ``Division.emod_lt_abs, ``Division.intDivMod_spec]
+    ``Division.natDivMod_spec, ``Division.emod_lt_abs, ``Division.intDivMod_spec,
+    ``Division.natExactDiv_graph_iff, ``Division.intExactDiv_graph_iff,
+    ``Division.natExactDiv?_eq_some_iff, ``Division.intExactDiv?_eq_some_iff,
+    ``Division.natExactDiv?_eq_none_iff, ``Division.intExactDiv?_eq_none_iff]
   check #[] #[
     ``Division.natDivMod, ``Division.intDivMod,
+    ``Division.natExactDiv, ``Division.intExactDiv, ``Division.natExactDiv?, ``Division.intExactDiv?,
     ``Division.natDivMod?, ``Division.intDivMod?,
     ``Division.natDivMod?_eq_none_iff, ``Division.intDivMod?_eq_none_iff,
     ``Division.natDivMod?_eq_some_iff, ``Division.intDivMod?_eq_some_iff,

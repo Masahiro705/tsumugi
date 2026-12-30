@@ -131,7 +131,38 @@ theorem bridge : (True ∧ True) ↔ spec :=
 - **情報**　`TS-REFL` は等式の両辺が定義的に等しい場合、`TS-SINGLE` は `Fin 1` や `Subsingleton` のインスタンスが得られる場合、`TS-EMPTY` は外側の引数に `False`、`Empty`、`Fin 0`、`P ∧ ¬P` などがある場合に表示する。一般の矛盾を決定する機能はない。`TS-DOMAIN` は対象の除算・剰余でゼロ除数を確認したときの注意で、変数の非零性を自動証明する機能はない。[定義域付きの除算](Definitions.ja.md)も参照。
 - **探索範囲**　名前付き検査は型と直接の本体を走査する。型と定義値からは、標準モジュール群 `Init`・`Lean`・`Std`・`Lake` の外の参照先定義もたどる。参照先の定理の証明本体は数値検査の探索に含めない。公理依存は従来どおり別のグラフで追跡する。CI は数学部分の宣言ごとに型と本体を直接検査する。数学本体へのメタプログラムの一括インポートは不要。
 
-## 6. 回帰テスト
+## 6. 標準演算でも数学的な読み方が異なる場合
+
+数字と演算がすべて標準どおりでも、自然数の除算では余りが捨てられ、
+自然数の減算では負になる差がゼロに切り詰められる。
+例えば次の定理は指数の型が `Nat` なので、指数は $1/3$ ではなく $0$。
+負の実数を底とする実数冪の定義や立方根の問題とは別である。
+
+```lean
+import Tsumugi.Tactic
+
+theorem fractionalExponent : (-8 : Int) ^ (1 / 3 : Nat) = 1 := rfl
+#tsumugi_check fractionalExponent []
+/-- [TS-LOSS info] Nat division 1 / 3 gives quotient 0, remainder 1 -/
+#guard_msgs (substring := true) in
+#tsumugi_audit fractionalExponent
+
+theorem clippedSubtraction : (2 : Nat) - 3 = 0 := rfl
+/-- [TS-LOSS info] Nat subtraction 2 - 3 truncates to 0 -/
+#guard_msgs (substring := true) in
+#tsumugi_audit clippedSubtraction
+```
+
+`TS-LOSS` は情報表示であり、これらの定理が偽だという意味ではない。
+標準演算を選び、閉じた引数と結果をカーネルで確認できた場合のみ、
+非零の余りや減算の切り詰めを報告する。割り切れる除算や同じ数の減算、
+ゼロ除数（別の `TS-DOMAIN`）、整数での符号付き減算は区別する。
+変数を含む式、未対応の型、判定が完了しない式を安全と認定するわけでもない。
+`#tsumugi_audit` と `#tsumugi_audit_full` に情報が出るが、厳密な公理・数値・演算検査の合否は変更しない。
+数学として意図した商が割り切れることを型で保証したければ
+[厳密除算の部分写像](Definitions.ja.md)を利用する。
+
+## 7. 回帰テスト
 
 [元の例](https://gist.github.com/BuddenPing/7c7b3b1f742c360967d621191f1a00c2)の21件では、17・23・52・53・76・107行目の6件で8か所の数値が変化する。37行目の数学用数字 `𝟘` を含めると、ソース検査では7件9か所となる。`Fin 1` や `ZMod 1` には同じ数値規約を強制しない。Mathlib 4.37.1 の `ZMod 1` の2例では、別の検査で `ZMod.commRing` を介した `Classical.choice` への依存が見つかる。
 

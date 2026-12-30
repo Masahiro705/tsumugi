@@ -182,4 +182,49 @@ theorem zeroRefl : Nat.zero = Nat.zero := rfl
 #guard_msgs (substring := true, drop info, error) in
 #tsumugi_audit_full zeroRefl : forgedSpec
 
+-- Standard but potentially unexpected arithmetic: advisory, not a proof error.
+theorem fractionalExponent : (-8 : Int) ^ (1 / 3 : Nat) = 1 := rfl
+theorem clippedSubtraction : (2 : Nat) - 3 = 0 := rfl
+theorem integerQuotient : (-8 : Int) / 3 = -3 := rfl
+theorem negativeDivisor : (-8 : Int) / (-3) = 3 := rfl
+theorem exactQuotient : (6 : Nat) / 3 = 2 := rfl
+theorem zeroQuotient : (0 : Nat) / 3 = 0 := rfl
+theorem equalSubtraction : (3 : Nat) - 3 = 0 := rfl
+theorem signedSubtraction : (2 : Int) - 3 = -1 := rfl
+theorem variableQuotient (n : Nat) : n / 3 = n / 3 := rfl
+
+#tsumugi_check fractionalExponent []
+#tsumugi_check clippedSubtraction []
+#tsumugi_check integerQuotient []
+
+/-- [TS-LOSS info] Nat division 1 / 3 gives quotient 0, remainder 1 -/
+#guard_msgs (substring := true) in
+#tsumugi_audit fractionalExponent
+/-- [TS-LOSS info] Nat subtraction 2 - 3 truncates to 0; signed difference is -1 -/
+#guard_msgs (substring := true) in
+#tsumugi_audit clippedSubtraction
+/-- [TS-LOSS info] Int division -8 / 3 gives quotient -3, remainder 1 -/
+#guard_msgs (substring := true) in
+#tsumugi_audit integerQuotient
+
+section
+  local instance : Div Nat := ⟨fun _ _ => 0⟩
+  theorem changedDivision : (1 : Nat) / 3 = 0 := rfl
+end
+
+run_cmd Elab.Command.liftTermElabM do
+  -- Inspect the actual findings, not only pretty-printed messages.
+  for n in #[``fractionalExponent, ``clippedSubtraction, ``integerQuotient, ``negativeDivisor] do
+    let rows ← inspectDecl n true
+    unless rows.any (·.finding.code == "TS-LOSS") do throwError "missing TS-LOSS at {n}"
+    requireClean rows
+  for n in #[``exactQuotient, ``zeroQuotient, ``equalSubtraction, ``signedSubtraction,
+      ``variableQuotient, ``divided] do
+    let rows ← inspectDecl n true
+    if rows.any (·.finding.code == "TS-LOSS") then throwError "unexpected TS-LOSS at {n}"
+    requireClean rows
+  let rows ← inspectDecl ``changedDivision true
+  if rows.any (·.finding.code == "TS-LOSS") then throwError "nonstandard divisor reported as standard"
+  unless rows.any (·.finding.code == "TS-OP") do throwError "changed operator must be detected"
+
 end TsumugiTest.Semantics
