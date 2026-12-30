@@ -104,9 +104,9 @@ theorem complementary_iff_unique :
 
 end
 
-variable [Field K] [AddCommGroup V] [Module K V] {S T : Subspace K V}
+variable [CommRing K] [AddCommGroup V] [Module K V] {S T : Subspace K V}
 
-theorem dimension_sum_inter_eq {s t d i : Nat} (hs : S.HasDimension s) (ht : T.HasDimension t)
+theorem dimension_sum_inter_eq [NontrivialSemiring K] {s t d i : Nat} (hs : S.HasDimension s) (ht : T.HasDimension t)
     (hd : (S.sum T).HasDimension d) (hi : (S.inter T).HasDimension i) :
     d + i = s + t := by
   have hp := dimension_prod (S.dimension_space_iff.mpr hs) (T.dimension_space_iff.mpr ht)

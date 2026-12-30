@@ -14,7 +14,7 @@ open Subspace
 universe u v w
 
 theorem LinearMap.dimension_le_of_surjective {K : Type u} {V : Type v} {W : Type w}
-    [Field K] [AddCommGroup V] [AddCommGroup W] [Module K V] [Module K W]
+    [CommRing K] [NontrivialSemiring K] [AddCommGroup V] [AddCommGroup W] [Module K V] [Module K W]
     (f : LinearMap K V W) {m n : Nat} (hs : Function.Surjective f)
     (hv : (top K V).HasDimension m) (hw : (top K W).HasDimension n) : n ≤ m := by
   obtain ⟨xs, hx, rfl⟩ := hv
@@ -27,7 +27,7 @@ theorem LinearMap.dimension_le_of_surjective {K : Type u} {V : Type v} {W : Type
   exact e
 
 namespace Subspace
-variable (K : Type u) [Field K]
+variable (K : Type u) [Semiring K]
 
 def takeCoordinates (n : Nat) : LinearMap K (Nat → K) (Fin n → K) where
   toFun x i := x i.val
@@ -42,6 +42,11 @@ theorem takeCoordinates_surjective (n : Nat) : Function.Surjective (takeCoordina
   split
   · rfl
   · next h => exact False.elim (h i.isLt)
+
+end Subspace
+
+namespace Subspace
+variable (K : Type u) [CommRing K] [NontrivialSemiring K]
 
 theorem not_hasDimension_sequences (n : Nat) : ¬ (top K (Nat → K)).HasDimension n :=
   fun h => Nat.not_succ_le_self n

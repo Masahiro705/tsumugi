@@ -13,7 +13,7 @@ namespace Tsumugi
 
 universe u v w
 variable {K : Type u} {V : Type v} {W : Type w}
-  [Field K] [AddCommGroup V] [AddCommGroup W] [Module K V] [Module K W] {n : Nat}
+  [CommRing K] [AddCommGroup V] [AddCommGroup W] [Module K V] [Module K W] {n : Nat}
 
 namespace LinearMap
 open Subspace
@@ -61,7 +61,7 @@ theorem dimension_space_iff : (top K S.Space).HasDimension n ↔ S.HasDimension 
 
 /-- A quotient by a finite-dimensional subspace of a finite-dimensional
 space has the expected dimension, stated additively. -/
-theorem dimension_quotient_add {k q : Nat} (hv : (top K V).HasDimension n)
+theorem dimension_quotient_add [NontrivialSemiring K] {k q : Nat} (hv : (top K V).HasDimension n)
     (hs : S.HasDimension k) (hq : (top K S.Cosets).HasDimension q) :
     n = k + q := by
   apply S.projection.rank_nullity hv
@@ -70,7 +70,7 @@ theorem dimension_quotient_add {k q : Nat} (hv : (top K V).HasDimension n)
   · rw [S.projection.surjective_iff_range_eq_top.mp S.projection_surjective]
     exact hq
 
-theorem dimension_quotient (em : EM) (hv : (top K V).HasDimension n) :
+theorem dimension_quotient [IsField K] (em : EM) (hv : (top K V).HasDimension n) :
     ∃ k q, S.HasDimension k ∧ (top K S.Cosets).HasDimension q ∧ n = k + q := by
   obtain ⟨k, q, hk, hq, e⟩ := S.projection.rank_nullity_of_finite em hv
   rw [S.projection_ker] at hk

@@ -14,9 +14,33 @@ namespace Tsumugi
 universe u v w
 
 variable {K : Type u} {V : Type v} {W : Type w}
-  [Field K] [AddCommGroup V] [AddCommGroup W] [Module K V] [Module K W]
+
+namespace LinearMap
+open Subspace
+
+variable [Semiring K] [AddCommMonoid V] [AddCommMonoid W] [Module K V] [Module K W]
+  (f : LinearMap K V W)
+
+theorem lift_list {ys : List W} (h : ∀ y ∈ ys, y ∈ f.range) :
+    ∃ zs : List V, zs.map f = ys := by
+  induction ys with
+  | nil => exact ⟨[], rfl⟩
+  | cons y ys ih =>
+    obtain ⟨x, hx⟩ := h y (.head _)
+    obtain ⟨zs, hz⟩ := ih fun z hmem => h z (.tail _ hmem)
+    exact ⟨x :: zs, by rw [List.map_cons, hx, hz]⟩
+
+theorem range_le_span_map {xs : List V} (h : (top K V) ≤ span K xs) :
+    f.range ≤ span K (xs.map f) := by
+  have hle : span K xs ≤ comap f (span K (xs.map f)) :=
+    span_le fun x hx => mem_span K (List.mem_map.mpr ⟨x, hx, rfl⟩)
+  rintro _ ⟨x, rfl⟩
+  exact hle (h (show x ∈ top K V from trivial))
+
+end LinearMap
 
 namespace Subspace
+variable [Semiring K] [AddCommGroup V] [AddCommGroup W] [Module K V] [Module K W]
 
 theorem comap_adjoin (f : LinearMap K V W) (T : Subspace K W) (x : V) :
     comap f (T.adjoin (f x)) = (comap f T).adjoin x := by
@@ -57,7 +81,8 @@ namespace LinearMap
 
 open Subspace
 
-variable (f : LinearMap K V W)
+variable [CommRing K] [AddCommGroup V] [AddCommGroup W] [Module K V] [Module K W]
+  (f : LinearMap K V W)
 
 theorem basis_of_ker_range {xs zs : List V}
     (hker : f.ker.IsBasis xs) (himg : f.range.IsBasis (zs.map f)) :
@@ -76,16 +101,7 @@ theorem basis_of_ker_range {xs zs : List V}
     rw [himg.spans]
     exact Subspace.ext fun x => ⟨fun _ => trivial, fun _ => ⟨x, rfl⟩⟩
 
-theorem lift_list {ys : List W} (h : ∀ y ∈ ys, y ∈ f.range) :
-    ∃ zs : List V, zs.map f = ys := by
-  induction ys with
-  | nil => exact ⟨[], rfl⟩
-  | cons y ys ih =>
-    obtain ⟨x, hx⟩ := h y (.head _)
-    obtain ⟨zs, hz⟩ := ih fun z hmem => h z (.tail _ hmem)
-    exact ⟨x :: zs, by rw [List.map_cons, hx, hz]⟩
-
-/-- Dimensions of kernel and range alone imply finite dimensionality of V. -/
+/-- A finite free kernel and range imply a finite free domain, even over a ring. -/
 theorem hasDimension_of_ker_range {k r : Nat} (hk : f.ker.HasDimension k)
     (hr : f.range.HasDimension r) : (top K V).HasDimension (k + r) := by
   obtain ⟨xs, hx, rfl⟩ := hk
@@ -94,23 +110,17 @@ theorem hasDimension_of_ker_range {k r : Nat} (hk : f.ker.HasDimension k)
   refine ⟨_, f.basis_of_ker_range hx hy, ?_⟩
   rw [List.length_append, List.length_map]
 
-/-- Rank-nullity with given dimensions. No excluded middle, decision
-procedures or choice operations occur as inputs. -/
-theorem rank_nullity {n k r : Nat} (hn : (top K V).HasDimension n)
+/-- Rank-nullity over a nontrivial commutative ring when all three
+modules are finite free. The kernel and image are not assumed to be
+free automatically. No choice or decidability is required. -/
+theorem rank_nullity [NontrivialSemiring K] {n k r : Nat} (hn : (top K V).HasDimension n)
     (hk : f.ker.HasDimension k) (hr : f.range.HasDimension r) :
     n = k + r :=
   hn.unique (f.hasDimension_of_ker_range hk hr)
 
-theorem range_le_span_map {xs : List V} (h : (top K V) ≤ span K xs) :
-    f.range ≤ span K (xs.map f) := by
-  have hle : span K xs ≤ comap f (span K (xs.map f)) :=
-    span_le fun x hx => mem_span K (List.mem_map.mpr ⟨x, hx, rfl⟩)
-  rintro _ ⟨x, rfl⟩
-  exact hle (h (show x ∈ top K V from trivial))
-
 /-- With an explicit propositional case split, finite dimensionality
 of the domain alone suffices to get both dimensions and the equality. -/
-theorem rank_nullity_of_finite (em : EM) {n : Nat} (hn : (top K V).HasDimension n) :
+theorem rank_nullity_of_finite [IsField K] (em : EM) {n : Nat} (hn : (top K V).HasDimension n) :
     ∃ k r, f.ker.HasDimension k ∧ f.range.HasDimension r ∧ n = k + r := by
   obtain ⟨xs, hx, rfl⟩ := hn
   have h : top K V ≤ span K xs := by rw [hx.spans]; exact fun {_} hv => hv
@@ -121,7 +131,7 @@ theorem rank_nullity_of_finite (em : EM) {n : Nat} (hn : (top K V).HasDimension 
 
 /-- Equal finite dimensions make injectivity equivalent to surjectivity.
 The two spaces and their universes need not coincide. -/
-theorem injective_iff_surjective_of_dimension_eq (em : EM) {n : Nat}
+theorem injective_iff_surjective_of_dimension_eq [IsField K] (em : EM) {n : Nat}
     (hv : (top K V).HasDimension n) (hw : (top K W).HasDimension n) :
     Function.Injective f ↔ Function.Surjective f := by
   rw [f.injective_iff_ker_eq_bot, f.surjective_iff_range_eq_top]

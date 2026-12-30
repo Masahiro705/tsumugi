@@ -146,7 +146,7 @@ end Independence
 
 namespace Subspace
 
-variable [Field K] [AddCommGroup V] [Module K V] {S : Subspace K V} {b : Fin n → V}
+variable [CommRing K] [AddCommGroup V] [Module K V] {S : Subspace K V} {b : Fin n → V}
 
 /-- An ordinary finite basis is equivalent to injectivity and the
 specified range for the linear combination map. -/

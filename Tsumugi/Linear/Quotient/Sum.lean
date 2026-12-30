@@ -90,7 +90,7 @@ theorem independentOver_of_inter {xs : List V}
 
 end
 
-variable [Field K] [AddCommGroup V] [Module K V] {S T : Subspace K V}
+variable [CommRing K] [AddCommGroup V] [Module K V] {S T : Subspace K V}
 
 /-- The sum has a basis obtained by adjoining to a T-basis precisely
 the vectors added when extending an intersection basis to S. -/
@@ -123,7 +123,7 @@ theorem basis_sum {xs ys zs : List V} (hi : (S.inter T).IsBasis zs)
 
 /-- Grassmann's formula, including existence of both dimensions given
 only finite dimensionality of the summands. -/
-theorem dimension_sum_inter (em : EM) {s t : Nat} (hs : S.HasDimension s)
+theorem dimension_sum_inter [IsField K] (em : EM) {s t : Nat} (hs : S.HasDimension s)
     (ht : T.HasDimension t) :
     ∃ d i, (S.sum T).HasDimension d ∧ (S.inter T).HasDimension i ∧ d + i = s + t := by
   obtain ⟨us, hu, rfl⟩ := hs

@@ -78,7 +78,7 @@ end LinearMap
 
 open LinearMap
 
-theorem Subspace.dimension_prod [Field K] [AddCommGroup V] [AddCommGroup W]
+theorem Subspace.dimension_prod [CommRing K] [AddCommGroup V] [AddCommGroup W]
     [Module K V] [Module K W] {s t : Nat} (hs : (top K V).HasDimension s)
     (ht : (top K W).HasDimension t) : (top K (V × W)).HasDimension (s + t) := by
   apply (snd K V W).hasDimension_of_ker_range
