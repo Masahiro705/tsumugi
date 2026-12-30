@@ -31,3 +31,18 @@ def decidableEq (em : EM) (uc : UniqueChoice.{0}) (α : Sort u) : DecidableEq α
   fun x y => em.decidable uc (x = y)
 
 end Tsumugi.EM
+
+namespace Tsumugi
+
+theorem EM.toWEM (em : EM) : WEM := fun P => em (¬ P)
+
+theorem EM.toLPO (em : EM) : LPO := by
+  intro b
+  exact (em (∃ n, b n = true)).imp_right fun no n =>
+    Bool.eq_false_iff.mpr fun h => no ⟨n, h⟩
+
+theorem em_of_double_negation (dne : ∀ P : Prop, ¬ ¬ P → P) : EM := by
+  intro P
+  exact dne _ fun h => h (.inr fun hp => h (.inl hp))
+
+end Tsumugi

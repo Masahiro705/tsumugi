@@ -191,9 +191,6 @@ end Tsumugi.RealCut.LocatedCut
 
 namespace Tsumugi
 
-/-- Limited principle of omniscience for binary sequences. -/
-def LPO : Prop := ∀ b : Nat → Bool, (∃ n, b n = true) ∨ ∀ n, b n = false
-
 namespace RealCut.LocatedCut
 
 /-- Limits are real. Inputs and a bound are rational. -/

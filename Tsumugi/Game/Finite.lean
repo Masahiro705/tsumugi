@@ -121,9 +121,11 @@ theorem detOnFinite (uc : UniqueChoice.{0}) (em : EM) : DetOn FiniteHorizon := b
   rintro W ⟨n, bound⟩
   exact (solveFinite uc em n W bound).determined
 
+theorem detOnFinite_to_em (d : DetOn FiniteHorizon) : EM :=
+  fun P => (determined_constant_iff P).mp (d _ ⟨0, fun _ _ _ => Iff.rfl⟩)
+
 /-- Constant games witness necessity of EM, already at horizon zero. -/
 theorem detOnFinite_iff_em (uc : UniqueChoice.{0}) : DetOn FiniteHorizon ↔ EM :=
-  ⟨fun det P => (determined_constant_iff P).mp
-    (det _ ⟨0, fun _ _ _ => Iff.rfl⟩), detOnFinite uc⟩
+  ⟨detOnFinite_to_em, detOnFinite uc⟩
 
 end Tsumugi.Game

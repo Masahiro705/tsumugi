@@ -56,11 +56,6 @@ theorem ZF.inductiveOrdinal (zf : ZF E (UniverseClass U)) :
       · exact sub h
       · exact hxb
 
-/-- Excluded middle restricted to first-order statements with internal parameters. -/
-def FormulaEM (E : MembershipRel U) (M : Class U) : Prop :=
-  ∀ {n : Nat} (φ : Formula n) (ρ : Fin n → U), InClass M ρ →
-    φ.Realize E M ρ ∨ ¬ φ.Realize E M ρ
-
 /-- Atomic membership is covered by the ambient model's own logic. -/
 theorem ZF.mem_em (zf : ZF E (UniverseClass U)) (x y : U) : E x y ∨ ¬ E x y :=
   zf.logic (.mem newest newest.succ : Formula 2) (extend x (fun _ => y)) (fun _ => trivial)
@@ -269,7 +264,7 @@ theorem innerModel_of_logic (logic : FormulaEM E (Constructible E wf a))
     have ho' : IsOrdinal E o :=
       ⟨fun _ _ _ h => False.elim (ho _ trivial h), fun _ h => False.elim (ho _ trivial h)⟩
     exact ⟨o, ord ho', fun x _ => ho x trivial⟩
-  refine ⟨tr, ord, ⟨logic, ?_, empty, ?_, ?_, rest.power, ?_, ?_,
+  refine ⟨tr, ord, ⟨?_, empty, ?_, ?_, rest.power, ?_, ?_,
     Replacement.separation_of_logic rest.replacement logic empty, rest.replacement⟩⟩
   · intro x hx y hy h
     exact zf.ext_universe x y fun z =>

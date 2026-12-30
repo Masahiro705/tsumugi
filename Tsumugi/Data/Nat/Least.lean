@@ -36,3 +36,18 @@ def UniqueChoice.leastNat (uc : UniqueChoice.{0}) (em : EM) {P : Nat → Prop}
   uc.witness (em.hasLeastNat h)
 
 end Tsumugi
+
+namespace Tsumugi
+
+/-- Existence alone, even with a guaranteed witness at 1, already suffices. -/
+theorem leastNat_iff_em :
+    (∀ P : Nat → Prop, (∃ n, P n) → ∃ m, IsLeastNat P m) ↔ EM := by
+  constructor
+  · intro h P
+    obtain ⟨m, hm, least⟩ := h (fun n => n = 1 ∨ P) ⟨1, .inl rfl⟩
+    rcases hm with rfl | hp
+    · exact .inr fun hp => Nat.not_succ_le_zero 0 (least 0 (.inr hp))
+    · exact .inl hp
+  · exact fun em _ h => (em.hasLeastNat h).exists_witness
+
+end Tsumugi
