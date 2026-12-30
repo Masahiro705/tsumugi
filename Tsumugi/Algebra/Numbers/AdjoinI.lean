@@ -58,13 +58,10 @@ theorem im_mul (z w : AdjoinI K) : (z*w).im = z.re*w.im + z.im*w.re := rfl
 theorem re_add (z w : AdjoinI K) : (z+w).re = z.re+w.re := rfl
 theorem im_add (z w : AdjoinI K) : (z+w).im = z.im+w.im := rfl
 
-local instance : Std.Associative (α := K) (· + ·) := ⟨add_assoc⟩
-local instance : Std.Commutative (α := K) (· + ·) := ⟨add_comm⟩
-
 private theorem prod_assoc (z w t : AdjoinI K) : z*w*t = z*(w*t) := by
   apply ext <;>
-    simp only [re_mul, im_mul, mul_add, add_mul, mul_neg, neg_mul, neg_add, mul_assoc] <;>
-    ac_rfl
+    simp only [re_mul, im_mul, mul_add, add_mul, mul_neg, neg_mul, neg_add, mul_assoc,
+      add_assoc, add_left_comm, add_comm]
 
 private theorem prod_comm (z w : AdjoinI K) : z*w = w*z := by
   apply ext

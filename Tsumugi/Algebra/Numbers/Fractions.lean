@@ -81,8 +81,8 @@ theorem zero_ne_one : (0 : Rational) ≠ 1 :=
 private theorem mul_compat {a b c d a' b' c' d' : Int} (h : a*b' = a'*b) (k : c*d' = c'*d) :
     a*c*(b'*d') = a'*c'*(b*d) := by
   calc
-    _ = a*b'*(c*d') := by ac_rfl
-    _ = _ := by rw [h, k]; ac_rfl
+    _ = a*b'*(c*d') := by simp only [Int.mul_left_comm, Int.mul_comm]
+    _ = _ := by rw [h, k]; simp only [Int.mul_left_comm, Int.mul_comm]
 
 private theorem add_compat {a b c d a' b' c' d' : Int} (h : a*b' = a'*b) (k : c*d' = c'*d) :
     (a*d + c*b)*(b'*d') = (a'*d' + c'*b')*(b*d) := by
@@ -90,8 +90,33 @@ private theorem add_compat {a b c d a' b' c' d' : Int} (h : a*b' = a'*b) (k : c*
   congr 1
   · exact mul_compat h (Int.mul_comm d d')
   · calc
-      _ = c*d'*(b*b') := by ac_rfl
-      _ = _ := by rw [k]; ac_rfl
+      _ = c*d'*(b*b') := by simp only [Int.mul_left_comm, Int.mul_comm]
+      _ = _ := by rw [k]; simp only [Int.mul_left_comm, Int.mul_comm]
+
+-- A structural bound on the first argument lets us prove divisibility
+-- without importing the classical well-founded induction theorem.
+private theorem gcd_divides (m n : Nat) : Nat.gcd m n ∣ m ∧ Nat.gcd m n ∣ n := by
+  suffices ∀ k a b : Nat, a < k → Nat.gcd a b ∣ a ∧ Nat.gcd a b ∣ b from
+    this (m+1) m n (Nat.lt_succ_self m)
+  intro k
+  induction k with
+  | zero => exact fun a _ h => False.elim (Nat.not_lt_zero a h)
+  | succ k ih =>
+    intro a b h
+    cases a with
+    | zero =>
+      rw [Nat.gcd_zero_left]
+      exact ⟨Nat.dvd_zero _, Nat.dvd_refl _⟩
+    | succ a =>
+      have smaller := Nat.lt_of_lt_of_le (Nat.mod_lt b (Nat.succ_pos a)) (Nat.lt_succ_iff.mp h)
+      have step := ih (b % (a+1)) (a+1) smaller
+      rw [Nat.gcd_succ]
+      exact ⟨step.2, (Nat.dvd_mod_iff step.2).mp step.1⟩
+
+private theorem commonFactor (a b : Int) :
+    (Int.gcd a b : Int) ∣ a ∧ (Int.gcd a b : Int) ∣ b :=
+  let h := gcd_divides a.natAbs b.natAbs
+  ⟨Int.ofNat_dvd_left.mpr h.1, Int.ofNat_dvd_left.mpr h.2⟩
 
 /-- Cancel the common factor after arithmetic. This keeps denominators
 under control without requiring normalized input or exposing representatives. -/
@@ -99,19 +124,23 @@ private def reducePair (a b : Int) (hb : b ≠ 0) : Rational :=
   let g : Int := Int.gcd a b
   frac (a / g) (b / g) (by
     intro h
-    have e : b / g * g = b := Int.ediv_mul_cancel (Int.gcd_dvd_right a b)
+    have e : b / g * g = b := Int.ediv_mul_cancel (commonFactor a b).2
     rw [h, Int.zero_mul] at e
     exact hb e.symm)
 
 private theorem reducePair_eq (a b : Int) (hb : b ≠ 0) :
     reducePair a b hb = frac a b hb := by
   let g : Int := Int.gcd a b
-  have hg : g ≠ 0 := fun e => Nat.ne_of_gt (Int.gcd_pos_of_ne_zero_right a hb) (Int.ofNat_inj.mp e)
+  have hg : g ≠ 0 := by
+    intro e
+    have h : b / g * g = b := Int.ediv_mul_cancel (commonFactor a b).2
+    rw [e, Int.mul_zero] at h
+    exact hb h.symm
   apply frac_eq_iff.mpr
   apply Int.eq_of_mul_eq_mul_right hg
   change a / g * b * g = a * (b / g) * g
-  rw [Int.mul_right_comm, Int.ediv_mul_cancel (Int.gcd_dvd_left a b),
-      Int.mul_assoc, Int.ediv_mul_cancel (Int.gcd_dvd_right a b)]
+  rw [Int.mul_right_comm, Int.ediv_mul_cancel (commonFactor a b).1,
+      Int.mul_assoc, Int.ediv_mul_cancel (commonFactor a b).2]
 
 instance : Add Rational where
   add x y := Quotient.liftOn₂ x y
@@ -170,14 +199,13 @@ theorem add_assoc (x y z : Rational) : x + y + z = x + (y + z) := by
   induction y using induction with | step c d hd
   induction z using induction with | step e f hf
   rw [frac_add, frac_add, frac_add, frac_add, frac_eq_iff]
-  simp only [Int.add_mul]
-  ac_rfl
+  simp only [Int.add_mul, Int.add_assoc]
+  simp only [Int.mul_left_comm, Int.mul_comm]
 
 theorem add_comm (x y : Rational) : x + y = y + x := by
   induction x using induction with | step a b hb
   induction y using induction with | step c d hd
-  rw [frac_add, frac_add, frac_eq_iff]
-  ac_rfl
+  rw [frac_add, frac_add, frac_eq_iff, Int.add_comm, Int.mul_comm b d]
 
 theorem zero_add (x : Rational) : 0 + x = x := by
   induction x using induction with | step a b hb
@@ -192,14 +220,12 @@ theorem mul_assoc (x y z : Rational) : x*y*z = x*(y*z) := by
   induction x using induction with | step a b hb
   induction y using induction with | step c d hd
   induction z using induction with | step e f hf
-  rw [frac_mul, frac_mul, frac_mul, frac_mul, frac_eq_iff]
-  ac_rfl
+  rw [frac_mul, frac_mul, frac_mul, frac_mul, frac_eq_iff, Int.mul_assoc a, Int.mul_assoc b]
 
 theorem mul_comm (x y : Rational) : x*y = y*x := by
   induction x using induction with | step a b hb
   induction y using induction with | step c d hd
-  rw [frac_mul, frac_mul, frac_eq_iff]
-  ac_rfl
+  rw [frac_mul, frac_mul, frac_eq_iff, Int.mul_comm a c, Int.mul_comm b d]
 
 theorem one_mul (x : Rational) : 1*x = x := by
   induction x using induction with | step a b hb
@@ -221,7 +247,7 @@ theorem mul_add (x y z : Rational) : x*(y+z) = x*y + x*z := by
   induction z using induction with | step e f hf
   rw [frac_add, frac_mul, frac_mul, frac_mul, frac_add, frac_eq_iff]
   simp only [Int.add_mul, Int.mul_add]
-  ac_rfl
+  simp only [Int.mul_left_comm, Int.mul_comm]
 
 theorem add_mul (x y z : Rational) : (x+y)*z = x*z + y*z := by
   rw [mul_comm, mul_add, mul_comm z x, mul_comm z y]

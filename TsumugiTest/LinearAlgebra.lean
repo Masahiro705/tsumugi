@@ -25,7 +25,7 @@ open Tsumugi
 #tsumugi_check fieldDiv?_eq_none_iff []
 #tsumugi_check natDifference?_eq_none_iff []
 #tsumugi_check Division.natDivMod_graph [propext]
-#tsumugi_check Division.intDivMod_graph [propext, Quot.sound]
+#tsumugi_check Division.intDivMod_graph [propext]
 #tsumugi_check rationalField [propext, Quot.sound]
 #tsumugi_check Rational.frac_eq_iff [propext, Quot.sound]
 #tsumugi_check Rational.floor_spec [propext, Quot.sound]

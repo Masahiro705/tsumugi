@@ -14,6 +14,25 @@ universe u v
 
 variable {K : Type u} {V : Type v} {n : Nat}
 
+namespace Coordinates
+
+/-- Unfold the right fold directly. This avoids the dependency on
+classical choice in the standard list extensionality proof on Lean 4.37.1. -/
+theorem ofFn_cons {f : Fin (n+1) → V} :
+    List.ofFn f = f 0 :: List.ofFn (fun i : Fin n => f i.succ) :=
+  Fin.foldr_succ (fun i xs => f i :: xs) []
+
+/-- Reconstruct the original list by structural induction, including
+the empty family. -/
+theorem ofFn_get (xs : List V) : List.ofFn xs.get = xs := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [ofFn_cons]
+    exact congrArg (List.cons x) ih
+
+end Coordinates
+
 section Combination
 variable [Semiring K] [AddCommMonoid V] [Module K V]
 
@@ -44,7 +63,7 @@ theorem mem_spanFrom_ofFn (S : Subspace K V) (b : Fin n → V) (x : V) :
       rw [e, fsum_empty, zero_add]
       exact hz
   | succ n ih =>
-    rw [List.ofFn_succ, spanFrom, ih]
+    rw [Coordinates.ofFn_cons, spanFrom, ih]
     constructor
     · rintro ⟨c, _, ⟨a, z, hz, rfl⟩, e⟩
       refine ⟨Fin.cases (motive := fun _ => K) a c, z, hz, ?_⟩
@@ -80,7 +99,7 @@ theorem Subspace.independentOver_ofFn (S : Subspace K V) (b : Fin n → V) :
     rw [List.ofFn_zero]
     exact ⟨fun _ _ _ => funext fun i => Fin.elim0 i, fun _ => trivial⟩
   | succ n ih =>
-    rw [List.ofFn_succ, IndependentOver, ih]
+    rw [Coordinates.ofFn_cons, IndependentOver, ih]
     constructor
     · rintro ⟨h₀, h₁⟩ c hc
       rw [fsum_succ] at hc

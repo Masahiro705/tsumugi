@@ -23,7 +23,7 @@ def decideSpan (xs : List (Fin n → K)) (x : Fin n → K) :
   let A := Matrix.ofLinearMap f
   have hs : span K xs = A.toLinearMap.range := by
     rw [show A.toLinearMap = f from Matrix.toLinearMap_ofLinearMap f,
-      ← span_eq_range K xs.get, show List.ofFn xs.get = xs from List.ofFn_getElem]
+      ← span_eq_range K xs.get, Coordinates.ofFn_get xs]
   match h : A.solve? x with
   | none => isFalse fun hx => (A.solve?_eq_none_iff x).mp h (hs ▸ hx : x ∈ A.toLinearMap.range)
   | some y => isTrue (by rw [hs]; exact ⟨y, Matrix.solve?_sound h⟩)

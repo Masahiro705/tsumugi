@@ -22,8 +22,8 @@ private def nonnegative : Rational → Bool :=
     apply decide_eq_decide.mpr
     have same : a*b*(d*d) = c*d*(b*b) := by
       calc
-        _ = a*d*(b*d) := by ac_rfl
-        _ = _ := by rw [h]; ac_rfl
+        _ = a*d*(b*d) := by simp only [Int.mul_left_comm, Int.mul_comm]
+        _ = _ := by rw [h]; simp only [Int.mul_left_comm, Int.mul_comm]
     rw [← Int.mul_nonneg_iff_of_pos_right (a := a*b) (sq_pos hd),
       ← Int.mul_nonneg_iff_of_pos_right (a := c*d) (sq_pos hb), same])
 
@@ -118,7 +118,7 @@ theorem mul_nonneg {x y : Rational} : 0 ≤ x → 0 ≤ y → 0 ≤ x*y := by
   induction y using induction with | step c d hd
   rw [frac_nonneg_iff, frac_nonneg_iff, frac_mul, frac_nonneg_iff]
   intro h k
-  rw [show a*c*(b*d) = a*b*(c*d) by ac_rfl]
+  rw [show a*c*(b*d) = a*b*(c*d) by simp only [Int.mul_left_comm, Int.mul_comm]]
   exact Int.mul_nonneg h k
 
 theorem mul_le_mul_of_nonneg_left {x y z : Rational} (h : x ≤ y) (hz : 0 ≤ z) :

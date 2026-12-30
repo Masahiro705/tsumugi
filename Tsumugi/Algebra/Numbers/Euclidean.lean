@@ -60,7 +60,15 @@ theorem intDivMod_graph (a b q r : Int) :
       cases Int.lt_or_gt_of_ne hb with
       | inl hn =>
         rw [Int.ofNat_natAbs_of_nonpos (Int.le_of_lt hn)] at hlt
-        exact (Int.ediv_emod_unique' hn).mpr ⟨(Int.add_comm _ _).trans he, hr, hlt⟩
+        -- Normalize the divisor and quotient together. The positive-divisor
+        -- uniqueness lemma avoids the extra choice dependency on Lean 4.37.1.
+        have eq : r + (-b)*(-q) = a := by rw [Int.neg_mul_neg, Int.add_comm, he]
+        have hpos : a / -b = -q ∧ a % -b = r :=
+          (Int.ediv_emod_unique (Int.neg_pos_of_neg hn)).mpr ⟨eq, hr, hlt⟩
+        rw [Int.ediv_neg, Int.emod_neg] at hpos
+        have hq := congrArg (fun z : Int => -z) hpos.1
+        rw [Int.neg_neg, Int.neg_neg] at hq
+        exact ⟨hq, hpos.2⟩
       | inr hp =>
         rw [Int.natAbs_of_nonneg (Int.le_of_lt hp)] at hlt
         exact (Int.ediv_emod_unique hp).mpr ⟨(Int.add_comm _ _).trans he, hr, hlt⟩

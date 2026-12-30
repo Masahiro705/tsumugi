@@ -278,7 +278,7 @@ theorem rank_factorization (A : Matrix K m n) :
   have he : B.toLinearMap.range = A.toLinearMap.range := by
     unfold B
     rw [toLinearMap_ofLinearMap, ← Subspace.span_eq_range,
-      show List.ofFn basis.val.get = basis.val from List.ofFn_getElem]
+      Coordinates.ofFn_get basis.val]
     exact basis.property.spans
   have each : ∀ j, ∃ x, solve? B (fun i => A i j) = some x := by
     intro j
