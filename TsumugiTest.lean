@@ -1,5 +1,6 @@
 import TsumugiTest.Compatibility
 import TsumugiTest.Group
+import TsumugiTest.GroupSearch
 import TsumugiTest.Analysis
 import TsumugiTest.Applications
 import TsumugiTest.Examples

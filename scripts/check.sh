@@ -19,6 +19,8 @@ mv "$report" .lake/linear-inputs.txt
 python3 -B scripts/check_linear.py .lake/linear-inputs.txt
 lake build
 lake env lean scripts/Coverage.lean
+# Log timings for comparison. Only correctness affects the result.
+lake env lean --run scripts/BenchSylow.lean
 python3 -B scripts/test_check_docs.py
 python3 -B scripts/check_docs.py
 # Each replay task imports its own environment. Cap concurrent replays on

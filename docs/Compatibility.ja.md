@@ -40,6 +40,15 @@ example {U : Type} {E : MembershipRel U} {M : Class U} (z : Compat.ZF E M) :
 また `_withEM` は証明に使わない引数を旧形式で受け取る。仮定の監査にはその `EM` が現れる。
 移行後に引数を外せたかは [旧形式のテスト](../TsumugiTest/Compatibility.lean) と同じ方法で検査できる。
 
+## 部分列の計算を使った証明
+
+`Listing.selections` は順序と重複を含めて以前と同じ結果を返す。
+一般の `x :: xs` と `k+1` で再帰式を展開していた箇所は、`rfl` や自動生成された等式の代わりに
+`rw [Listing.selections_cons]` を使う。ゼロ個と空リストの式は
+`selections_zero` と `selections_nil` で固定した。
+`subgroups` を旧実装に展開するには `subgroups_eq_spec`、`sylow` については
+`sylow_eq_head?` を使う。[探索順の証明と計算量](Group.ja.md)も参照。
+
 ## 更新するとき
 
 公開名、引数順、レコードの構築、パターン分解のいずれかが変わる場合、

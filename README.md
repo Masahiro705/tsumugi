@@ -73,7 +73,11 @@ still provides its usual axioms.
 
 Use `HasOrder G n` to reason from a finite cardinality in `Prop`. With
 a duplicate-free `Listing G` and decidable equality, `Listing.sylow` can
-also return an actual subgroup with its certificate.
+also return an actual subgroup with its certificate. It filters elements
+by the necessary power condition and stops at the first subgroup.
+`Listing.sylow_eq_head?` proves agreement with the previous enumeration,
+including the order in which ties are resolved. The worst case remains
+exponential. [Run the comparison](scripts/BenchSylow.lean) on a group of order 18.
 
 ```lean
 import Tsumugi.Group
