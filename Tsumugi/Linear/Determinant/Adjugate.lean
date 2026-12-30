@@ -1,4 +1,5 @@
 import Tsumugi.Linear.Determinant.Transpose
+import Tsumugi.Linear.Matrix.DirectFinite
 
 /-!
 # Adjugates over commutative rings
@@ -136,30 +137,11 @@ theorem det_replaceColumn (A : Matrix R n n) (j : Fin n) (b : Fin n → R) :
   simp only [B, adjugate_replaceColumn, replaceColumn_self, ↓reduceIte, mul_one] at e
   exact e.symm
 
-theorem act_scale {R : Type u} [Semiring R] {m : Nat} (a : R) (A : Matrix R m n) (x : Fin n → R) :
-    act (scale a A) x = a • act A x := by
-  funext i
-  change fsum (fun j => a * A i j * x j) = a * fsum (fun j => A i j * x j)
-  simp only [mul_fsum, Tsumugi.mul_assoc]
-
 /-- The undivided Cramer identity holds even for singular matrices. -/
 theorem cramer_identity (A : Matrix R n n) (j : Fin n) (x : Fin n → R) :
     det (replaceColumn A j (act A x)) = det A * x j := by
   rw [det_replaceColumn, ← act_mul, adjugate_mul, act_scale, act_identity]
   rfl
-
-/-- A right inverse of a square matrix over a commutative ring
-already forces its determinant to be a unit. -/
-theorem surjective_iff_invertible (A : Matrix R n n) :
-    Function.Surjective A.act ↔ ∃ B, IsInverse A B := by
-  constructor
-  · intro h
-    obtain ⟨B, hB⟩ := (surjective_iff_right_inverse A).mp h
-    apply (invertible_iff_det_unit A).mpr
-    exact ⟨det B, (mul_comm (det B) (det A)).trans
-      ((det_mul A B).symm.trans ((congrArg det hB).trans (det_identity n)))⟩
-  · rintro ⟨B, hB⟩
-    exact (surjective_iff_right_inverse A).mpr ⟨B, hB.1⟩
 
 /-- Zero divisors are allowed. The scalar determinant annihilates every
 coordinate of every null vector. -/

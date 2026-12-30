@@ -78,7 +78,29 @@ example : (singular.solve? (fun _ => 1)).isSome := by decide
 example : singular.rank = 1 := by decide
 ```
 
-Three levels keep the mathematical assumptions explicit.
+Linear independence means uniqueness of the entire coefficient tuple over
+any semiring. Over a nontrivial commutative semiring, every injective
+linear map from an m-coordinate space to an n-coordinate space has m ≤ n.
+The [proof](Tsumugi/Linear/StrongRankCondition.lean) pairs two inputs and
+eliminates a row without determinants, division, additive cancellation or
+excluded middle. Both the pointwise theorem and uniqueness of basis length
+have empty axiom lists.
+
+```lean
+import Tsumugi.Linear.Matrix.FreeRank
+open Tsumugi
+
+example {R : Type} [CommSemiring R] [NontrivialSemiring R]
+    {m n : Nat} {A : Matrix R n m} (h : Function.Injective A.act) : m ≤ n :=
+  Matrix.cols_le_rows_of_injective h
+
+example {R : Type} [CommSemiring R] {n : Nat} {A B : Matrix R n n}
+    (h : Matrix.mul A B = Matrix.identity R n) :
+    Matrix.mul B A = Matrix.identity R n :=
+  Matrix.mul_eq_identity_comm h
+```
+
+For results that use a field, three levels keep the assumptions explicit.
 
 1. `[CommRing K] [IsField K]` gives the field laws in `Prop`. It suffices for
    the determinant criterion and the equivalence of injectivity and
@@ -88,10 +110,14 @@ Three levels keep the mathematical assumptions explicit.
 3. `[Field K] [DecidableEq K]` supports branching algorithms such as
    elimination and computation of rank.
 
-A disjunction about zero in `Prop` suffices for existence of finite matrix
+Over a field, a disjunction about zero in `Prop` suffices for existence of finite matrix
 ranks. For arbitrary subspaces, even finite dimensionality of every subspace
 of the line is equivalent to excluded middle. With bases already given,
-rank-nullity works over every nontrivial commutative ring.
+rank-nullity works over every nontrivial commutative ring. Over a
+nontrivial commutative semiring, it suffices that addition in the domain
+is cancellative and the map is k-normal. The map sending a pair of
+natural numbers to their sum illustrates why extra hypotheses matter.
+See the [counterexamples](TsumugiTest/SemiringMaps.lean).
 
 See the [Japanese guide](docs/LinearAlgebra.ja.md) and the
 [theorem-by-theorem assumptions audit](docs/LinearAssumptions.ja.md).

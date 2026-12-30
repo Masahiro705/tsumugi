@@ -22,18 +22,30 @@ def project [Semiring R] (j : Fin (n+1)) : LinearMap R (Fin (n+1) → R) (Fin n 
 theorem project_apply [Semiring R] (j : Fin (n+1)) (x : Fin (n+1) → R) (k : Fin n) :
     project j x k = x (skip j k) := rfl
 
-def insertZero [CommSemiring R] (j : Fin (n+1)) : LinearMap R (Fin n → R) (Fin (n+1) → R) :=
-  (of fun i k => unitVector R (skip j k) i).toLinearMap
+def insertZero [Semiring R] (j : Fin (n+1)) : LinearMap R (Fin n → R) (Fin (n+1) → R) where
+  toFun := act (of fun i k => unitVector R (skip j k) i)
+  map_add := act_add _
+  map_smul a x := by
+    funext i
+    change fsum (fun k => unitVector R (skip j k) i * (a * x k)) =
+      a * fsum (fun k => unitVector R (skip j k) i * x k)
+    rw [mul_fsum]
+    apply congrArg fsum
+    funext k
+    unfold unitVector
+    split
+    · rw [one_mul, one_mul]
+    · rw [Tsumugi.zero_mul, Tsumugi.zero_mul, Tsumugi.mul_zero]
 
-theorem insert_unit [CommSemiring R] (j : Fin (n+1)) (k : Fin n) :
+theorem insert_unit [Semiring R] (j : Fin (n+1)) (k : Fin n) :
     insertZero j (unitVector R k) = unitVector R (skip j k) :=
   act_unitVector (of fun i l => unitVector R (skip j l) i) k
 
-theorem insert_at [CommSemiring R] (j : Fin (n+1)) (x : Fin n → R) : insertZero j x j = 0 := by
+theorem insert_at [Semiring R] (j : Fin (n+1)) (x : Fin n → R) : insertZero j x j = 0 := by
   change fsum (fun k => unitVector R (skip j k) j * x k) = 0
   simp only [unitVector, skip_ne, ↓reduceIte, Tsumugi.zero_mul, fsum_zero]
 
-theorem insert_skip [CommSemiring R] (j : Fin (n+1)) (x : Fin n → R) (k : Fin n) :
+theorem insert_skip [Semiring R] (j : Fin (n+1)) (x : Fin n → R) (k : Fin n) :
     insertZero j x (skip j k) = x k := by
   refine Eq.trans (congrArg fsum (funext fun l => ?_)) (fsum_ite k x)
   change (if skip j l = skip j k then (1 : R) else 0) * x l = _
@@ -44,23 +56,29 @@ theorem insert_skip [CommSemiring R] (j : Fin (n+1)) (x : Fin n → R) (k : Fin 
   · exact one_mul _
   · exact Tsumugi.zero_mul _
 
-variable [CommRing R]
-
-theorem insert_project (j : Fin (n+1)) (x : Fin (n+1) → R) :
-    insertZero j (project j x) = x + (-x j) • unitVector R j := by
+theorem insert_project_add [Semiring R] (j : Fin (n+1)) (x : Fin (n+1) → R) :
+    insertZero j (project j x) + x j • unitVector R j = x := by
   funext i
-  change insertZero j (project j x) i = x i + -x j * unitVector R j i
+  change insertZero j (project j x) i + x j * unitVector R j i = x i
   cases eq_or_skip j i with
   | inl e =>
     subst i
     rw [insert_at]
-    change 0 = x j + -x j * (if j = j then 1 else 0)
-    simp only [↓reduceIte, mul_one, add_neg_cancel]
+    simp only [unitVector, ↓reduceIte, mul_one, zero_add]
   | inr h =>
     obtain ⟨k, rfl⟩ := h
     have ne : j ≠ skip j k := fun e => skip_ne j k e.symm
     rw [insert_skip, project_apply]
     simp only [unitVector, ne, ↓reduceIte, Tsumugi.mul_zero, add_zero]
+
+variable [CommRing R]
+
+theorem insert_project (j : Fin (n+1)) (x : Fin (n+1) → R) :
+    insertZero j (project j x) = x + (-x j) • unitVector R j := by
+  calc
+    _ = insertZero j (project j x) + x j • unitVector R j + -(x j • unitVector R j) := by
+          rw [add_assoc, add_neg_cancel, add_zero]
+    _ = _ := by rw [insert_project_add, neg_smul]
 
 /-- View the determinant as a function of the ordered tuple of rows. -/
 def volume (rows : Fin n → Fin n → R) : R := det (of rows)

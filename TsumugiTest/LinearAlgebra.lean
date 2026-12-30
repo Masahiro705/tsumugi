@@ -3,6 +3,10 @@ import Tsumugi.Linear
 import TsumugiTactic.Audit
 import TsumugiTest.Numbers
 import TsumugiTest.Basis
+import TsumugiTest.SemiringSRC
+import TsumugiTest.SemiringMaps
+import TsumugiTest.SemiringMatrix
+import TsumugiTest.SemiringOrtho
 import TsumugiTest.FieldLayers
 import TsumugiTest.Matrix
 import TsumugiTest.Solve

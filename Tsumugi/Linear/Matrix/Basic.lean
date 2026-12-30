@@ -182,6 +182,12 @@ theorem act_mul (A : Matrix R m n) (B : Matrix R n p) (x : Fin p → R) :
   simp only [act, mul_apply, fsum_mul, mul_fsum, Tsumugi.mul_assoc]
   exact fsum_comm (fun k j => A i j * (B j k * x k))
 
+theorem act_scale (a : R) (A : Matrix R m n) (x : Fin n → R) :
+    act (scale a A) x = a • act A x := by
+  funext i
+  change fsum (fun j => a * A i j * x j) = a * fsum (fun j => A i j * x j)
+  simp only [mul_fsum, Tsumugi.mul_assoc]
+
 theorem act_zero (A : Matrix R m n) : act A 0 = 0 := by
   funext i
   change fsum (fun j => A i j * 0) = 0

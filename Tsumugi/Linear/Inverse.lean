@@ -8,8 +8,8 @@ import Tsumugi.Linear.Solve
 
 Solve one system per column of the identity. If a column cannot be lifted,
 the matrix has no right inverse. Transposition gives left inverses. For
-square matrices, check the second product before returning a two-sided
-inverse. The tests use only decidable equality in the scalar field.
+square matrices direct finiteness certifies the second product. The
+solver uses only decidable equality in the scalar field.
 -/
 
 namespace Tsumugi.Matrix
@@ -139,35 +139,19 @@ theorem leftInverse?_eq_none_iff (A : Matrix K m n) :
     | none => rfl
     | some B => exact False.elim (h ⟨B, leftInverse?_sound e⟩)
 
-/-- The first product is certified by solving the systems. The second
-is checked entrywise, so correctness does not rely on a dimension theorem. -/
-def inverse? (A : Matrix K n n) : Option (Matrix K n n) :=
-  match rightInverse? A with
-  | none => none
-  | some B => if mul B A = identity K n then some B else none
+/-- A right inverse of a square matrix is already a two-sided inverse.
+This saves a matrix multiplication and an entrywise equality test. -/
+def inverse? (A : Matrix K n n) : Option (Matrix K n n) := rightInverse? A
 
 theorem inverse?_eq_some_iff (A B : Matrix K n n) :
     inverse? A = some B ↔ IsInverse A B := by
   constructor
   · intro h
-    unfold inverse? at h
-    cases e : rightInverse? A with
-    | none => rw [e] at h; contradiction
-    | some C =>
-      rw [e] at h
-      change (if mul C A = identity K n then some C else none) = some B at h
-      split at h
-      · next k => exact Option.some.inj h ▸ And.intro (rightInverse?_sound e) k
-      · contradiction
+    have he := rightInverse?_sound h
+    exact ⟨he, mul_eq_identity_comm he⟩
   · intro h
     obtain ⟨C, e⟩ := rightInverse?_complete A ⟨B, h.1⟩
-    have eq := left_eq_right_inverse h.2 (rightInverse?_sound e)
-    subst C
-    rw [inverse?, e]
-    change (if mul B A = identity K n then some B else none) = some B
-    split
-    · rfl
-    · next k => exact False.elim (k h.2)
+    exact e.trans (congrArg some (left_eq_right_inverse h.2 (rightInverse?_sound e)).symm)
 
 theorem inverse?_eq_none_iff (A : Matrix K n n) :
     inverse? A = none ↔ ¬ ∃ B, IsInverse A B := by
@@ -197,154 +181,30 @@ end Compute
 
 /-! ## Injectivity and surjectivity in finite coordinates
 
-Factoring through the image proves that row rank equals column rank.
-Transposing the equations for one-sided inverses exchanges surjectivity
-and injectivity. -/
-
-theorem linearCombination_columns [CommSemiring K] (A : Matrix K m n) :
-    linearCombination K (fun j i => A i j) = A.toLinearMap := by
-  apply LinearMap.ext
-  intro x
-  funext i
-  change fsum (fun j => x j • (fun i => A i j)) i = fsum (fun j => A i j * x j)
-  rw [fsum_apply]
-  exact congrArg fsum (funext fun j => mul_comm (x j) (A i j))
-
-theorem columns_independent_iff [CommRing K] (A : Matrix K m n) :
-    LinearIndependent K (List.ofFn fun j i => A i j) ↔ Function.Injective A.act := by
-  rw [linearIndependent_ofFn_iff, linearCombination_columns]
-  rfl
-
-theorem cols_le_rows_of_injective [CommRing K] [NontrivialSemiring K] {A : Matrix K m n} (h : Function.Injective A.act) : n ≤ m := by
-  have hi := (columns_independent_iff A).mpr h
-  have hs : Subspace.span K (List.ofFn fun j i => A i j) ≤
-      Subspace.span K (List.ofFn (unitVector K (n := m))) := by
-    rw [(Subspace.standard_basis K m).spans]
-    exact fun {_} _ => trivial
-  have hl := Subspace.IndependentOver.length_le (S := Subspace.bot K (Fin m → K))
-    (ys := List.ofFn (unitVector K (n := m))) hi hs
-  rwa [List.length_ofFn, List.length_ofFn] at hl
+A right inverse transposes to a left inverse. The reverse implication
+from mere injectivity needs stronger scalar hypotheses. -/
 
 theorem surjective_iff_transpose_injective [CommRing K] [IsField K] [ZeroCases K]
     (A : Matrix K m n) : Function.Surjective A.act ↔ Function.Injective A.transpose.act := by
   constructor
-  · intro h
-    obtain ⟨B, hB⟩ := (surjective_iff_right_inverse A).mp h
-    have he := congrArg transpose hB
-    rw [transpose_mul, transpose_identity] at he
-    exact injective_of_left_inverse he
+  · exact transpose_injective_of_surjective
   · intro h
     obtain ⟨B, hB⟩ := (injective_iff_left_inverse A.transpose).mp h
     have he := congrArg transpose hB
     rw [transpose_mul, transpose_transpose, transpose_identity] at he
     exact (surjective_iff_right_inverse A).mpr ⟨B.transpose, he⟩
 
-section ImageRank
-variable [CommRing K] {r s p : Nat}
-
-/-- Rank as a relation. Over rings this certifies a finite *free* image.
-The value is unique if the ring is nontrivial. -/
-abbrev HasRank (A : Matrix K m n) (r : Nat) := A.toLinearMap.range.HasDimension r
-
-/-- Factor using a basis of the image, with no selection of infinitely
-many coordinates. Both factors come with the required map properties. -/
-theorem HasRank.factor {A : Matrix K m n} (h : A.HasRank r) :
-    ∃ (B : Matrix K m r) (C : Matrix K r n),
-      mul B C = A ∧ Function.Injective B.act ∧ Function.Surjective C.act := by
-  obtain ⟨xs, hx, rfl⟩ := h
-  let B := ofLinearMap (linearCombination K xs.get)
-  have hb : (A.toLinearMap.range).IsBasis (List.ofFn xs.get) := by
-    rw [Coordinates.ofFn_get]
-    exact hx
-  have he : B.toLinearMap.range = A.toLinearMap.range := by
-    unfold B
-    rw [toLinearMap_ofLinearMap]
-    exact (Subspace.isBasis_ofFn_iff.mp hb).2
-  have hi : Function.Injective B.toLinearMap := by
-    unfold B
-    rw [toLinearMap_ofLinearMap]
-    exact (Subspace.isBasis_ofFn_iff.mp hb).1
-  obtain ⟨C, hc⟩ := mul_eq_of_columns B A (by
-    intro j
-    change (fun i => A i j) ∈ B.toLinearMap.range
-    rw [he]
-    exact ⟨unitVector K j, act_unitVector A j⟩)
-  refine ⟨B, C, hc, hi, ?_⟩
-  intro y
-  have hy : B.act y ∈ A.toLinearMap.range := by
-    rw [← he]
-    exact ⟨y, rfl⟩
-  obtain ⟨x, hx⟩ := hy
-  refine ⟨x, hi ?_⟩
-  change B.act (C.act x) = B.act y
-  rw [← act_mul, hc]
-  exact hx
-
-theorem surjective_iff_hasRank_rows [IsField K] (A : Matrix K m n) :
+/-- Full row rank implies surjectivity over a field. Over the integers
+multiplication by two has a free image of rank one but misses one. -/
+theorem surjective_iff_hasRank_rows {K : Type u} [CommRing K] [IsField K] (A : Matrix K m n) :
     Function.Surjective A.act ↔ A.HasRank m := by
-  constructor
-  · intro h
-    unfold HasRank
-    rw [A.toLinearMap.surjective_iff_range_eq_top.mp h]
-    exact Subspace.hasDimension_fin K m
-  · intro h
-    obtain ⟨B, C, e, hi, hs⟩ := HasRank.factor h
-    intro y
-    obtain ⟨z, hz⟩ := (injective_iff_surjective B).mp hi y
-    obtain ⟨x, hx⟩ := hs z
-    exact ⟨x, by rw [← e, act_mul, hx, hz]⟩
-
-theorem injective_iff_hasRank_cols (A : Matrix K m n) :
-    Function.Injective A.act ↔ A.HasRank n := by
-  constructor
-  · intro h
-    let b := fun j i => A i j
-    refine ⟨List.ofFn b, ?_, List.length_ofFn⟩
-    apply Subspace.isBasis_ofFn_iff.mpr
-    rw [show linearCombination K b = A.toLinearMap from linearCombination_columns A]
-    exact ⟨h, rfl⟩
-  · intro h
-    obtain ⟨B, C, e, hi, hs⟩ := HasRank.factor h
-    obtain ⟨D, hd⟩ := (surjective_iff_invertible C).mp hs
-    intro x y he
-    rw [← e, act_mul, act_mul] at he
-    exact injective_of_left_inverse hd.2 (hi he)
-
-variable [NontrivialSemiring K]
-
-theorem HasRank.le_inner {A : Matrix K m n} (h : A.HasRank r)
-    (B : Matrix K m p) (C : Matrix K p n) (e : mul B C = A) : r ≤ p := by
-  obtain ⟨xs, hx, rfl⟩ := h
-  have hl : A.toLinearMap.range ≤ B.toLinearMap.range := by
-    rintro _ ⟨x, rfl⟩
-    exact ⟨C.act x, by change B.act (C.act x) = A.act x; rw [← act_mul, e]⟩
-  rw [B.toLinearMap.range_eq_span_of_generators (Subspace.standard_basis K p).spans] at hl
-  have hle := hx.length_le hl
-  rwa [List.length_map, List.length_ofFn] at hle
-
-theorem HasRank.transpose_le {A : Matrix K m n} (h : A.HasRank r) (ht : A.transpose.HasRank s) :
-    s ≤ r := by
-  obtain ⟨B, C, e, _, _⟩ := h.factor
-  exact ht.le_inner C.transpose B.transpose
-    ((transpose_mul B C).symm.trans (congrArg transpose e))
-
-/-- If the row and column modules both have bases, the two lengths agree.
-This statement allows zero divisors and needs no scalar equality tests. -/
-theorem HasRank.transpose_eq {A : Matrix K m n} (h : A.HasRank r) (ht : A.transpose.HasRank s) :
-    s = r :=
-  Nat.le_antisymm (h.transpose_le ht) (ht.transpose_le h)
-
-theorem HasRank.mul_le_left {A : Matrix K m n} {B : Matrix K n p} (h : A.HasRank r)
-    (hm : (mul A B).HasRank s) : s ≤ r := by
-  obtain ⟨C, D, e, _, _⟩ := h.factor
-  exact hm.le_inner C (mul D B) ((mul_assoc C D B).symm.trans (congrArg (fun M => mul M B) e))
-
-theorem HasRank.mul_le_right {A : Matrix K m n} {B : Matrix K n p} (h : B.HasRank r)
-    (hm : (mul A B).HasRank s) : s ≤ r := by
-  obtain ⟨C, D, e, _, _⟩ := h.factor
-  exact hm.le_inner (mul A C) D ((mul_assoc A C D).trans (congrArg (mul A) e))
-
-end ImageRank
+  refine ⟨hasRank_rows_of_surjective, ?_⟩
+  intro h
+  obtain ⟨B, C, e, hi, hs⟩ := HasRank.factor h
+  intro y
+  obtain ⟨z, hz⟩ := (injective_iff_surjective B).mp hi y
+  obtain ⟨x, hx⟩ := hs z
+  exact ⟨x, by rw [← e, act_mul, hx, hz]⟩
 
 section ComputeRank
 variable [Field K] [DecidableEq K]
@@ -383,12 +243,18 @@ theorem inverse?_none_iff_null_vector (A : Matrix K n n) :
 
 end ComputeRank
 
+end Tsumugi.Matrix
+
+namespace Tsumugi.Matrix
+universe u
+variable {K : Type u} {n : Nat}
+
 /-- The shift A − a I preserves the dimension and the scalar ring. -/
 def shift [CommRing K] (A : Matrix K n n) (a : K) : Matrix K n n := add A (scale (-a) (identity K n))
 
 /-- The eigenspace includes the zero vector for every scalar. -/
-def eigenspace [CommRing K] (A : Matrix K n n) (a : K) : Subspace K (Fin n → K) :=
-  (shift A a).toLinearMap.ker
+def eigenspace [CommSemiring K] (A : Matrix K n n) (a : K) : Subspace K (Fin n → K) :=
+  A.toLinearMap.eigenspace a
 
 theorem act_shift [CommRing K] (A : Matrix K n n) (a : K) (x : Fin n → K) :
     act (shift A a) x = act A x + -(a • x) := by
@@ -399,9 +265,14 @@ theorem act_shift [CommRing K] (A : Matrix K n n) (a : K) (x : Fin n → K) :
     simp only [act, Tsumugi.add_mul, fsum_add, Tsumugi.mul_assoc, mul_fsum]
   rw [h, act_identity, neg_smul]
 
-theorem mem_eigenspace [CommRing K] (A : Matrix K n n) (a : K) (x : Fin n → K) :
-    x ∈ eigenspace A a ↔ act A x = a • x := by
-  change act (shift A a) x = 0 ↔ _
+theorem mem_eigenspace [CommSemiring K] (A : Matrix K n n) (a : K) (x : Fin n → K) :
+    x ∈ eigenspace A a ↔ act A x = a • x := Iff.rfl
+
+theorem eigenspace_eq_ker_shift [CommRing K] (A : Matrix K n n) (a : K) :
+    A.eigenspace a = (A.shift a).toLinearMap.ker := by
+  apply Subspace.ext
+  intro x
+  change act A x = a • x ↔ act (shift A a) x = 0
   rw [act_shift, add_neg_eq_zero_iff]
 
 /-- An eigenvalue requires a nonzero vector. No root is adjoined implicitly. -/

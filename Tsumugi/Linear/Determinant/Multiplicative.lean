@@ -5,8 +5,8 @@ import Tsumugi.Linear.Determinant.Expansion
 
 Expand the first argument in the standard basis. A shear eliminates its
 coordinate from every remaining vector. The resulting form lives in one
-dimension less. Moving the chosen basis vector to the front accounts
-for the cofactor sign.
+dimension less. Swapping slots preserves equality of two alternating forms even when
+the scalars do not admit subtraction.
 -/
 
 namespace Tsumugi
@@ -16,50 +16,6 @@ open Matrix Matrix.Expansion Tuple
 
 namespace Alternating
 
-/-- Every alternating form on n vectors in Rⁿ is determined by its value
-on the standard basis. No normalization, cancellation or division is assumed. -/
-theorem volume_formula {f : (Fin n → Fin n → R) → R} (h : Alternating f)
-    (rows : Fin n → Fin n → R) : f rows = volume rows * f (unitVector R) := by
-  induction n with
-  | zero =>
-    have e : rows = unitVector R := funext fun i => Fin.elim0 i
-    change f rows = 1 * f (unitVector R)
-    rw [one_mul, e]
-  | succ n ih =>
-    let x := rows 0
-    let t := fun i : Fin n => rows i.succ
-    have slice (j : Fin (n+1)) :
-        f (cons (unitVector R j) t) =
-          sign j.val * (volume (fun i => project j (t i)) * f (unitVector R)) := by
-      let g (u : Fin n → Fin n → R) := f (cons (unitVector R j)
-        (fun i => insertZero j (u i)))
-      have hg : Alternating g := (h.rest (unitVector R j)).precomp (insertZero j)
-      have e : g (unitVector R) = sign j.val * f (unitVector R) := by
-        unfold g
-        simp only [insert_unit]
-        exact h.rotate (unitVector R) j
-      have hs := h.shear (unitVector R j) (fun z => insertZero j (project j z))
-        (fun z => -z j) (insert_project j) t
-      calc
-        _ = g (fun i => project j (t i)) := hs.symm
-        _ = _ := by rw [ih hg, e, mul_left_comm]
-    calc
-      f rows = f (cons x t) := congrArg f (eta rows).symm
-      _ = fsum (fun j => f (cons (x j • unitVector R j) t)) := by
-        rw [← h.map_sum, standard_expansion]
-      _ = volume (cons x t) * f (unitVector R) := by
-        rw [expand, fsum_mul]
-        apply congrArg fsum
-        funext j
-        rw [h.smul, slice]
-        simp only [Tsumugi.mul_assoc]
-      _ = _ := by rw [show cons x t = rows from eta rows]
-
-theorem normalized_eq_det {f : (Fin n → Fin n → R) → R} (h : Alternating f)
-    (h₁ : f (unitVector R) = 1) (A : Matrix R n n) : f A.entry = det A := by
-  rw [h.volume_formula, h₁, mul_one]
-  rfl
-
 /-- A single row contributes through its coordinates in the standard basis. -/
 theorem head_formula {R : Type u} [Semiring R] {k : Nat} {f : (Fin (k+1) → Fin n → R) → R}
     (h : Alternating f) (x : Fin n → R) (t : Fin k → Fin n → R) :
@@ -68,6 +24,68 @@ theorem head_formula {R : Type u} [Semiring R] {k : Nat} {f : (Fin (k+1) → Fin
     _ = fsum (fun j => f (cons (x j • unitVector R j) t)) := by
       rw [← h.map_sum, standard_expansion]
     _ = _ := congrArg fsum (funext fun j => h.smul _ _ _)
+
+/-- Agreement at the standard basis determines the form on every tuple
+over any semiring. Remove each coordinate by reconstructing the input
+from its projection and a multiple of the chosen basis vector. -/
+theorem eq_of_basis {R : Type u} [Semiring R] {f g : (Fin n → Fin n → R) → R}
+    (hf : Alternating f) (hg : Alternating g) (h : f (unitVector R) = g (unitVector R))
+    (rows : Fin n → Fin n → R) : f rows = g rows := by
+  induction n with
+  | zero =>
+    rw [show rows = unitVector R from funext fun i => Fin.elim0 i]
+    exact h
+  | succ n ih =>
+    let x := rows 0
+    let t := fun i : Fin n => rows i.succ
+    have elim {k : (Fin (n+1) → Fin (n+1) → R) → R} (hk : Alternating k) (j : Fin (n+1)) :
+        k (cons (unitVector R j) t) =
+          k (cons (unitVector R j) (fun i => insertZero j (project j (t i)))) := by
+      have e := hk.shear_add (unitVector R j) (fun i => t i j)
+        (fun i => insertZero j (project j (t i)))
+      simpa only [insert_project_add] using e
+    rw [show rows = cons x t from (eta rows).symm, hf.head_formula, hg.head_formula]
+    apply congrArg fsum
+    funext j
+    rw [elim hf, elim hg]
+    apply congrArg (fun a => x j * a)
+    refine ih ((hf.rest _).precomp (insertZero j)) ((hg.rest _).precomp (insertZero j))
+      ?_ (fun i => project j (t i))
+    simp only [insert_unit]
+    exact hf.rotate_eq_of_eq hg _ j h
+
+/-- The exact boundary for a normalized determinant in dimension at
+least two. Its existence forces a commutative ring, and a single additive
+inverse of one supplies negation without any choice principle. -/
+theorem exists_normalized_iff (R : Type u) [Semiring R] (n : Nat) :
+    (∃ f : (Fin (n+2) → Fin (n+2) → R) → R, Alternating f ∧ f (unitVector R) = 1) ↔
+      (∀ a b : R, a * b = b * a) ∧ ∃ c : R, 1 + c = 0 := by
+  constructor
+  · rintro ⟨f, hf, h⟩
+    exact ⟨hf.mul_comm_of_normalized _ h, hf.exists_add_inv_of_normalized _ h 1⟩
+  · rintro ⟨comm, c, hc⟩
+    letI : CommSemiring R := { ‹Semiring R› with mul_comm := comm }
+    letI : CommRing R := {
+      ‹CommSemiring R› with
+      neg a := a * c
+      neg_add_cancel a := by
+        change a * c + a = 0
+        rw [add_comm]
+        exact (show a + a * c = a * (1+c) by rw [Tsumugi.mul_add, mul_one]).trans
+          (by rw [hc, Tsumugi.mul_zero]) }
+    exact ⟨volume, det_alternating R _, det_identity _⟩
+
+/-- The ring formula follows by comparing with the scaled determinant. -/
+theorem volume_formula {f : (Fin n → Fin n → R) → R} (h : Alternating f)
+    (rows : Fin n → Fin n → R) : f rows = volume rows * f (unitVector R) := by
+  refine h.eq_of_basis ((det_alternating R n).scale_right (f (unitVector R))) ?_ rows
+  change f (unitVector R) = det (identity R n) * f (unitVector R)
+  rw [det_identity, one_mul]
+
+theorem normalized_eq_det {f : (Fin n → Fin n → R) → R} (h : Alternating f)
+    (h₁ : f (unitVector R) = 1) (A : Matrix R n n) : f A.entry = det A := by
+  rw [h.volume_formula, h₁, mul_one]
+  rfl
 
 /-- An injective matrix separates linear forms. Apply that observation
 one slot at a time to test an alternating form on tuples of its rows. -/

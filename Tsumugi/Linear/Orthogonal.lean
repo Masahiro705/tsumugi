@@ -7,7 +7,9 @@ import Tsumugi.Algebra.Numbers
 # Symmetric forms, orthogonal complements and Gram–Schmidt
 
 The form and orthogonal complement make sense over a semiring.
-A projection along one vector uses only an inverse of its self-pairing.
+An orthogonal list with supplied inverses of its self-pairings gives a
+projection onto the entire span. The projection preserves all pairings
+with vectors in that span, even without an operation of subtraction.
 We distinguish existence of orthogonal decompositions from the
 executable algorithm. The latter only tests self-pairings for zero.
 
@@ -111,33 +113,217 @@ theorem projectionWith_idempotent (u : V) (c : K) (hc : c * B.pair u u = 1) (x :
     B.projectionWith u c hc (B.projectionWith u c hc x) = B.projectionWith u c hc x :=
   congrArg (fun a : K => (a * c) • u) (B.pair_projectionWith u c hc x)
 
+theorem projectionWith_ker (u : V) (c : K) (hc : c * B.pair u u = 1) :
+    (B.projectionWith u c hc).ker = B.perp (span K [u]) := by
+  apply Subspace.ext
+  intro x
+  rw [LinearMap.mem_ker, B.mem_perp_span]
+  constructor
+  · intro h y hy
+    rw [List.mem_singleton.mp hy, ← B.pair_projectionWith u c hc x, h, LinearMap.map_zero]
+  · intro h
+    change (B.pair u x * c) • u = 0
+    rw [h u (.head _), zero_mul, zero_smul]
+
+/-- Symmetry turns the supplied left inverse into a right inverse on
+the self-pairing. No commutativity assumption on all of K is needed. -/
+theorem projectionWith_self (u : V) (c : K) (hc : c * B.pair u u = 1) :
+    B.projectionWith u c hc u = u := by
+  have e := B.symm ((B.pair u u * c) • u) (c • u)
+  rw [B.smul_left, LinearMap.map_smul, smul_eq_mul, hc, mul_one, B.smul_left,
+    LinearMap.map_smul, smul_eq_mul, mul_assoc, hc, mul_one, hc] at e
+  change (B.pair u u * c) • u = u
+  rw [e, one_smul]
+
+theorem projectionWith_range (u : V) (c : K) (hc : c * B.pair u u = 1) :
+    (B.projectionWith u c hc).range = span K [u] := by
+  apply Subspace.ext
+  intro x
+  constructor
+  · rintro ⟨y, rfl⟩
+    exact (span K [u]).smul_mem (B.pair u y * c) (mem_span K (.head _))
+  · apply span_le
+    intro v hv
+    rw [List.mem_singleton.mp hv]
+    exact ⟨u, B.projectionWith_self u c hc⟩
+
+theorem projectionWith_selfAdjoint (u : V) (c : K) (hc : c * B.pair u u = 1) (x y : V) :
+    B.pair (B.projectionWith u c hc x) y = B.pair x (B.projectionWith u c hc y) := by
+  have e (v w : V) : B.pair (B.projectionWith u c hc v) w =
+      B.pair (B.projectionWith u c hc v) (B.projectionWith u c hc w) := by
+    change B.pair ((B.pair u v * c) • u) w =
+      B.pair ((B.pair u v * c) • u) (B.projectionWith u c hc w)
+    rw [B.smul_left, B.smul_left, B.pair_projectionWith]
+  exact (e x y).trans ((B.symm _ _).trans ((e y x).symm.trans (B.symm _ _)))
+
+/-- Inverse data are required only on the supplied list. -/
+abbrev Reciprocals (xs : List V) := ∀ u ∈ xs, {c : K // c * B.pair u u = 1}
+
+/-- Sum of the one-dimensional projections. Pairwise orthogonality
+makes this a projection onto the span, even without subtraction. -/
+def projectionSum : (xs : List V) → B.Reciprocals xs → LinearMap K V V
+  | [], _ => 0
+  | u :: xs, c =>
+    B.projectionWith u (c u (.head _)).val (c u (.head _)).property +
+      projectionSum xs (fun v hv => c v (.tail _ hv))
+
+section ProjectionSum
+variable {xs : List V} (c : B.Reciprocals xs)
+
+theorem projectionSum_selfAdjoint (x y : V) :
+    B.pair (B.projectionSum xs c x) y = B.pair x (B.projectionSum xs c y) := by
+  induction xs with
+  | nil => rw [projectionSum, LinearMap.zero_apply, LinearMap.zero_apply,
+      B.symm, LinearMap.map_zero, LinearMap.map_zero]
+  | cons u xs ih =>
+    rw [projectionSum, LinearMap.add_apply, LinearMap.add_apply, B.add_left, LinearMap.map_add,
+      B.projectionWith_selfAdjoint, ih]
+
+theorem projectionSum_mem (x : V) : B.projectionSum xs c x ∈ span K xs := by
+  induction xs with
+  | nil => exact (span K []).zero_mem
+  | cons u xs ih =>
+    rw [projectionSum, LinearMap.add_apply]
+    apply (span K (u :: xs)).add_mem
+    · exact (span K (u :: xs)).smul_mem (B.pair u x * (c u (.head _)).val)
+        (mem_span K (.head _))
+    · have h : span K xs ≤ span K (u :: xs) :=
+        span_le fun _ hv => mem_span K (.tail _ hv)
+      exact h (ih _)
+
+private theorem projectionSum_eq_of_pair {x y : V}
+    (h : ∀ u ∈ xs, B.pair u x = B.pair u y) :
+    B.projectionSum xs c x = B.projectionSum xs c y := by
+  induction xs with
+  | nil => rfl
+  | cons u xs ih =>
+    rw [projectionSum, LinearMap.add_apply, LinearMap.add_apply,
+      ih _ (fun v hv => h v (.tail _ hv))]
+    exact congrArg (fun a : K => (a * (c u (.head _)).val) • u + _) (h u (.head _))
+
+variable (hp : xs.Pairwise (fun u v => B.pair u v = 0))
+
+include hp
+
+private theorem projectionSum_generator (v : V) (hv : v ∈ xs) :
+    B.projectionSum xs c v = v := by
+  induction xs with
+  | nil => cases hv
+  | cons u xs ih =>
+    obtain ⟨hu, ht⟩ := List.pairwise_cons.mp hp
+    rw [projectionSum, LinearMap.add_apply]
+    rcases List.mem_cons.mp hv with rfl | hv
+    · rw [B.projectionWith_self, B.projectionSum_eq_of_pair _ (y := 0)
+        (fun w hw => by rw [B.symm, hu w hw, LinearMap.map_zero]), LinearMap.map_zero, add_zero]
+    · rw [ih _ ht hv]
+      change (B.pair u v * (c u (.head _)).val) • u + v = v
+      rw [hu v hv, zero_mul, zero_smul, zero_add]
+
+theorem projectionSum_fixed {x : V} (hx : x ∈ span K xs) :
+    B.projectionSum xs c x = x := by
+  let P := B.projectionSum xs c
+  let fixed : Subspace K V := {
+    carrier v := P v = v
+    zero_mem := P.map_zero
+    add_mem := fun {v w} hv hw => by rw [P.map_add, hv, hw]
+    smul_mem := fun a {v} hv => by rw [P.map_smul, hv] }
+  exact span_le (S := fixed) (B.projectionSum_generator c hp) hx
+
+/-- In a semimodule, preservation of pairings on the span replaces
+the condition that a difference be orthogonal to it. -/
+theorem projectionSum_eq_iff (x y : V) :
+    B.projectionSum xs c x = y ↔ y ∈ span K xs ∧
+      ∀ u ∈ span K xs, B.pair u x = B.pair u y := by
+  constructor
+  · rintro rfl
+    refine ⟨B.projectionSum_mem c _, fun u hu => ?_⟩
+    rw [← B.projectionSum_selfAdjoint, B.projectionSum_fixed c hp hu]
+  · rintro ⟨hy, he⟩
+    exact (B.projectionSum_eq_of_pair c (fun u hu => he u (mem_span K hu))).trans
+      (B.projectionSum_fixed c hp hy)
+
+theorem projectionSum_idempotent (x : V) :
+    B.projectionSum xs c (B.projectionSum xs c x) = B.projectionSum xs c x :=
+  B.projectionSum_fixed c hp (B.projectionSum_mem c x)
+
+theorem projectionSum_range : (B.projectionSum xs c).range = span K xs := by
+  apply Subspace.ext
+  intro x
+  constructor
+  · rintro ⟨v, rfl⟩
+    exact B.projectionSum_mem c v
+  · exact fun hx => ⟨x, B.projectionSum_fixed c hp hx⟩
+
+theorem projectionSum_ker : (B.projectionSum xs c).ker = B.perp (span K xs) := by
+  apply Subspace.ext
+  intro x
+  rw [LinearMap.mem_ker, B.projectionSum_eq_iff c hp]
+  simp only [LinearMap.map_zero]
+  exact ⟨And.right, fun h => ⟨(span K xs).zero_mem, h⟩⟩
+
+theorem projectionSum_congr {ys : List V} (d : B.Reciprocals ys)
+    (hq : ys.Pairwise (fun u v => B.pair u v = 0)) (he : span K xs = span K ys) :
+    B.projectionSum xs c = B.projectionSum ys d := by
+  apply LinearMap.ext
+  intro x
+  rw [B.projectionSum_eq_iff c hp, he]
+  exact (B.projectionSum_eq_iff d hq _ _).mp rfl
+
+end ProjectionSum
+
 /-- A nonzero, pairwise orthogonal list with no isotropic directions. -/
 def Orthogonal (xs : List V) : Prop :=
   (∀ u ∈ xs, B.pair u u ≠ 0) ∧ xs.Pairwise (fun u v => B.pair u v = 0)
 
-private theorem independent_over {xs : List V} {S : Subspace K V}
+private theorem pair_combination_zero {u : V} {xs : List V}
+    (h : ∀ v ∈ xs, B.pair u v = 0) (p : Fin xs.length → K) :
+    B.pair u (listCombination xs p) = 0 := by
+  induction xs with
+  | nil => exact (B.pair u).map_zero
+  | cons v xs ih =>
+    rw [listCombination, LinearMap.map_add, LinearMap.map_smul, h v (.head _),
+      smul_zero, zero_add, ih (fun w hw => h w (.tail _ hw))]
+
+/-- Pairing with each direction recovers its coefficient even in the
+presence of arbitrary offsets orthogonal to every listed direction. -/
+theorem independentMod_of_cancel {xs : List V} {S : Subspace K V}
     (hp : xs.Pairwise (fun u v => B.pair u v = 0))
-    (reg : ∀ u ∈ xs, ∀ a : K, a * B.pair u u = 0 → a = 0)
+    (reg : ∀ u ∈ xs, Function.Injective (fun a : K => a * B.pair u u))
     (hS : ∀ u ∈ xs, ∀ x ∈ S, B.pair u x = 0) :
-    S.IndependentOver xs := by
+    S.IndependentMod xs := by
   induction xs generalizing S with
-  | nil => trivial
+  | nil => exact S.independentMod_nil
   | cons u xs ih =>
     obtain ⟨hu, ht⟩ := List.pairwise_cons.mp hp
-    constructor
-    · intro a ha
-      have h := hS u (.head _) _ ha
-      rw [(B.pair u).map_smul, smul_eq_mul] at h
-      exact reg u (.head _) a h
-    · apply ih ht (fun v hv => reg v (.tail _ hv))
-      rintro v hv _ ⟨a, x, hx, rfl⟩
-      rw [(B.pair v).map_add, (B.pair v).map_smul, B.symm v u, hu v hv,
-        hS v (.tail _ hv) x hx, smul_zero, zero_add]
+    intro p q s t hs ht' e
+    rw [listCombination, listCombination] at e
+    refine Coordinates.splitFin ?_ ?_
+    · apply reg u (.head _)
+      have k := congrArg (B.pair u) e
+      simpa only [LinearMap.map_add, LinearMap.map_smul, smul_eq_mul,
+        B.pair_combination_zero hu, hS u (.head _) s hs, hS u (.head _) t ht', add_zero] using k
+    · refine ih (S := S.adjoin u) ht (fun v hv => reg v (.tail _ hv)) ?_
+        (fun i => p i.succ) (fun i => q i.succ) _ _
+        ⟨p Coordinates.first, s, hs, rfl⟩ ⟨q Coordinates.first, t, ht', rfl⟩ ?_
+      · rintro v hv _ ⟨a, x, hx, rfl⟩
+        rw [LinearMap.map_add, LinearMap.map_smul, B.symm v u, hu v hv,
+          hS v (.tail _ hv) x hx, smul_zero, zero_add]
+      · rwa [add_comm (p Coordinates.first • u), add_assoc,
+          add_comm (q Coordinates.first • u), add_assoc] at e
+
+/-- Over a semiring, cancellation by each self-pairing suffices. -/
+theorem independent_of_cancel {xs : List V}
+    (hp : xs.Pairwise (fun u v => B.pair u v = 0))
+    (reg : ∀ u ∈ xs, Function.Injective (fun a : K => a * B.pair u u)) :
+    LinearIndependent K xs := by
+  refine B.independentMod_of_cancel hp reg ?_
+  intro u _ x hx
+  rw [show x = 0 from hx, (B.pair u).map_zero]
 
 end Pairing
 
 section Independence
-variable [CommRing K] [AddCommGroup V] [Module K V] (B : SymmetricForm K V)
+variable [CommRing K] [AddCommMonoid V] [Module K V] (B : SymmetricForm K V)
 
 /-- Over a ring with zero divisors it is enough for each listed
 self-pairing to have trivial annihilator. -/
@@ -145,9 +331,12 @@ theorem independent_of_regular {xs : List V}
     (hp : xs.Pairwise (fun u v => B.pair u v = 0))
     (reg : ∀ u ∈ xs, ∀ a : K, a * B.pair u u = 0 → a = 0) :
     LinearIndependent K xs := by
-  refine B.independent_over hp reg ?_
-  intro u _ x hx
-  rw [show x = 0 from hx, (B.pair u).map_zero]
+  apply B.independent_of_cancel hp
+  intro u hu a b h
+  apply (add_neg_eq_zero_iff a b).mp
+  apply reg u hu
+  dsimp only at h
+  rw [add_mul, neg_mul, h, add_neg_cancel]
 
 theorem independent [IsField K] {xs : List V} (ho : B.Orthogonal xs) :
     LinearIndependent K xs := by
@@ -487,6 +676,19 @@ theorem projectSpan_selfAdjoint (ha : B.Anisotropic) (xs : List V) (x y : V) :
     have h := B.projectSpan_perp ha xs v _ (B.projectSpan_mem ha xs u)
     rwa [LinearMap.map_add, LinearMap.map_neg, add_neg_eq_zero_iff] at h
   exact (e x y).trans ((B.symm _ _).trans ((e y x).symm.trans (B.symm _ _)))
+
+/-- On a field the algorithm agrees with the semiring construction for
+any orthogonal generating list with supplied reciprocals. -/
+theorem projectSpan_eq_projectionSum (ha : B.Anisotropic) (xs : List V)
+    {ys : List V} (c : B.Reciprocals ys) (hp : ys.Pairwise (fun u v => B.pair u v = 0))
+    (he : span K xs = span K ys) : B.projectSpan ha xs = B.projectionSum ys c := by
+  apply LinearMap.ext
+  intro x
+  symm
+  rw [B.projectionSum_eq_iff c hp, ← he]
+  refine ⟨B.projectSpan_mem ha xs x, fun u hu => ?_⟩
+  have e := B.projectSpan_perp ha xs x u hu
+  rwa [LinearMap.map_add, LinearMap.map_neg, add_neg_eq_zero_iff] at e
 
 /-- Changing generators cannot change the projection. -/
 theorem projectSpan_congr (ha : B.Anisotropic) {xs ys : List V}

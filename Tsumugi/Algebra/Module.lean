@@ -22,6 +22,18 @@ class Module (R : Type u) (V : Type v) [Semiring R] [AddCommMonoid V]
 
 export Module (one_smul mul_smul smul_add add_smul zero_smul smul_zero)
 
+/-- Scalar multiplication by -1 recovers additive inverses. Use this
+locally when a theorem only mentions the underlying monoid. A global
+instance would ask typeclass search to guess a scalar ring from V. -/
+@[instance_reducible] def Module.addCommGroupOfRing (R : Type u) [CommRing R] (V : Type v)
+    [AddCommMonoid V] [Module R V] : AddCommGroup V where
+  neg x := (-1 : R) • x
+  neg_add_cancel x := by
+    change (-1 : R) • x + x = 0
+    calc
+      _ = (-1 : R) • x + (1 : R) • x := by rw [one_smul]
+      _ = 0 := by rw [← add_smul, neg_add_cancel, zero_smul]
+
 abbrev VectorSpace (K : Type u) (V : Type v) [CommRing K] [IsField K] [AddCommGroup V] :=
   Module K V
 

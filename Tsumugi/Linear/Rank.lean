@@ -68,7 +68,7 @@ theorem exists_basis_of_generators [CommRing K] [IsField K]
     (hz : ∀ a : K, a = 0 ∨ a ≠ 0) (xs : List (Fin n → K)) :
     ∃ ys, (span K xs).IsBasis ys := by
   induction xs with
-  | nil => exact ⟨[], trivial, rfl⟩
+  | nil => exact ⟨[], linearIndependent_nil K, rfl⟩
   | cons x xs ih =>
     obtain ⟨ys, h⟩ := ih
     rcases span_cases hz ys x with hx | hx
@@ -86,7 +86,7 @@ theorem exists_basis_of_generators [CommRing K] [IsField K]
 /-- Reduce the tail first, then keep the head exactly if it adds a dimension. -/
 def basisOfGenerators [Field K] [DecidableEq K] : (xs : List (Fin n → K)) →
     {ys : List (Fin n → K) // (span K xs).IsBasis ys}
-  | [] => ⟨[], trivial, rfl⟩
+  | [] => ⟨[], linearIndependent_nil K, rfl⟩
   | x :: xs =>
     let ⟨ys, h⟩ := basisOfGenerators xs
     match decideSpan ys x with
@@ -140,8 +140,12 @@ end LinearMap
 namespace Matrix
 open Subspace Elimination
 
-/-- The direction space of any nonempty solution family is the kernel. -/
-theorem directions_range [CommRing K] (A : Matrix K m n) (b : Fin m → K) (F : Family K n)
+/-- Only two translations matter. Cancellation at the point recovers
+a direction, and adding a nonzero value must change the right hand side. -/
+theorem directions_range_of_cancel [CommSemiring K] (A : Matrix K m n)
+    (b : Fin m → K) (F : Family K n)
+    (hp' : Function.Injective (fun x => F.point + x))
+    (hb : ∀ y, b + y = b → y = 0)
     (hs : ∀ t, A.act (F.eval t) = b)
     (hc : ∀ x, A.act x = b → ∃ t, F.eval t = x) :
     F.directions.range = A.toLinearMap.ker := by
@@ -154,12 +158,20 @@ theorem directions_range [CommRing K] (A : Matrix K m n) (b : Fin m → K) (F : 
   · rintro ⟨t, rfl⟩
     have he : A.toLinearMap (F.point + F.directions t) = b := hs t
     rw [A.toLinearMap.map_add, hp] at he
-    exact add_left_cancel (he.trans (add_zero b).symm)
+    exact hb _ he
   · intro hx
     have h : A.toLinearMap (F.point + x) = b := by
       rw [A.toLinearMap.map_add, hp, (A.toLinearMap.mem_ker x).mp hx, add_zero]
     obtain ⟨t, ht⟩ := hc _ h
-    exact ⟨t, add_left_cancel ht⟩
+    exact ⟨t, hp' ht⟩
+
+/-- The direction space of any nonempty solution family is the kernel. -/
+theorem directions_range [CommRing K] (A : Matrix K m n) (b : Fin m → K) (F : Family K n)
+    (hs : ∀ t, A.act (F.eval t) = b)
+    (hc : ∀ x, A.act x = b → ∃ t, F.eval t = x) :
+    F.directions.range = A.toLinearMap.ker :=
+  A.directions_range_of_cancel b F (fun {_ _} h => add_left_cancel h)
+    (fun _ h => add_left_cancel (h.trans (add_zero b).symm)) hs hc
 
 /-- Finite systems need only zero cases to prove the existence of
 both dimensions. No inverse operation is extracted from a proposition. -/
@@ -177,42 +189,46 @@ theorem exists_rank_nullity [CommRing K] [IsField K] (hz : ∀ a : K, a = 0 ∨ 
     exact ⟨r, k, hr, hk, (Nat.add_comm _ _).trans
       (A.toLinearMap.rank_nullity (hasDimension_fin K n) hk hr).symm⟩
 
+/-- A free rank for each one-by-one matrix decides scalar zero in Prop.
+No field law or subtraction is involved. -/
+theorem zero_cases_of_line_ranks [CommSemiring K] [NontrivialSemiring K]
+    (h : ∀ A : Matrix K 1 1, ∃ r, A.toLinearMap.range.HasDimension r)
+    (a : K) : a = 0 ∨ a ≠ 0 := by
+  let A : Matrix K 1 1 := of fun _ _ => a
+  obtain ⟨r, hr⟩ := h A
+  cases r with
+  | zero =>
+    left
+    have hx : A.act (fun _ => 1) ∈ A.toLinearMap.range := ⟨fun _ => 1, rfl⟩
+    rw [hasDimension_zero_iff.mp hr] at hx
+    have he : a * 1 + 0 = 0 :=
+      congrFun (show A.act (fun _ => 1) = 0 from hx) 0
+    rwa [mul_one, add_zero] at he
+  | succ r =>
+    right
+    intro ha
+    have h0 : A.toLinearMap.range.HasDimension 0 := by
+      apply hasDimension_zero_iff.mpr
+      apply Subspace.ext
+      intro y
+      constructor
+      · rintro ⟨x, rfl⟩
+        change A.act x = 0
+        funext i
+        change a * x 0 + 0 = 0
+        rw [ha, Tsumugi.zero_mul, add_zero]
+      · intro hy
+        rw [show y = 0 from hy]
+        exact A.toLinearMap.range.zero_mem
+    exact Nat.succ_ne_zero r (hr.unique h0)
+
 /-- Even the existence of ranks for one-by-one matrices implies the
 zero cases. The converse uses the field laws, not an algorithm. -/
 theorem ranks_iff_zero_cases (K : Type u) [CommRing K] [IsField K] :
     (∀ (m n : Nat) (A : Matrix K m n), ∃ r, A.toLinearMap.range.HasDimension r) ↔
-      ∀ a : K, a = 0 ∨ a ≠ 0 := by
-  constructor
-  · intro h a
-    let A : Matrix K 1 1 := of fun _ _ => a
-    obtain ⟨r, hr⟩ := h 1 1 A
-    cases r with
-    | zero =>
-      left
-      have hx : A.act (fun _ => 1) ∈ A.toLinearMap.range := ⟨fun _ => 1, rfl⟩
-      rw [hasDimension_zero_iff.mp hr] at hx
-      have he : a * 1 + 0 = 0 :=
-        congrFun (show A.act (fun _ => 1) = 0 from hx) 0
-      rwa [mul_one, add_zero] at he
-    | succ r =>
-      right
-      intro ha
-      have h0 : A.toLinearMap.range.HasDimension 0 := by
-        apply hasDimension_zero_iff.mpr
-        apply Subspace.ext
-        intro y
-        constructor
-        · rintro ⟨x, rfl⟩
-          change A.act x = 0
-          funext i
-          change a * x 0 + 0 = 0
-          rw [ha, Tsumugi.zero_mul, add_zero]
-        · intro hy
-          rw [show y = 0 from hy]
-          exact A.toLinearMap.range.zero_mem
-      exact Nat.succ_ne_zero r (hr.unique h0)
-  · intro hz m n A
-    exact LinearMap.exists_range_dimension hz A.toLinearMap
+      ∀ a : K, a = 0 ∨ a ≠ 0 :=
+  ⟨fun h => zero_cases_of_line_ranks (h 1 1),
+    fun hz _ _ A => LinearMap.exists_range_dimension hz A.toLinearMap⟩
 
 variable [Field K] [DecidableEq K]
 

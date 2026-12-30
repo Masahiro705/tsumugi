@@ -12,7 +12,7 @@ namespace Tsumugi.Subspace
 
 universe u
 
-variable (K : Type u) [CommRing K] (n : Nat)
+variable (K : Type u) [Semiring K] (n : Nat)
 
 theorem standard_basis :
     (top K (Fin n → K)).IsBasis (List.ofFn (Matrix.unitVector K)) := by

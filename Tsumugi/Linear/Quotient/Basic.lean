@@ -3,9 +3,9 @@ import Tsumugi.Linear.Subspace
 /-!
 # Subspaces as types and quotient modules
 
-Equality in a quotient is exactly membership of the difference in
-the given subspace. All operations descend from representatives.
-There is no operation choosing a representative.
+Equality in the Bourne quotient identifies x and y when x+s = y+t
+for some s,t in the subsemimodule. This reduces to membership of the
+difference over rings. All operations descend from representatives.
 -/
 
 namespace Tsumugi.Subspace
@@ -49,26 +49,29 @@ theorem inclusion_range : S.inclusion.range = S :=
 
 end Inclusion
 
+section Negation
 variable [CommRing K] [AddCommGroup V] [Module K V] (S : Subspace K V)
 
 instance : AddCommGroup S.Space where
   neg x := ⟨-x.val, S.neg_mem x.property⟩
   neg_add_cancel x := Subtype.ext (neg_add_cancel x.val)
 
-/-- Congruence modulo S, with no global Setoid instance on V. -/
+end Negation
+
+section Bourne
+variable [Semiring K] [AddCommMonoid V] [Module K V] (S : Subspace K V)
+
+/-- The Bourne congruence, with no global Setoid instance on V. -/
 def congruence : Setoid V where
-  r x y := x + -y ∈ S
+  r x y := ∃ s t, s ∈ S ∧ t ∈ S ∧ x+s = y+t
   iseqv := by
     constructor
-    · intro x
-      rw [add_neg_cancel]
-      exact S.zero_mem
-    · intro x y h
-      have h' := S.neg_mem h
-      rwa [neg_add, neg_neg, add_comm] at h'
-    · intro x y z h g
-      have he := S.add_mem h g
-      rwa [add_assoc, neg_add_cancel_left] at he
+    · exact fun _ => ⟨0,0,S.zero_mem,S.zero_mem,rfl⟩
+    · rintro _ _ ⟨s,t,hs,ht,e⟩
+      exact ⟨t,s,ht,hs,e.symm⟩
+    · rintro x y z ⟨a,b,ha,hb,e⟩ ⟨c,d,hc,hd,g⟩
+      refine ⟨a+c,d+b,S.add_mem ha hc,S.add_mem hd hb,?_⟩
+      rw [← add_assoc, e, add_assoc, add_comm b, ← add_assoc, g, add_assoc]
 
 /-- Cosets V/S. -/
 def Cosets := Quotient S.congruence
@@ -76,39 +79,31 @@ def Cosets := Quotient S.congruence
 /-- Projection of a single representative. -/
 def coset (x : V) : S.Cosets := Quotient.mk S.congruence x
 
-theorem coset_eq_iff (x y : V) : S.coset x = S.coset y ↔ x + -y ∈ S :=
+theorem coset_eq_iff_add (x y : V) :
+    S.coset x = S.coset y ↔ ∃ s t, s ∈ S ∧ t ∈ S ∧ x+s = y+t :=
   ⟨fun h => Quotient.exact h, fun h => Quotient.sound h⟩
 
 private def cosetAdd : S.Cosets → S.Cosets → S.Cosets :=
   Quotient.lift₂ (s₁ := S.congruence) (s₂ := S.congruence)
     (fun x y => S.coset (x+y)) (by
-      intro x y x' y' hx hy
-      apply (S.coset_eq_iff _ _).mpr
-      rw [neg_add, add_add_add_comm]
-      exact S.add_mem hx hy)
-
-private def cosetNeg : S.Cosets → S.Cosets :=
-  Quotient.lift (s := S.congruence) (fun x => S.coset (-x)) (by
-    intro x y h
-    apply (S.coset_eq_iff _ _).mpr
-    rw [← neg_add]
-    exact S.neg_mem h)
+      rintro x y x' y' ⟨a,b,ha,hb,e⟩ ⟨c,d,hc,hd,g⟩
+      apply (S.coset_eq_iff_add _ _).mpr
+      refine ⟨a+c,b+d,S.add_mem ha hc,S.add_mem hb hd,?_⟩
+      rw [add_add_add_comm x, add_add_add_comm x', e, g])
 
 private def cosetSmul (a : K) : S.Cosets → S.Cosets :=
   Quotient.lift (s := S.congruence) (fun x => S.coset (a • x)) (by
-    intro x y h
-    apply (S.coset_eq_iff _ _).mpr
-    rw [← smul_neg, ← smul_add]
-    exact S.smul_mem a h)
+    rintro x y ⟨b,c,hb,hc,e⟩
+    apply (S.coset_eq_iff_add _ _).mpr
+    refine ⟨_,_,S.smul_mem a hb,S.smul_mem a hc,?_⟩
+    rw [← smul_add, ← smul_add, e])
 
-instance : AddCommGroup S.Cosets where
+instance : AddCommMonoid S.Cosets where
   zero := S.coset 0
   add := S.cosetAdd
-  neg := S.cosetNeg
   add_assoc x y z := Quotient.inductionOn₃ x y z fun a b c => congrArg S.coset (add_assoc a b c)
   add_comm x y := Quotient.inductionOn₂ x y fun a b => congrArg S.coset (add_comm a b)
   zero_add x := Quotient.inductionOn x fun a => congrArg S.coset (zero_add a)
-  neg_add_cancel x := Quotient.inductionOn x fun a => congrArg S.coset (neg_add_cancel a)
 
 instance : Module K S.Cosets where
   smul := S.cosetSmul
@@ -127,17 +122,35 @@ def projection : LinearMap K V S.Cosets where
 theorem projection_surjective : Function.Surjective S.projection :=
   fun q => Quotient.exists_rep q
 
-theorem projection_ker : S.projection.ker = S := by
-  apply ext
-  intro x
-  change S.coset x = S.coset 0 ↔ x ∈ S
-  rw [coset_eq_iff, neg_zero, add_zero]
+theorem le_projection_ker : S ≤ S.projection.ker := by
+  intro x hx
+  exact (S.coset_eq_iff_add x 0).mpr ⟨0,x,S.zero_mem,hx,add_comm _ _⟩
 
-variable [AddCommGroup W] [Module K W]
+/-- The quotient has exactly the prescribed zero class precisely for
+subtractive subsemimodules. -/
+theorem projection_ker_iff_subtractive : S.projection.ker = S ↔ S.Subtractive := by
+  constructor
+  · intro e
+    exact e ▸ S.projection.ker_subtractive
+  · intro hs
+    apply ext
+    intro x
+    constructor
+    · intro h
+      obtain ⟨s,t,hm,ht,e⟩ := (S.coset_eq_iff_add x 0).mp h
+      apply hs hm
+      rwa [add_comm s, e, zero_add]
+    · exact fun h => S.le_projection_ker h
+
+variable [AddCommMonoid W] [Module K W]
 
 /-- Descend a linear map that vanishes on S. -/
 def descend (f : LinearMap K V W) (h : S ≤ f.ker) : LinearMap K S.Cosets W where
-  toFun := Quotient.lift (s := S.congruence) f fun x y e => (f.map_eq_iff x y).mpr (h e)
+  toFun := Quotient.lift (s := S.congruence) f (by
+    rintro x y ⟨s,t,hs,ht,e⟩
+    have he := congrArg f e
+    rwa [f.map_add, f.map_add, show f s = 0 from h hs, show f t = 0 from h ht,
+      add_zero, add_zero] at he)
   map_add x y := Quotient.inductionOn₂ x y f.map_add
   map_smul a x := Quotient.inductionOn x (f.map_smul a)
 
@@ -157,12 +170,44 @@ theorem factors_iff (f : LinearMap K V W) :
   constructor
   · intro he x hx
     obtain ⟨g, rfl⟩ := he.exists_witness
-    have h : S.projection x = 0 := by
-      rw [← S.projection.mem_ker, S.projection_ker]
-      exact hx
+    have h : S.projection x = 0 := S.le_projection_ker hx
     rw [LinearMap.mem_ker, LinearMap.comp_apply, h, g.map_zero]
   · intro h
     exact ⟨⟨S.descend f h, rfl⟩, fun {a b} ha hb =>
       (S.descend_unique f h a ha).trans (S.descend_unique f h b hb).symm⟩
+
+end Bourne
+
+section Group
+variable [Semiring K] [AddCommGroup V] [Module K V] (S : Subspace K V)
+
+private def cosetNeg : S.Cosets → S.Cosets :=
+  Quotient.lift (s := S.congruence) (fun x => S.coset (-x)) (by
+    rintro x y ⟨s,t,hs,ht,e⟩
+    apply (S.coset_eq_iff_add _ _).mpr
+    refine ⟨t,s,ht,hs,?_⟩
+    have he := congrArg (fun z => -x + (-y + z)) e.symm
+    change -x + (-y + (y+t)) = -x + (-y + (x+s)) at he
+    rwa [neg_add_cancel_left, add_left_comm (-x) (-y) (x+s), neg_add_cancel_left] at he)
+
+instance : AddCommGroup S.Cosets where
+  neg := S.cosetNeg
+  neg_add_cancel x := Quotient.inductionOn x fun a => congrArg S.coset (neg_add_cancel a)
+
+theorem coset_eq_iff_of_subtractive (hs : S.Subtractive) (x y : V) :
+    S.coset x = S.coset y ↔ x + -y ∈ S := by
+  change S.projection x = S.projection y ↔ _
+  rw [S.projection.map_eq_iff, ← S.projection.mem_ker,
+    S.projection_ker_iff_subtractive.mpr hs]
+
+end Group
+
+theorem projection_ker [CommRing K] [AddCommMonoid V] [Module K V] (S : Subspace K V) :
+    S.projection.ker = S :=
+  S.projection_ker_iff_subtractive.mpr S.subtractive
+
+theorem coset_eq_iff [CommRing K] [AddCommGroup V] [Module K V] (S : Subspace K V) (x y : V) :
+    S.coset x = S.coset y ↔ x + -y ∈ S :=
+  S.coset_eq_iff_of_subtractive S.subtractive x y
 
 end Tsumugi.Subspace

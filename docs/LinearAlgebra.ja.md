@@ -116,35 +116,77 @@ $K$ 上のベクトル空間を表すには `[CommRing K] [IsField K] [AddCommGr
 
 ### 線形独立と座標
 
-ベクトルを一つずつ足すとき、部分空間 $S$ に $x$ を加えてできる部分空間は、$ax+z$（$z\in S$）の全体になる。新しい $x$ に対して $ax\in S\Rightarrow a=0$ を課し、これをリストの順に繰り返す。既に入っているベクトルを重ねるとこの検査で落ちる。リストを集合に変換して重複を落とすことはない。
-
-この逐次的な定義が普通の線形独立と一致する根拠は `linearIndependent_ofFn_iff` である。写像
+リスト $b=(b_0,\ldots,b_{n-1})$ は順序と重複を保つ。$L_b(p)=\sum_i p_i b_i$ とおく。紬での `LinearIndependent K xs` は、任意の半環上で
 
 $$
-K^n\longrightarrow V,\quad c\longmapsto\sum_{i=0}^{n-1} c_i b_i
+ L_b(p)=L_b(q)\quad\Longrightarrow\quad \forall i,\ p_i=q_i
 $$
 
-が単射であることと同値になる。像は `span_eq_range` によって生成空間と一致する。したがって基底には座標の存在と一意性が備わる。`IsBasis.uniqueCoordinates` は存在と一意性を命題として返す。抽象空間でその命題から座標の値を得る `IsBasis.coordinates` は一意選択を引数に取る。
+を意味する。`linearIndependent_ofFn_iff` が座標写像の単射性との同値を、`span_eq_range` がその像と生成空間の一致を与える。`IsBasis.uniqueCoordinates` は座標の存在と一意性を命題として返す。座標そのものを返す `IsBasis.coordinates` は一意選択を引数に取る。
 
-交換補題で生成元を一つ外すとき、`Subspace.exchange` は体の性質と係数の零・非零の場合分けを使う。**基底の長さの一意性は、零因子のある環を含む任意の非自明な可換環で成り立つ。** ここでは係数で割れないため別の証明が要る。
+部分半加群 $S$ を法とするときは、$s,t\in S$ に対して $L_b(p)+s=L_b(q)+t$ なら全係数が一致することを要求する。これが `S.IndependentMod xs` である。後で定義する商への射影を通した族の独立性と同値になる。$S=0$ が通常の独立性である。
 
-長さの比較に反例があると仮定し、非零の $d$ を保ちながら生成元を減らす。候補の係数 $b$ が $d$ のある非零倍を零にするなら、その倍を関係式に掛けて当該項を消せる。消した先で矛盾すれば、$b$ は $d$ の非零倍を必ず非零に保つ。そこで $b$ を掛けた関係式を使って比較を続ける。[証明の本体](../Tsumugi/Linear/Basis/Dimension.lean) は `scaled_exchange` と `length_le_scaled` で、途中の分岐を計算する必要がない。
+**順番に生成空間の外にあるか調べるだけで十分だろうか。** 旧来の `IndependentOver` は、各ベクトル $x$ を追加する前に $ax\in S\Rightarrow a=0$ を検査する。環上では減算によりこの検査から係数の一意性が従う。半環では、次の例が二つを分ける。
 
-環上の `HasDimension S n` は「$S$ に長さ $n$ の基底がある」という意味で、有限自由性を含む。一般の有限生成加群が自由とは限らない。零環ではどのベクトルも零であり、空リストと零ベクトル一つのリストがともに基底になる。`dimension_unique_iff_nontrivial` は、基底の長さの一意性からも $0\ne1$ が従うと示す。
+ブール半環 $\mathbb B$ の加法を OR、乗法を AND とする。$x=(1,1),y=(1,0),z=(0,1)$ をこの順で加えると、$x$ は零でなく、$y$ は $x$ から生成できず、$z$ も $x,y$ から生成できない。それでも $x=y+z$ であり、3 個のベクトルは 2 個で生成できる。[反例の検査](../TsumugiTest/SemiringSRC.lean) では、逐次条件の成立と `IndependentMod` の不成立を両方証明している。環向けの証明で旧形式が必要なら `linearIndependent_iff_independentOver` を使う。
+
+### 非自明な可換半環上の Strong Rank Condition
+
+$R$ を可換半環とする。$F:R^m\to R^n$ が線形かつ単射で、$n<m$ なら $1=0$ が従う。従って $0\ne1$ のもとで $m\le n$ である。ここでは加法の消去則も仮定しない。[証明本体](../Tsumugi/Linear/StrongRankCondition.lean) には二つの工夫がある。
+
+**1. 二つの入力を一組にして運ぶ。** $T=R\times R$ に成分別の和と
+
+$$
+(a,b)(c,d)=(ac+bd,ad+bc)
+$$
+
+を入れる。$D=\{(a,a)\mid a\in R\}$ は任意の元による乗法で閉じ、$s=(0,1)$ とおけば $1+s=(1,1)\in D$ である。$s$ を掛けると左右が入れ替わる。$F$ を左右に同時に作用させる $G(x,y)=(Fx,Fy)$ は $T$ 線形であり、$Gz$ が全成分で $D$ に入れば、単射性から $z$ も全成分で $D$ に入る。対を差に変換する操作は一切要らない。
+
+**2. ピボットの可否を判定する代わりに、消去に必要な含意を帰納法で受け取る。** `collapse` は、任意の可換半環 $T$ と、任意の元による乗法で閉じ $1+s\in D$ を満たす部分集合 $D$ について、次を示す。
+
+$$
+ n<m,\qquad
+ \forall z,\quad dGz\in D^n\ \Rightarrow\ dz\in D^m
+ \qquad\Longrightarrow\qquad d\in D.
+$$
+
+先頭列を $a=G(e_0)$ とする。補題 `sweep` は $u=d$ から出発し、すでに調べた行で $u a_i\in D$ という事実を保持する。全行が済めば $u=dt$ と書いて $z=t e_0$ に仮定を適用すると $u\in D$ である。次の候補を $b=a_i$ とする。任意の $r$ で $urb\in D$ なら、倍率を $ur$ として残りの候補を調べられる。既に済んだ行は乗法で閉じているので保たれる。従って、残りの行に関する帰納法から
+
+$$
+ \forall r,\qquad urb\in D\ \Longrightarrow\ ur\in D
+$$
+
+を得る。これがこの段階で必要な消去則のすべてである。$b$ が零因子でも、$b=0$ かどうかわからなくてもよい。
+
+残りの変数を $w$ として $\lambda(w)=G(0,w)_i$、$Lw=(s\lambda(w),bw)$ とおく。すると
+
+$$
+ (G Lw)_i=b s\lambda(w)+b\lambda(w)=(1+s)b\lambda(w)\in D.
+$$
+
+よってこの行を省いて $GL$ から $G'$ を作れる。$uG'w$ が全成分で $D$ に入れば、省いた行を戻して $uGLw\in D^n$。$u=dt$ なので仮定を $tLw$ に使うと $ubw_j\in D$。先ほどの含意により $uw_j\in D$ を得る。行と列が一つずつ減っても横長のままなので、列数に関する帰納法で $u\in D$ が従う。行が 0 本なら最初から全行が済んでいる。
+
+対の半環で $d=1_T=(1_R,0_R)$ とすれば、結論 $d\in D$ がちょうど $1_R=0_R$ である。一般の命題について排中律を用いる箇所も、非零のピボットを選ぶ箇所もない。行列式も除算も使わない。
+
+### 長さの比較と選択
+
+独立な族 $x$ の各元を生成族 $y$ で表示する。有限個の表示を命題の中で集めれば、係数の線形写像 $A$ が得られる。$Ap=Aq$ なら元の $x$ についての和も一致し、独立性により $p=q$ となる。従って $|x|\le |y|$。二つの基底に両方向から適用すると長さが一致する。[リスト版](../Tsumugi/Linear/Basis/Length.lean) は係数関数を各位置で比較し、関数外延性も使わずに済む。倍率付きの比較 `length_le_scaled` では「相異なるものを相異なるものに移す」という弱い仮定に合わせ、二重否定した対角条件を用いる。有限個の二重否定をまとめるだけで、二重否定を外す原理は要らない。
+
+`HasDimension S n` は「$S$ に長さ $n$ の基底がある」という意味で、有限自由性を含む。零半環ではどのベクトルも零であり、空リストと零ベクトル一つのリストがともに基底になる。`dimension_unique_iff_nontrivial` は、固定した半加群について基底の長さが存在すれば一意であることと $0\ne1$ の同値を述べる。
 
 ### 零次元と無限次元をどう区別するか
 
-数列全体 $K^{\mathbb N}$ に長さ $n$ の基底があると仮定する。最初の $n+1$ 項への射影は全射である。任意の $n+1$ 項の後ろに零を並べればよいからである。ところが全射ならその基底の像が $K^{n+1}$ を生成する。非自明な可換環上の長さの比較から $n+1\le n$ となり矛盾する。この議論に無限基底の存在定理は要らない。
+数列全体 $K^{\mathbb N}$ に長さ $n$ の基底があると仮定する。最初の $n+1$ 項への射影は全射である。任意の $n+1$ 項の後ろに零を並べればよいからである。ところが全射ならその基底の像が $K^{n+1}$ を生成する。非自明な可換半環上の長さの比較から $n+1\le n$ となり矛盾する。この議論に無限基底の存在定理は要らない。
 
 ```lean
 import Tsumugi.Linear.Basis
 open Tsumugi Tsumugi.Subspace
 
-example {K : Type} [CommRing K] [NontrivialSemiring K] (uc : UniqueChoice.{0}) :
+example {K : Type} [CommSemiring K] [NontrivialSemiring K] (uc : UniqueChoice.{0}) :
     (dimension uc).Graph (top K (Fin 0 → K)) 0 :=
   (dimension_graph uc).mpr (hasDimension_fin K 0)
 
-example {K : Type} [CommRing K] (uc : UniqueChoice.{0}) :
+example {K : Type} [CommSemiring K] (uc : UniqueChoice.{0}) :
     ¬ (dimension uc).Defined (top K (Nat → K)) :=
   dimension_undefined_sequences K uc
 ```
@@ -153,20 +195,21 @@ example {K : Type} [CommRing K] (uc : UniqueChoice.{0}) :
 
 | 目標 | 証明に渡す情報 | なぜそれで足りるか |
 | --- | --- | --- |
-| 階数・退化次数定理 `LinearMap.rank_nullity` | 非自明な可換環と定義域・核・像の各次元 | 像の有限基底の原像を一つずつ存在命題の中で取り、核の基底の後ろに並べる |
+| 階数・退化次数定理 `LinearMap.rank_nullity` | 非自明な可換半環、加法群である定義域、定義域・核・像の各次元 | 像の有限基底の原像を一つずつ存在命題の中で取り、核の基底の後ろに並べる |
+| `rank_nullity_of_kNormal` | 非自明な可換半環、定義域の加法消去則、$k$-正規性と三つの次元 | 核の元を左右に一つずつ残したまま長さを比較する |
 | `rank_nullity_of_finite` | `IsField` と定義域の次元、`EM` | 任意の部分空間に対し、現在の生成空間の外に元が残っているか場合分けする |
 | `Matrix.exists_rank_nullity` | `IsField` と命題としての零・非零の場合分け | 有限個のピボットの選択をすべて存在命題の中で行う |
 | `Matrix.rank_nullity` | `[Field K] [DecidableEq K]` | 有限行列では連立方程式で生成空間への所属を判定でき、核と像の基底が実際に計算できる |
-| 第一同型定理 `first_isomorphism` | 可換環上の線形写像 | $[x]\mapsto f(x)$ の線形性と全単射性を証明する。代表元を選ぶ関数は不要 |
+| 第一同型定理 `first_isomorphism` | 半環上の線形写像で定義域が加法群 | $[x]\mapsto f(x)$ の線形性と全単射性を証明する。代表元を選ぶ関数は不要 |
 | 逆の向きの線形写像 `firstIsoInv` | `UniqueChoice` | 原像の元を一つに決める必要はない。一意に決まる剰余類を取り出せばよい |
-| グラスマンの公式 `dimension_sum_inter_eq` | 非自明な可換環と二空間、和、共通部分の各次元 | $S\times T\to S+T$ の加法写像の核が $(x,-x)$ の全体であることを使う |
+| グラスマンの公式 `dimension_sum_inter_eq` | 非自明な可換環と二空間、和、共通部分の各次元 | $S\times T\to S+T$ の加法写像のグラフに長さ比較を適用し、環上で成り立つ合同の性質を使う |
 
 ```lean
 import Tsumugi.Linear
 open Tsumugi
 open Tsumugi.Subspace
 
-example {K V W : Type} [CommRing K] [NontrivialSemiring K] [AddCommGroup V] [AddCommGroup W]
+example {K V W : Type} [CommSemiring K] [NontrivialSemiring K] [AddCommGroup V] [AddCommMonoid W]
     [Module K V] [Module K W] (f : LinearMap K V W) {n k r : Nat}
     (hn : (top K V).HasDimension n) (hk : f.ker.HasDimension k)
     (hr : f.range.HasDimension r) : n = k + r :=
@@ -176,13 +219,37 @@ example {K : Type} [Field K] [DecidableEq K] {m n : Nat} (A : Matrix K m n) :
     A.rank + A.nullity = n := A.rank_nullity
 ```
 
+### 引き算のできない空間で核と像を扱う
+
+[商の定義](../Tsumugi/Linear/Quotient/Basic.lean) は Bourne 合同
+$$
+ x\sim_S y\quad\Longleftrightarrow\quad \exists s,t\in S,\ x+s=y+t
+$$
+を使う。商写像の核は $S$ を含む。その核がちょうど $S$ になる必要十分条件は、$a,a+b\in S$ なら $b\in S$ が成立すること（`Subtractive`）である。どの半環でも $V/\ker f\to\operatorname{im}f$ は全射となり、単射になる必要十分条件が次の **$k$-正規性** である。
+
+$$
+ f(x)=f(y)\quad\Longrightarrow\quad
+ \exists s,t\in\ker f,\ x+s=y+t.
+$$
+
+$V$ の加法が消去可能で、$V,\ker f,\operatorname{im}f$ がそれぞれ長さ $n,k,r$ の有限基底を持つとする。非自明な可換半環で次の二段階が成り立つ。
+
+1. 核の基底と、像の基底の持ち上げを並べる。二つの和が一致したら $f$ を作用させ、像の基底の係数を確定する。同じ持ち上げの和を消去すると核側の係数も一致する。従って $k+r\le n$ である。
+2. $f$ が $k$-正規なら、各 $x$ に対し、持ち上げの和 $y$ で $f(x)=f(y)$ とできるので、$x+s=y+t$ と書ける。ここで $s,t\in\ker f$ である。連結した族を $b$ として、定義域の基底の各元をこの形で表示すると、線形な係数写像 $A,B$ が得られ、$L(p)+L_b(Bp)=L_b(Ap)$ が成り立つ。$L$ は定義域の基底による座標展開である。$Ap+Bq=Aq+Bp$ なら、両辺を展開して共通項を消すと $L(p)=L(q)$、従って $p=q$。対の半環で $(p,q)\mapsto(Ap+Bq,Aq+Bp)$ に `collapse` を適用すると $n\le k+r$ が従う。これが[差を許した長さ比較](../Tsumugi/Linear/Basis/Difference.lean)の使い所である。
+
+この証明では、連結した族そのものが生成するとは仮定しない。商写像への応用では、合同を定める $S$ の元をそのまま使える。このため `dimension_quotient_add_of_cancel` は $S$ が `Subtractive` でなくても使える。
+
+**境界例。** $\mathbb N^2\to\mathbb N,\ (x,y)\mapsto x+y$ は全射で核は零だが、$(1,0)$ と $(0,1)$ の像が一致する。$k$-正規性は成立せず、$2\ne 0+1$ となる。さらに $S=\{(a,b)\mid a\le b\}$ と $T=\mathbb N\times\{0\}$ は共通部分が零で和が全体でも、$(1,1)=(0,1)+(1,0)$ によって和の表示は一意でない。[自然数上の反例](../TsumugiTest/SemiringMaps.lean) を参照。
+
+グラスマンの公式については、4 空間の有限基底があり加法が消去可能なら $\dim(S+T)+\dim(S\cap T)\le\dim S+\dim T$ が成立する。さらに $S$ 上で $T$ による合同が $S\cap T$ による合同と一致すれば等号になる。環上では $x-y$ を使えるのでこの条件は自動的に満たされる。
+
 ### 有限行列と抽象的な部分空間の差
 
 体 $K$ を一つ固定する。すべての有限行列に階数が存在すれば、行列 $(a)$ の像が零次元か否かで $a=0$ と $a\ne0$ を場合分けできる。逆にこの場合分けがあれば、消去法を存在命題の中で実行できる。したがって全行列の階数の存在も、全連立方程式系について矛盾か全解表示のいずれかが存在することも、ちょうど `ZeroCases` の内容と同値になる。
 
 ところが、任意の命題 $P$ を使って直線上の部分空間 $S_P=\{x\mid x=0\lor P\}$ を作れる。基底が空なら $P$ は偽であり、空でなければ先頭の非零元から $P$ が従う。よって直線の全部分空間が有限基底を持つという主張だけで排中律が従う。商写像 $K\to K/S_P$ の核は $S_P$ なので、終域を任意に取る場合の核と像の次元の存在にも同じ問題が現れる。[逆向きも含む証明](../Tsumugi/Linear/Logic.lean) を参照。
 
-一方、両空間の次元が同じ有限値と分かっていれば、[有限個の基底ベクトルの像から表現行列を作れる](../Tsumugi/Linear/Basis/Comparison.lean)。全射なら単射という向きは可換環で成立し、体なら逆も成り立つ。以前の呼び出し `f.injective_iff_surjective_of_dimension_eq em hv hw` から `em` を外して使える。
+一方、両空間の次元が同じ有限値と分かっていれば、[有限個の基底ベクトルの像から表現行列を作れる](../Tsumugi/Linear/Basis/Comparison.lean)。全射なら単射という向きは可換半環で成立し、体なら逆も成り立つ。以前の呼び出し `f.injective_iff_surjective_of_dimension_eq em hv hw` から `em` を外して使える。
 
 この表は各実装の仮定を述べている。より弱い仮定で証明できないという最小性の主張は、切断の例のように逆向きの含意まで証明した場合に限る。
 
@@ -212,7 +279,9 @@ example {K : Type} [Field K] [DecidableEq K] {m n : Nat} (A : Matrix K m n) :
     A.transpose.rank = A.rank := A.rank_transpose
 ```
 
-`A.HasRank r` は、像が長さ $r$ の基底をもつという命題である。非自明な可換環上で像と転置の像がともに有限自由なら、`Matrix.HasRank.transpose_eq` が両者の階数の一致を証明する。計算した階数については `Matrix.rank_transpose` がこれを適用する。証明には、像の基底を列に並べた $B$、元の列の座標を並べた $C$ による分解 $A=BC$ を使う。すると $A^t=C^tB^t$ の像の次元は $C^t$ の列数以下である。転置を二度施して逆の不等式も得る。階数 0 も同じ議論に含まれる。
+`A.HasRank r` は、像が長さ $r$ の基底をもつという命題である。非自明な可換半環上で像と転置の像がともに有限自由なら、`Matrix.HasRank.transpose_eq` が両者の階数の一致を証明する。計算した階数については `Matrix.rank_transpose` がこれを適用する。証明には、像の基底を列に並べた $B$、元の列の座標を並べた $C$ による分解 $A=BC$ を使う。すると $A^t=C^tB^t$ の像の次元は $C^t$ の列数以下である。転置を二度施して逆の不等式も得る。階数 0 も同じ議論に含まれる。
+
+両方の像に基底があるという条件は重要である。自然数上の行列 $[2\;3]$ の転置の像は 1 個の元で自由に生成される。元の像は $2,3$ で生成されるが、1 は含まず、1 個の元では生成できない。長さ比較により基底の長さは 1 以下なので有限基底は存在しない。[この非対称性のテスト](../TsumugiTest/SemiringMatrix.lean) と [有限自由な像の階数](../Tsumugi/Linear/Matrix/FreeRank.lean) を参照。
 
 ### 逆行列を三つの方法で扱う
 
@@ -223,6 +292,12 @@ example {K : Type} [Field K] [DecidableEq K] {m n : Nat} (A : Matrix K m n) :
 | 体の等号を判定できる | `A.inverse?` | 消去法で計算した逆行列、または `none` |
 
 三者は `IsInverse` という同じ関係を満たし、両側逆の一意性から一致する。長方形の行列には `leftInverse?` と `rightInverse?` を使う。例えば $K^2\to K$ の第一座標への射影には右逆があり、左逆はない。
+
+正方行列なら可換半環上で $AB=I\Rightarrow BA=I$ が成立する。[直接有限性の証明](../Tsumugi/Linear/Matrix/DirectFinite.lean) は $AB=dI$ のとき、ある $k$ が存在して $Ax=Ay\Rightarrow d^kx=d^ky$ となることを示す。先頭行のすべての列 $p$ を検討する。$t_p=A_{0p}B_{p0}$ と、他の列にわたる和 $w_i=\sum_{j\ne p} A_{ij}B_{j0}$ を用いる。$i>0$ なら $A_{ip}B_{p0}+w_i=0$ なので、第 $i$ 行の $t_p$ 倍と先頭行の $w_i$ 倍の和では第 $p$ 列が消える。これでサイズを一つ減らし、最後に $\sum_p t_p=d$ から各候補で得た冪の情報をまとめる。$d=1$ なら $A$ は単射であり、$A(BA)=A$ から $BA=I$ となる。`inverse?` では右逆の計算結果をそのまま用いる。
+
+### 行列式をどこまで一般化できるか
+
+任意の半環上で、交代多重線形形式の標準基底での値はその形式を一意に定める。ただし $n\ge 2$ では、標準基底で 1 を取る形式の存在は、乗法の可換性と $1+c=0$ を満たす $c$ の存在に同値である（`Alternating.exists_normalized_iff`）。最初の 2 ベクトルを交換した値が $1$ の加法逆元となり、各 $a$ の加法逆元は $ac$ で得られる。通常の行列式の定義を残した理由がここにある。一方、$A=\left(\begin{smallmatrix}a&b\\c&d\end{smallmatrix}\right)$ なら、可換半環でも $A^2+adI=(a+d)A+bcI$ が成り立つ（`Matrix.cayleyHamilton_two_balanced`）。
 
 [行列式の証明](../Tsumugi/Linear/Determinant/Multiplicative.lean) は、交代多重線形形式が標準基底での値によって決まることから始まる。$A$ の各行を右から $B$ 倍して行列式を取る操作もそのような形式である。標準基底での値は $\det B$ なので $\det(AB)=\det A\det B$ を得る。標数によらず、可換環上で成り立つ。環上で可逆性を判定する条件は行列式が**単元**になること。[整数行列 $(2)$](../TsumugiTest/FieldLayers.lean) は単射で列階数が 1 でも全射ではない。`Matrix.injective_iff_det_regular` は、単射性が行列式の正則性（$z\det A=0$ なら $z=0$）と同値であると述べる。さらに $1\times1$ 行列すべてについて行列式の非零性が可逆性と同値なら、係数環は体だと証明できる。
 
@@ -239,6 +314,10 @@ example {K : Type} [CommRing K] [IsField K] {n : Nat} (A : Matrix K n n) (h : A.
 ```
 
 ## 8　固有値と直交化で体の違いを見る
+
+固有空間は $f(x)=ax$ によって可換半環上で定まる。環上のシフトの核との同値は別に証明する。`independent_eigenvectors_of_separation` では、$cb_i+z=db_i+z$ から $c=d$ が従い、異なる添字について $a_i c+a_j d=a_i d+a_j c$ からも $c=d$ が従えば、固有ベクトル族は独立である。二つの和に $f$ を作用させ、互いの反対側に $a_j$ 倍を加えると、第 $j$ 項を消せる。
+
+任意の半環でも、直交族について各自己積による乗法で係数が区別できれば独立性が従う。各自己積の逆元を具体的に与えると、`projectionSum` によってその族の張る空間への射影を作れる。像・核・冪等性・自己共役性を証明し、体上ではグラム・シュミット法で構成した射影との一致を確認している。
 
 [90 度回転の例](../TsumugiTest/Eigen.lean) では、同じ行列を二つの体で調べる。
 
@@ -300,7 +379,9 @@ open Tsumugi
 #tsumugi_inputs Matrix.eigenvalue_iff_det [ZeroCases]
 #tsumugi_inputs Matrix.diagonalize_distinct []
 #tsumugi_check Matrix.rank_nullity [propext, Quot.sound]
+#tsumugi_check BalancedElimination.strongRankCondition []
 #tsumugi_check Subspace.IsBasis.length_eq []
+#tsumugi_check Matrix.mul_eq_identity_comm [propext, Quot.sound]
 ```
 
 `#tsumugi_inputs` は外側の引数に現れる既知の論理原理の名前を順に調べる。`[]` でも係数環の構造、体の性質、明示した局所的な場合分けなどはあり得る。完全な定理文は `#check`、各引数の型と公理への経路は `#tsumugi_audit` で読める。

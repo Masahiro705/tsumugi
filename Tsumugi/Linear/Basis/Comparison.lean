@@ -1,5 +1,6 @@
 import Tsumugi.Linear.Basis.Coordinates
 import Tsumugi.Linear.Determinant.Adjugate
+import Tsumugi.Linear.Matrix.DirectFinite
 import Tsumugi.Linear.Operations
 
 /-!
@@ -22,7 +23,7 @@ variable {K : Type u} {V : Type v} {W : Type w}
 /-- A basis gives a bijective map from coordinate space. Its inverse
 does not need to be constructed. -/
 theorem Subspace.HasDimension.exists_parametrization
-    [CommRing K] [AddCommGroup V] [Module K V] {n : Nat} (hv : (top K V).HasDimension n) :
+    [Semiring K] [AddCommMonoid V] [Module K V] {n : Nat} (hv : (top K V).HasDimension n) :
     ∃ p : LinearMap K (Fin n → K) V, Function.Injective p ∧ Function.Surjective p := by
   obtain ⟨xs, hx, rfl⟩ := hv
   have hb : (top K V).IsBasis (List.ofFn xs.get) := by
@@ -55,7 +56,8 @@ theorem exists_matrix_lift [CommSemiring K] [AddCommMonoid W] [Module K W]
       congrArg fsum (funext fun i => by rw [q.map_smul, hb, g.map_smul])
     _ = g x := by rw [← g.map_fsum, Matrix.standard_expansion]
 
-variable [CommRing K] [AddCommGroup V] [AddCommGroup W] [Module K V] [Module K W]
+section
+variable [CommSemiring K] [AddCommMonoid V] [AddCommMonoid W] [Module K V] [Module K W]
   (f : LinearMap K V W)
 
 private theorem compare_matrix {m n : Nat}
@@ -83,13 +85,25 @@ private theorem compare_matrix {m n : Nat}
     exact ⟨p a, (e a).symm.trans (congrArg q ha)⟩
 
 /-- A surjection between finite free modules with bases of the same
-length is injective over any commutative ring. -/
+length is injective over any commutative semiring. -/
 theorem injective_of_surjective_of_dimension_eq {n : Nat} (hs : Function.Surjective f)
     (hv : (top K V).HasDimension n) (hw : (top K W).HasDimension n) :
     Function.Injective f := by
   obtain ⟨A, hi, he⟩ := f.compare_matrix hv hw
   obtain ⟨_, hA⟩ := A.surjective_iff_invertible.mp (he.mp hs)
   exact hi.mpr (Matrix.injective_of_left_inverse hA.2)
+
+/-- Strong rank condition transported to finite free semimodules. -/
+theorem dimension_le_of_injective [NontrivialSemiring K] {m n : Nat}
+    (hi : Function.Injective f) (hv : (top K V).HasDimension m)
+    (hw : (top K W).HasDimension n) : m ≤ n := by
+  obtain ⟨A, he, _⟩ := f.compare_matrix hv hw
+  exact A.toLinearMap.le_of_fin_injective (he.mp hi)
+
+end
+
+variable [CommRing K] [AddCommMonoid V] [AddCommMonoid W] [Module K V] [Module K W]
+  (f : LinearMap K V W)
 
 /-- Equal finite dimensions make injectivity equivalent to surjectivity
 over a field. No case distinction on scalar equality is required. -/

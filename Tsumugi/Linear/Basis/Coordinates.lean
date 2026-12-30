@@ -1,10 +1,11 @@
+import Tsumugi.Linear.Operations
 import Tsumugi.Linear.Basis.Dimension
 
 /-!
 # Coordinates and the usual tests for a basis
 
-The sequential definitions of span and independence agree with the
-finite-sum definitions. A basis gives unique coordinates in Prop. An
+The list and finite-sum definitions agree over semirings. The
+sequential independence test has a separate ring comparison. A basis gives unique coordinates in Prop. An
 explicit selector for unique tuples is sufficient to turn this into
 an operation on elements of the subspace.
 -/
@@ -89,7 +90,7 @@ end Subspace
 end Combination
 
 section Independence
-variable [CommRing K] [AddCommGroup V] [Module K V]
+variable [CommRing K] [AddCommMonoid V] [Module K V]
 
 theorem Subspace.independentOver_ofFn (S : Subspace K V) (b : Fin n → V) :
     S.IndependentOver (List.ofFn b) ↔
@@ -105,7 +106,7 @@ theorem Subspace.independentOver_ofFn (S : Subspace K V) (b : Fin n → V) :
       rw [fsum_succ] at hc
       have ht : (fun i : Fin n => c i.succ) = 0 := by
         apply h₁
-        exact ⟨-c 0, _, hc, by rw [neg_smul, neg_add_cancel_left]⟩
+        exact ⟨-c 0, _, hc, by rw [← add_assoc, ← add_smul, neg_add_cancel, zero_smul, zero_add]⟩
       funext i
       induction i using Fin.cases with
       | zero =>
@@ -126,27 +127,64 @@ theorem Subspace.independentOver_ofFn (S : Subspace K V) (b : Fin n → V) :
         have h' := h (Fin.cases (motive := fun _ => K) (-a) c) (by
           rw [fsum_succ]
           simp only [Fin.cases_zero, Fin.cases_succ]
-          rw [e, neg_smul, neg_add_cancel_left]
+          rw [e, ← add_assoc, ← add_smul, neg_add_cancel, zero_smul, zero_add]
           exact hz)
         exact funext fun i => congrFun h' i.succ
 
-theorem linearIndependent_ofFn_iff (K : Type u) [CommRing K] [Module K V] (b : Fin n → V) :
-    LinearIndependent K (List.ofFn b) ↔ Function.Injective (linearCombination K b) := by
-  rw [LinearIndependent, Subspace.independentOver_ofFn]
-  constructor
-  · intro h
-    apply (linearCombination K b).injective_iff_ker_eq_bot.mpr
-    exact Subspace.ext fun c => ⟨h c, fun he => by
-      rw [show c = 0 from he]
-      exact (linearCombination K b).ker.zero_mem⟩
-  · exact fun h c hc => h ((show linearCombination K b c = 0 from hc).trans
-      (linearCombination K b).map_zero.symm)
-
 end Independence
+
+section Coefficients
+variable [Semiring K] [AddCommMonoid V] [Module K V]
+
+theorem listCombination_eq_linearCombination (xs : List V) (p : Fin xs.length → K) :
+    listCombination xs p = linearCombination K xs.get p := by
+  change listCombination xs p = fsum (fun i => p i • xs.get i)
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    exact congrArg (fun v => p Coordinates.first • x + v) (ih (fun i => p i.succ))
+
+theorem Subspace.independentMod_iff (S : Subspace K V) (xs : List V) :
+    S.IndependentMod xs ↔ ∀ p q s t, s ∈ S → t ∈ S →
+      linearCombination K xs.get p + s = linearCombination K xs.get q + t → p = q := by
+  constructor
+  · intro hi p q s t hs ht e
+    apply funext
+    apply hi p q s t hs ht
+    rwa [listCombination_eq_linearCombination, listCombination_eq_linearCombination]
+  · intro hi p q s t hs ht e j
+    rw [listCombination_eq_linearCombination, listCombination_eq_linearCombination] at e
+    exact congrFun (hi p q s t hs ht e) j
+
+theorem Subspace.independentMod_ofFn (S : Subspace K V) (b : Fin n → V) :
+    S.IndependentMod (List.ofFn b) ↔ ∀ p q s t, s ∈ S → t ∈ S →
+      linearCombination K b p + s = linearCombination K b q + t → p = q := by
+  suffices ∀ (xs : List V) (e : xs.length = n), (∀ i, xs.get i = b (Fin.cast e i)) →
+      (S.IndependentMod xs ↔ ∀ p q s t, s ∈ S → t ∈ S →
+        linearCombination K b p + s = linearCombination K b q + t → p = q) from
+    this (List.ofFn b) List.length_ofFn (fun i => List.getElem_ofFn i.isLt)
+  intro xs e he
+  subst n
+  have h : xs.get = b := funext he
+  rw [← h]
+  exact S.independentMod_iff xs
+
+theorem linearIndependent_ofFn_iff (K : Type u) [Semiring K] [Module K V] (b : Fin n → V) :
+    LinearIndependent K (List.ofFn b) ↔ Function.Injective (linearCombination K b) := by
+  rw [LinearIndependent, Subspace.independentMod_ofFn]
+  constructor
+  · intro h p q e
+    apply h p q 0 0 rfl rfl
+    rw [e]
+  · intro h p q s t hs ht e
+    rw [show s = 0 from hs, show t = 0 from ht, add_zero, add_zero] at e
+    exact h e
+
+end Coefficients
 
 namespace Subspace
 
-variable [CommRing K] [AddCommGroup V] [Module K V] {S : Subspace K V} {b : Fin n → V}
+variable [Semiring K] [AddCommMonoid V] [Module K V] {S : Subspace K V} {b : Fin n → V}
 
 /-- An ordinary finite basis is equivalent to injectivity and the
 specified range for the linear combination map. -/
@@ -187,4 +225,46 @@ theorem coordinates_graph (h : S.IsBasis (List.ofFn b)) (uc : UniqueChoice.{u})
 
 end IsBasis
 end Subspace
+namespace LinearMap
+variable {W : Type _} [Semiring K] [AddCommMonoid V] [AddCommMonoid W]
+    [Module K V] [Module K W] (f : LinearMap K V W)
+
+/-- Linear maps preserve the combination with the same coefficients. -/
+theorem map_linearCombination (b : Fin n → V) (c : Fin n → K) :
+    f (linearCombination K b c) = linearCombination K (f ∘ b) c :=
+  (f.map_fsum fun i => c i • b i).trans
+    (congrArg fsum (funext fun i => f.map_smul (c i) (b i)))
+
+-- List.map_ofFn in Lean 4.37.1 depends on classical choice.
+theorem map_ofFn (b : Fin n → V) :
+    (List.ofFn b).map f = List.ofFn (f ∘ b) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Coordinates.ofFn_cons, List.map_cons, Coordinates.ofFn_cons (f := f ∘ b)]
+    exact congrArg (List.cons (f (b 0))) (ih fun i => b i.succ)
+
+theorem isBasis_map_iff {S : Subspace K W} (xs : List V) :
+    S.IsBasis (xs.map f) ↔
+      Function.Injective (fun p => f (listCombination (K := K) xs p)) ∧
+      ∀ y, y ∈ S ↔ ∃ p : Fin xs.length → K, f (listCombination xs p) = y := by
+  have e : xs.map f = List.ofFn (f ∘ xs.get) :=
+    (congrArg (List.map f) (Coordinates.ofFn_get xs).symm).trans (f.map_ofFn xs.get)
+  have he : (fun p => f (listCombination (K := K) xs p)) =
+      (linearCombination K (f ∘ xs.get)).toFun := by
+    funext p
+    rw [listCombination_eq_linearCombination, map_linearCombination]
+  rw [e, Subspace.isBasis_ofFn_iff, he]
+  refine and_congr Iff.rfl ?_
+  constructor
+  · intro h y
+    rw [← h, mem_range]
+    exact exists_congr fun p => by rw [listCombination_eq_linearCombination, map_linearCombination]
+  · intro h
+    apply Subspace.ext
+    intro y
+    rw [h, mem_range]
+    exact exists_congr fun p => by rw [listCombination_eq_linearCombination, map_linearCombination]
+
+end LinearMap
 end Tsumugi

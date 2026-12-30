@@ -71,10 +71,21 @@ theorem map_neg (f : LinearMap K V W) (x : V) : f (-x) = -f x := by
   apply neg_eq_of_add_eq_zero
   rw [← f.map_add, add_neg_cancel, f.map_zero]
 
-theorem map_eq_iff (f : LinearMap K V W) (x y : V) :
-    f x = f y ↔ f (x + -y) = 0 := by
-  rw [f.map_add, f.map_neg, add_neg_eq_zero_iff]
-
 end
+
+/-- Subtraction is needed only in the domain. On the image the two
+terms cancel because they already cancel before applying f. -/
+theorem map_eq_iff {K : Type u} {V : Type v} {W : Type w}
+    [Semiring K] [AddCommGroup V] [AddCommMonoid W] [Module K V] [Module K W]
+    (f : LinearMap K V W) (x y : V) :
+    f x = f y ↔ f (x + -y) = 0 := by
+  constructor
+  · intro h
+    rw [f.map_add, h, ← f.map_add, add_neg_cancel, f.map_zero]
+  · intro h
+    calc
+      f x = f ((x + -y) + y) := by rw [add_assoc, neg_add_cancel, add_zero]
+      _ = f y := by rw [f.map_add, h, zero_add]
+
 end LinearMap
 end Tsumugi

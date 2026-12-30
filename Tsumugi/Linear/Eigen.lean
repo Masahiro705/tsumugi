@@ -29,7 +29,77 @@ theorem eigenvalue_unique_of_injective {a b : K} {x : V}
 
 end
 
-variable [CommRing K] [AddCommGroup V] [Module K V] (f : LinearMap K V V)
+section Separation
+variable [CommSemiring K] [AddCommMonoid V] [Module K V]
+    (f : LinearMap K V V) {n : Nat} {a : Fin n → K} {b : Fin n → V}
+
+/-- A subtraction-free distinct-eigenvalues argument. Each eigenvector
+must determine its coefficient even after a common translation. Each
+pair of eigenvalues must separate two coefficients by cross-multiplying.
+Both tests hold, for example, over the natural numbers in a free module.
+
+Apply f to an equality of combinations and add the opposite side
+scaled by a j. The new coefficients agree at j. Repeating this leaves
+only i in question. The pairwise test recovers the original equality
+of coefficients at i. -/
+theorem independent_eigenvectors_of_separation
+    (hb : ∀ i (c d : K) (z : V), c • b i + z = d • b i + z → c = d)
+    (ha : ∀ i j, i ≠ j → ∀ c d, a i * c + a j * d = a i * d + a j * c → c = d)
+    (h : ∀ j, f (b j) = a j • b j) : LinearIndependent K (List.ofFn b) := by
+  apply (linearIndependent_ofFn_iff K b).mpr
+  intro c d e
+  funext i
+  have recover (js : List (Fin n)) (p q : Fin n → K)
+      (he : linearCombination K b p = linearCombination K b q)
+      (hs : ∀ j, i ≠ j → j ∉ js → p j = q j) : p i = q i := by
+    induction js generalizing p q with
+    | nil =>
+      let z := fsum fun j => if i = j then 0 else q j • b j
+      have split (r : Fin n → K) (hr : ∀ j, i ≠ j → r j = q j) :
+          linearCombination K b r = r i • b i + z := by
+        calc
+          _ = fsum (fun j => (if i = j then r j • b j else 0) +
+                  (if i = j then 0 else q j • b j)) := by
+            apply congrArg fsum
+            funext j
+            split
+            · exact (add_zero _).symm
+            · next ne => rw [hr j ne, zero_add]
+          _ = _ := by rw [fsum_add, fsum_ite i (fun j => r j • b j)]
+      rw [split p (fun j ne => hs j ne (fun hm => nomatch hm)), split q (fun _ _ => rfl)] at he
+      exact hb _ _ _ _ he
+    | cons j js ih =>
+      by_cases ne : i = j
+      · apply ih p q he
+        exact fun k hk hm => hs k hk (fun hin =>
+          (List.mem_cons.mp hin).elim (fun e => hk (ne.trans e.symm)) hm)
+      let mix (r s : Fin n → K) := fun k => a k * r k + a j * s k
+      have eval (r s : Fin n → K) :
+          linearCombination K b (mix r s) =
+            f (linearCombination K b r) + a j • linearCombination K b s := by
+        change fsum (fun k => mix r s k • b k) =
+          f (fsum (fun k => r k • b k)) + a j • fsum (fun k => s k • b k)
+        rw [f.map_fsum, smul_fsum, ← fsum_add]
+        apply congrArg fsum
+        funext k
+        unfold mix
+        rw [add_smul, f.map_smul, h, mul_comm (a k), mul_smul, mul_smul]
+      apply ha i j ne
+      apply ih (mix p q) (mix q p)
+      · rw [eval, eval, he]
+      · intro k hk hm
+        by_cases hkj : k = j
+        · subst k
+          exact add_comm _ _
+        · have eq := hs k hk (fun hin => (List.mem_cons.mp hin).elim hkj hm)
+          simp only [mix, eq]
+  apply recover (List.ofFn (fun j => j)) c d e
+  exact fun j _ hm => False.elim (hm (List.mem_ofFn.mpr ⟨j, rfl⟩))
+
+end Separation
+
+section Shift
+variable [CommSemiring K] [AddCommGroup V] [Module K V] (f : LinearMap K V V)
 
 def shift (a : K) : LinearMap K V V := f + -(a • id K V)
 
@@ -37,10 +107,15 @@ theorem shift_apply (a : K) (x : V) : f.shift a x = f x + -(a • x) := by
   rw [shift, add_apply, neg_apply, smul_apply]
   rfl
 
-def eigenspace (a : K) : Subspace K V := (f.shift a).ker
+theorem eigenspace_eq_ker_shift (a : K) : f.eigenspace a = (f.shift a).ker := by
+  apply Subspace.ext
+  intro x
+  rw [mem_eigenspace, mem_ker, shift_apply, add_neg_eq_zero_iff]
 
-theorem mem_eigenspace (a : K) (x : V) : x ∈ f.eigenspace a ↔ f x = a • x := by
-  rw [eigenspace, mem_ker, shift_apply, add_neg_eq_zero_iff]
+end Shift
+
+section Ring
+variable [CommRing K] [AddCommMonoid V] [Module K V] (f : LinearMap K V V)
 
 /-- A nonzero vector cannot be killed by a nonzero scalar. Recovering
 a positive equality from this fact only requires stability at zero. -/
@@ -54,9 +129,49 @@ theorem eigenvalue_unique [IsField K] [StableZero K] {a b : K} {x : V}
     (h : f.IsEigenvector a x) (k : f.IsEigenvector b x) : a = b := by
   apply (add_neg_eq_zero_iff a b).mp
   apply coefficient_eq_zero _ x h.1
-  rw [add_smul, neg_smul, ← h.2, ← k.2, add_neg_cancel]
+  rw [add_smul, ← h.2, k.2, ← add_smul, add_neg_cancel, zero_smul]
 
 variable {n : Nat} {a : Fin n → K} {b : Fin n → V}
+
+/-- Distinct eigenvalues give independent eigenvectors whenever the module
+has the indicated cancellation property. -/
+theorem independent_eigenvectors_of_cancel
+    (regular : ∀ (c : K) (x : V), x ≠ 0 → c • x = 0 → c = 0)
+    (h : ∀ i, f.IsEigenvector (a i) (b i))
+    (ha : Function.Injective a) : LinearIndependent K (List.ofFn b) := by
+  have faithful (x : V) (hx : x ≠ 0) (c d : K) (e : c • x = d • x) : c = d := by
+    apply (add_neg_eq_zero_iff c d).mp
+    apply regular _ _ hx
+    rw [add_smul, e, ← add_smul, add_neg_cancel, zero_smul]
+  refine f.independent_eigenvectors_of_separation ?_ ?_ (fun i => (h i).2)
+  · intro i c d z e
+    have hz : z + (-1 : K) • z = 0 := by
+      calc
+        _ = (1 : K) • z + (-1 : K) • z := by rw [one_smul]
+        _ = 0 := by rw [← add_smul, add_neg_cancel, zero_smul]
+    have he := congrArg (fun y => y + (-1 : K) • z) e
+    rw [add_assoc, add_assoc, hz, add_zero, add_zero] at he
+    exact faithful _ (h i).1 c d he
+  · intro i j hij c d e
+    have hn : (a i + -a j) • b i ≠ 0 :=
+      fun hz => hij (ha ((add_neg_eq_zero_iff ..).mp (regular _ _ (h i).1 hz)))
+    apply faithful _ hn
+    have eq : (a i + -a j) * c = (a i + -a j) * d := by
+      apply add_right_cancel (a := a j * c + a j * d)
+      rw [add_mul, add_mul, neg_mul, neg_mul, add_assoc, neg_add_cancel_left, add_assoc,
+        add_comm (a j * c), neg_add_cancel_left]
+      exact e
+    rw [← mul_smul, ← mul_smul, mul_comm c, mul_comm d, eq]
+
+theorem independent_eigenvectors [IsField K] [StableZero K]
+    (h : ∀ i, f.IsEigenvector (a i) (b i)) (ha : Function.Injective a) :
+    LinearIndependent K (List.ofFn b) :=
+  f.independent_eigenvectors_of_cancel coefficient_eq_zero h ha
+
+end Ring
+
+variable [CommRing K] [AddCommGroup V] [Module K V] (f : LinearMap K V V)
+  {n : Nat} {a : Fin n → K} {b : Fin n → V}
 
 /-- Compose factors T − λⱼI to kill every listed eigenvector except the
 one at i. Only the index type needs a decision procedure. -/
@@ -84,42 +199,6 @@ private theorem separate (regular : ∀ (c : K) (x : V), x ≠ 0 → c ≠ 0 →
         cases List.mem_cons.mp hk with
         | inl he => rw [he, add_neg_cancel, zero_smul]
         | inr hm => rw [hg k hm ne, smul_zero]
-
-/-- Distinct eigenvalues give independent eigenvectors whenever the module
-has the indicated cancellation property. -/
-theorem independent_eigenvectors_of_cancel
-    (regular : ∀ (c : K) (x : V), x ≠ 0 → c • x = 0 → c = 0)
-    (h : ∀ i, f.IsEigenvector (a i) (b i))
-    (ha : Function.Injective a) : LinearIndependent K (List.ofFn b) := by
-  apply (linearIndependent_ofFn_iff K b).mpr
-  apply (linearCombination K b).injective_iff_ker_eq_bot.mpr
-  apply Subspace.ext
-  intro c
-  constructor
-  · intro hc
-    change c = 0
-    funext i
-    obtain ⟨g, hn, hg⟩ := f.separate
-      (fun c x hx hc hcx => hc (regular c x hx hcx)) h ha i (List.ofFn (fun j => j))
-    have e : g (fsum (fun j => c j • b j)) = 0 :=
-      (congrArg g ((linearCombination K b).mem_ker c |>.mp hc)).trans g.map_zero
-    rw [g.map_fsum] at e
-    have eq (j : Fin n) : g (c j • b j) = if i = j then c j • g (b j) else 0 := by
-      rw [g.map_smul]
-      split
-      · rfl
-      · next ne => rw [hg j (List.mem_ofFn.mpr ⟨j, rfl⟩) ne, smul_zero]
-    rw [funext eq, fsum_ite i (fun j => c j • g (b j))] at e
-    change c i = 0
-    exact regular _ _ hn e
-  · intro h0
-    rw [show c = 0 from h0]
-    exact (linearCombination K b).ker.zero_mem
-
-theorem independent_eigenvectors [IsField K] [StableZero K]
-    (h : ∀ i, f.IsEigenvector (a i) (b i)) (ha : Function.Injective a) :
-    LinearIndependent K (List.ofFn b) :=
-  f.independent_eigenvectors_of_cancel coefficient_eq_zero h ha
 
 end LinearMap
 
@@ -157,9 +236,8 @@ theorem toLinearMap_shift [CommRing K] (A : Matrix K n n) (a : K) :
     (A.shift a).toLinearMap = A.toLinearMap.shift a :=
   LinearMap.ext fun x => (A.act_shift a x).trans (A.toLinearMap.shift_apply a x).symm
 
-theorem eigenspace_eq [CommRing K] (A : Matrix K n n) (a : K) :
-    A.eigenspace a = A.toLinearMap.eigenspace a :=
-  congrArg LinearMap.ker (A.toLinearMap_shift a)
+theorem eigenspace_eq [CommSemiring K] (A : Matrix K n n) (a : K) :
+    A.eigenspace a = A.toLinearMap.eigenspace a := rfl
 
 theorem isEigenvalue_iff [CommSemiring K] (A : Matrix K n n) (a : K) :
     A.IsEigenvalue a ↔ A.toLinearMap.HasEigenvalue a := Iff.rfl
@@ -293,7 +371,8 @@ variable [Field K] [DecidableEq K]
 /-- Compute a basis of the eigenspace at a proposed scalar. -/
 def eigenbasis (A : Matrix K n n) (a : K) :
     {xs : List (Fin n → K) // (A.eigenspace a).IsBasis xs} :=
-  (A.shift a).kernelBasis
+  let b := (A.shift a).kernelBasis
+  ⟨b.val, by rw [eigenspace_eq_ker_shift]; exact b.property⟩
 
 def eigenvector? (A : Matrix K n n) (a : K) : Option (Fin n → K) :=
   (A.eigenbasis a).val.head?
@@ -311,7 +390,7 @@ theorem eigenvector?_sound {A : Matrix K n n} {a : K} {x : Fin n → K}
     refine ⟨?_, (A.mem_eigenspace a x).mp (hb.mem (.head _))⟩
     intro hx
     apply one_ne_zero (K := K)
-    apply hb.independent.1
+    apply (Subspace.IndependentMod.independentOver hb.independent).1
     rw [one_smul, hx]
     rfl
 

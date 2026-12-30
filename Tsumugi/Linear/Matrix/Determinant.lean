@@ -136,6 +136,26 @@ theorem adjugate2_adjugate2 [AddCommGroup R] (A : Matrix R 2 2) : adjugate2 (adj
 theorem trace_two [AddCommMonoid R] (A : Matrix R 2 2) : trace A = A 0 0 + A 1 1 :=
   congrArg (fun x => A 0 0 + x) (add_zero _)
 
+/-- The unsigned order-two Cayley–Hamilton identity. The diagonal and
+off-diagonal products occur on opposite sides, so no subtraction or
+cancellation is required. -/
+theorem cayleyHamilton_two_balanced [CommSemiring R] (A : Matrix R 2 2) :
+    add (mul A A) (scale (A 0 0 * A 1 1) (identity R 2)) =
+      add (scale (trace A) A) (scale (A 0 1 * A 1 0) (identity R 2)) := by
+  apply ext_two
+  · change mul A A 0 0 + _ * 1 = trace A * A 0 0 + _ * 1
+    rw [mul_two, trace_two, Tsumugi.add_mul, mul_one, mul_one, mul_comm (A 1 1),
+      add_assoc, add_comm (A 0 1 * _), ← add_assoc]
+  · change mul A A 0 1 + _ * 0 = trace A * A 0 1 + _ * 0
+    rw [mul_two, trace_two, Tsumugi.add_mul, Tsumugi.mul_zero, Tsumugi.mul_zero,
+      mul_comm (A 1 1)]
+  · change mul A A 1 0 + _ * 0 = trace A * A 1 0 + _ * 0
+    rw [mul_two, trace_two, Tsumugi.add_mul, Tsumugi.mul_zero, Tsumugi.mul_zero,
+      mul_comm (A 1 0)]
+  · change mul A A 1 1 + _ * 1 = trace A * A 1 1 + _ * 1
+    rw [mul_two, trace_two, Tsumugi.add_mul, mul_one, mul_one, mul_comm (A 1 0),
+      add_comm (_ + _), add_comm (A 0 1 * _), ← add_assoc]
+
 section Adj
 
 variable [CommRing R]

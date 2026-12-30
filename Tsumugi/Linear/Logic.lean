@@ -30,7 +30,7 @@ def conditionalLine (K : Type u) [Semiring K] (P : Prop) : Subspace K (Fin 1 →
 
 /-- Reading an empty or a nonempty basis is enough to resolve P.
 No field laws are needed for this direction. -/
-theorem cases_of_conditional_dimension {K : Type u} [CommRing K] [NontrivialSemiring K]
+theorem cases_of_conditional_dimension {K : Type u} [Semiring K] [NontrivialSemiring K]
     {P : Prop} {n : Nat} (h : (conditionalLine K P).HasDimension n) : P ∨ ¬ P := by
   obtain ⟨xs, hx, _⟩ := h
   cases xs with
@@ -44,7 +44,7 @@ theorem cases_of_conditional_dimension {K : Type u} [CommRing K] [NontrivialSemi
     left
     have hm : x = 0 ∨ P := hx.mem (.head _)
     exact hm.resolve_left fun e =>
-      one_ne_zero (hx.independent.1 1 (by rw [e, smul_zero]; rfl))
+      one_ne_zero ((IndependentMod.independentOver hx.independent).1 1 (by rw [e, smul_zero]; rfl))
 
 /-- Universal finite-dimensionality of subspaces of the line has the
 strength of excluded middle, for each fixed field of scalars. -/

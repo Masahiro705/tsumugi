@@ -59,25 +59,40 @@ theorem sum_comm : S.sum T = T.sum S := by
   · rintro ⟨y, z, hy, hz, rfl⟩
     exact ⟨z, y, hz, hy, add_comm _ _⟩
 
+theorem span_append (K : Type u) [Semiring K] [Module K V] (xs ys : List V) :
+    span K (xs ++ ys) = (span K xs).sum (span K ys) := by
+  have hle : span K (xs ++ ys) ≤ (span K xs).sum (span K ys) := by
+    apply span_le
+    intro x hx
+    cases List.mem_append.mp hx with
+    | inl h => exact le_sum_left _ _ (mem_span K h)
+    | inr h => exact le_sum_right _ _ (mem_span K h)
+  have hge : (span K xs).sum (span K ys) ≤ span K (xs ++ ys) := by
+    apply (sum_le_iff _ _ _).mpr
+    exact ⟨span_le fun _ h => mem_span K (List.mem_append.mpr (.inl h)),
+      span_le fun _ h => mem_span K (List.mem_append.mpr (.inr h))⟩
+  exact ext fun _ => ⟨fun h => hle h, fun h => hge h⟩
+
 end
 
 section
-variable [CommRing K] [AddCommGroup V] [Module K V] {S T : Subspace K V} {x : V}
+variable [Semiring K] [AddCommMonoid V] [Module K V] {S T : Subspace K V} {x : V}
 
-/-- Adjoining a vector of S commutes with intersection with S. -/
-theorem inter_adjoin (hx : x ∈ S) : S.inter (T.adjoin x) = (S.inter T).adjoin x := by
+/-- Adjoining a vector of S commutes with intersection with S when
+S is subtractive. The other semimodule T can be arbitrary. -/
+theorem inter_adjoin_of_subtractive (h : S.Subtractive) (hx : x ∈ S) :
+    S.inter (T.adjoin x) = (S.inter T).adjoin x := by
   apply ext
   intro v
   constructor
   · rintro ⟨hv, a, z, hz, e⟩
     refine ⟨a, z, ⟨?_, hz⟩, e⟩
     rw [e] at hv
-    have h := S.add_mem (S.neg_mem (S.smul_mem a hx)) hv
-    rwa [neg_add_cancel_left] at h
+    exact h (S.smul_mem a hx) hv
   · refine fun h => adjoin_le (S := S.inter T) (T := S.inter (T.adjoin x)) (x := x)
       (fun {_} hu => ⟨hu.1, T.le_adjoin x hu.2⟩) ⟨hx, T.mem_adjoin x⟩ h
 
-theorem independentOver_of_inter {xs : List V}
+theorem independentOver_of_inter_of_subtractive (hsub : S.Subtractive) {xs : List V}
     (h : (S.inter T).IndependentOver xs) (hs : ∀ x ∈ xs, x ∈ S) :
     T.IndependentOver xs := by
   induction xs generalizing T with
@@ -85,12 +100,40 @@ theorem independentOver_of_inter {xs : List V}
   | cons x xs ih =>
     have hx := hs x (.head _)
     refine ⟨fun a ha => h.1 a ⟨S.smul_mem a hx, ha⟩, ih ?_ (fun y hy => hs y (.tail _ hy))⟩
-    rw [inter_adjoin hx]
+    rw [inter_adjoin_of_subtractive hsub hx]
     exact h.2
+
+/-- The generators contributed after the intersection, together with a
+generating list of T, span the sum over any semiring. -/
+theorem span_sum {xs ys zs : List V} (hi : span K zs = S.inter T)
+    (hs : span K (zs ++ xs) = S) (ht : span K ys = T) :
+    span K (ys ++ xs) = S.sum T := by
+  have hx : ∀ x ∈ xs, x ∈ S := by
+    rw [← hs]
+    exact fun _ h => mem_span K (List.mem_append.mpr (.inr h))
+  have he (us : List V) : span K (us ++ xs) = (span K us).spanFrom xs :=
+    spanFrom_append (bot K V) us xs
+  rw [he ys, ht]
+  rw [he zs, hi] at hs
+  have hle : S ≤ T.spanFrom xs := by
+    conv => lhs; rw [← hs]
+    exact spanFrom_mono (S.inter_le_right T) xs
+  apply ext
+  intro v
+  exact ⟨fun h => spanFrom_le (S.le_sum_right T) (fun x hm => S.le_sum_left T (hx x hm)) h,
+    fun h => ((sum_le_iff S T _).mpr ⟨hle, T.le_spanFrom xs⟩) h⟩
 
 end
 
-variable [CommRing K] [AddCommGroup V] [Module K V] {S T : Subspace K V}
+variable [CommRing K] [AddCommMonoid V] [Module K V] {S T : Subspace K V}
+
+theorem inter_adjoin {x : V} (hx : x ∈ S) : S.inter (T.adjoin x) = (S.inter T).adjoin x :=
+  inter_adjoin_of_subtractive S.subtractive hx
+
+theorem independentOver_of_inter {xs : List V}
+    (h : (S.inter T).IndependentOver xs) (hs : ∀ x ∈ xs, x ∈ S) :
+    T.IndependentOver xs :=
+  independentOver_of_inter_of_subtractive S.subtractive h hs
 
 /-- The sum has a basis obtained by adjoining to a T-basis precisely
 the vectors added when extending an intersection basis to S. -/
@@ -98,28 +141,16 @@ theorem basis_sum {xs ys zs : List V} (hi : (S.inter T).IsBasis zs)
     (hs : S.IsBasis (zs ++ xs)) (ht : T.IsBasis ys) :
     (S.sum T).IsBasis (ys ++ xs) := by
   have hx : ∀ x ∈ xs, x ∈ S := fun _ h => hs.mem (List.mem_append.mpr (.inr h))
-  have hind := (independentOver_append.mp hs.independent).2
+  have hind := (independentOver_append.mp
+    ((linearIndependent_iff_independentOver K _).mp hs.independent)).2
   change (span K zs).IndependentOver xs at hind
   rw [hi.spans] at hind
-  have he (us : List V) : span K (us ++ xs) = (span K us).spanFrom xs :=
-    spanFrom_append (bot K V) us xs
-  constructor
-  · apply independentOver_append.mpr
-    refine ⟨ht.independent, ?_⟩
-    change (span K ys).IndependentOver xs
-    rw [ht.spans]
-    exact independentOver_of_inter hind hx
-  · rw [he ys, ht.spans]
-    have hsx := hs.spans
-    rw [he zs, hi.spans] at hsx
-    apply ext
-    intro v
-    constructor
-    · exact fun h => spanFrom_le (S.le_sum_right T) (fun x hmem => S.le_sum_left T (hx x hmem)) h
-    · have hle : S ≤ T.spanFrom xs := by
-        conv => lhs; rw [← hsx]
-        exact spanFrom_mono (S.inter_le_right T) xs
-      exact fun h => ((sum_le_iff S T _).mpr ⟨hle, T.le_spanFrom xs⟩) h
+  refine ⟨(linearIndependent_iff_independentOver K _).mpr ?_, span_sum hi.spans hs.spans ht.spans⟩
+  apply independentOver_append.mpr
+  refine ⟨(linearIndependent_iff_independentOver K _).mp ht.independent, ?_⟩
+  change (span K ys).IndependentOver xs
+  rw [ht.spans]
+  exact independentOver_of_inter hind hx
 
 /-- Grassmann's formula, including existence of both dimensions given
 only finite dimensionality of the summands. -/

@@ -1,3 +1,4 @@
+import Tsumugi.Linear.StrongRankCondition
 import Tsumugi.Linear.Basis
 import Tsumugi.Linear.Quotient
 import Tsumugi.Linear.Logic

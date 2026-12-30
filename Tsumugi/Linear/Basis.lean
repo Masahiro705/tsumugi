@@ -6,8 +6,8 @@ import Tsumugi.Linear.Basis.Standard
 
 The projection onto the first n coordinates is onto for every n.
 This separates infinite dimension from the dimension of the zero space
-over a nontrivial commutative ring, with no field, choice, excluded
-middle or scalar equality tests. Over the zero ring every length is a
+over a nontrivial commutative semiring, with no field, choice, excluded
+middle or scalar equality tests. Over the zero semiring every length is a
 basis length for the zero module, so no unique value can be returned.
 -/
 
@@ -16,7 +16,7 @@ open Subspace
 universe u v w
 
 theorem LinearMap.dimension_le_of_surjective {K : Type u} {V : Type v} {W : Type w}
-    [CommRing K] [NontrivialSemiring K] [AddCommGroup V] [AddCommGroup W] [Module K V] [Module K W]
+    [CommSemiring K] [NontrivialSemiring K] [AddCommMonoid V] [AddCommMonoid W] [Module K V] [Module K W]
     (f : LinearMap K V W) {m n : Nat} (hs : Function.Surjective f)
     (hv : (top K V).HasDimension m) (hw : (top K W).HasDimension n) : n ≤ m := by
   obtain ⟨xs, hx, rfl⟩ := hv
@@ -48,7 +48,7 @@ theorem takeCoordinates_surjective (n : Nat) : Function.Surjective (takeCoordina
 
 end
 
-variable (K : Type u) [CommRing K]
+variable (K : Type u) [CommSemiring K]
 
 theorem not_hasDimension_sequences [NontrivialSemiring K] (n : Nat) :
     ¬ (top K (Nat → K)).HasDimension n :=
@@ -57,9 +57,9 @@ theorem not_hasDimension_sequences [NontrivialSemiring K] (n : Nat) :
       (takeCoordinates_surjective K (n+1)) h (hasDimension_fin K (n+1)))
 
 /-- For every fixed module, uniqueness of basis length is exactly the
-nontriviality of the coefficient ring. If 0 = 1 then every vector is zero,
+nontriviality of the coefficient semiring. If 0 = 1 then every vector is zero,
 so both the empty list and a singleton are bases. -/
-theorem dimension_unique_iff_nontrivial (V : Type v) [AddCommGroup V] [Module K V] :
+theorem dimension_unique_iff_nontrivial (V : Type v) [AddCommMonoid V] [Module K V] :
     (∀ m n : Nat, (top K V).HasDimension m → (top K V).HasDimension n → m = n) ↔
       NontrivialSemiring K := by
   constructor
@@ -74,8 +74,8 @@ theorem dimension_unique_iff_nontrivial (V : Type v) [AddCommGroup V] [Module K 
       have hx : x = 0 := (one_smul (R := K) x).symm.trans
         ((congrArg (fun a : K => a • x) e.symm).trans (zero_smul (R := K) x))
       exact ⟨fun _ => trivial, fun _ => hx.symm ▸ (span K xs).zero_mem⟩
-    exact Nat.zero_ne_one (hu 0 1 ⟨[], ⟨trivial, he []⟩, rfl⟩
-      ⟨[0], ⟨⟨fun a _ => hz a, trivial⟩, he [0]⟩, rfl⟩)
+    exact Nat.zero_ne_one (hu 0 1 ⟨[], ⟨linearIndependent_nil K, he []⟩, rfl⟩
+      ⟨[0], ⟨fun p q _ _ _ _ _ j => (hz (p j)).trans (hz (q j)).symm, he [0]⟩, rfl⟩)
   · intro h m n hm hn
     letI : NontrivialSemiring K := h
     exact hm.unique hn

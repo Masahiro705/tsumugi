@@ -1,10 +1,12 @@
 import Tsumugi.Linear.Quotient.Dimension
+import Tsumugi.Linear.Basis.Standard
 
 /-!
 # Binary products
 
-The projection onto the second factor has kernel the first factor.
-Consequently dimensions add, without a choice of basis for the product.
+Split a tuple into its first and last blocks of coordinates. Combining
+the two parametrizations proves dimension additivity without invoking
+rank-nullity or cancellation.
 -/
 
 namespace Tsumugi
@@ -74,18 +76,34 @@ theorem ker_snd : (snd K V W).ker = (inl K V W).range := by
     rfl
 
 end
+
+/-- Apply two parametrizations to disjoint blocks of coordinates. -/
+def prodBlocks [Semiring K] [AddCommMonoid V] [AddCommMonoid W] [Module K V] [Module K W]
+    {s t : Nat} (p : LinearMap K (Fin s → K) V) (q : LinearMap K (Fin t → K) W) :
+    LinearMap K (Fin (s + t) → K) (V × W) where
+  toFun x := (p (fun i => x (Fin.castAdd t i)), q (fun j => x (Fin.natAdd s j)))
+  map_add _ _ := Prod.ext (p.map_add _ _) (q.map_add _ _)
+  map_smul a _ := Prod.ext (p.map_smul a _) (q.map_smul a _)
+
 end LinearMap
 
-open LinearMap
-
-theorem Subspace.dimension_prod [CommRing K] [AddCommGroup V] [AddCommGroup W]
+theorem Subspace.dimension_prod [Semiring K] [AddCommMonoid V] [AddCommMonoid W]
     [Module K V] [Module K W] {s t : Nat} (hs : (top K V).HasDimension s)
     (ht : (top K W).HasDimension t) : (top K (V × W)).HasDimension (s + t) := by
-  apply (snd K V W).hasDimension_of_ker_range
-  · rw [ker_snd]
-    exact ((inl K V W).dimension_range_of_injective (fun _ _ h => congrArg Prod.fst h)).mpr hs
-  · have h : Function.Surjective (snd K V W) := fun y => ⟨(0, y), rfl⟩
-    rw [(snd K V W).surjective_iff_range_eq_top.mp h]
-    exact ht
+  obtain ⟨p, hpi, hps⟩ := hs.exists_parametrization
+  obtain ⟨q, hqi, hqs⟩ := ht.exists_parametrization
+  refine ((p.prodBlocks q).dimension_of_bijective ?_ ?_).mp (hasDimension_fin K _)
+  · intro x y e
+    have hl : (fun i => x (Fin.castAdd t i)) = (fun i => y (Fin.castAdd t i)) :=
+      hpi (congrArg Prod.fst e)
+    have hr : (fun j => x (Fin.natAdd s j)) = (fun j => y (Fin.natAdd s j)) :=
+      hqi (congrArg Prod.snd e)
+    exact funext (Fin.addCases (congrFun hl) (congrFun hr))
+  · rintro ⟨x, y⟩
+    obtain ⟨a, rfl⟩ := hps x
+    obtain ⟨b, rfl⟩ := hqs y
+    refine ⟨Fin.addCases (motive := fun _ => K) a b, ?_⟩
+    exact Prod.ext (congrArg p (funext fun i => Fin.addCases_left i))
+      (congrArg q (funext fun j => Fin.addCases_right j))
 
 end Tsumugi

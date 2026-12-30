@@ -1,11 +1,11 @@
-import Tsumugi.Linear.Basis.Span
+import Tsumugi.Linear.Basis.Length
 import Tsumugi.Logic.ExcludedMiddle
 
 /-!
 # Exchange and finite dimension
 
 The basis and finite dimension predicates describe finite free modules.
-Basis lengths are invariant over every nontrivial commutative ring.
+Basis lengths are invariant over every nontrivial commutative semiring.
 The ordinary exchange lemma uses the field property as a proposition.
 Neither the comparison nor the exchange requires an inverse function.
 -/
@@ -14,7 +14,10 @@ namespace Tsumugi
 
 universe u v
 
-variable {K : Type u} {V : Type v} [CommRing K] [AddCommGroup V] [Module K V]
+variable {K : Type u} {V : Type v}
+
+section Ring
+variable [CommRing K] [AddCommMonoid V] [Module K V]
 
 namespace Subspace
 
@@ -36,6 +39,7 @@ private theorem exchange_cases [IsField K] {C : Prop} (hx : x ∈ S.spanFrom ys)
     (old : x ∈ S → C)
     (swap : ∀ zs : List V, zs.Sublist ys → zs.length + 1 = ys.length →
       S.spanFrom ys ≤ (S.adjoin x).spanFrom zs → C) : C := by
+  letI := Module.addCommGroupOfRing K V
   induction ys generalizing S with
   | nil => exact old hx
   | cons y ys ih =>
@@ -78,138 +82,70 @@ theorem exchange [IsField K] [ZeroCases K]
       S.spanFrom ys = (S.adjoin x).spanFrom zs :=
   exchange_of_zero_cases ZeroCases.cases_zero hx hn
 
-/-!
-## The strong rank condition over a nontrivial commutative ring
-
-A nonzero scalar need not be cancellable. Instead keep a nonzero d
-and ask that the current scalar c preserve nonvanishing on multiples
-of d. If a prospective pivot b killed some nonzero multiple of d,
-we could multiply the relation by that factor and eliminate its
-pivot term. This is the first branch of `scaled_exchange` below.
-
-We argue toward a contradiction. Thus we can pass a proof that b
-preserves nonvanishing to the second branch, without a decision
-procedure or a choice of pivots. No division occurs.
--/
-
-private def Preserves {R : Type u} [Zero R] [Mul R] (c d : R) : Prop :=
-  ∀ r : R, r * d ≠ 0 → c * (r * d) ≠ 0
-
-private theorem split_generator {R : Type u} {W : Type v}
-    [Semiring R] [AddCommMonoid W] [Module R W] (S : Subspace R W) (y : W) (ys : List W) :
-    S.spanFrom (y :: ys) ≤ (S.spanFrom ys).adjoin y :=
-  spanFrom_le (S := S) (T := (S.spanFrom ys).adjoin y) (xs := y :: ys)
-    (fun {_} h => (S.spanFrom ys).le_adjoin y (S.le_spanFrom ys h)) (by
-      intro v hv
-      cases hv with
-      | head => exact (S.spanFrom ys).mem_adjoin y
-      | tail _ h => exact (S.spanFrom ys).le_adjoin y (S.mem_spanFrom h))
-
-private theorem scaled_exchange (hx : x ∈ S.spanFrom ys) (d : K) (hd : d ≠ 0)
-    (old : ∀ r : K, r*d ≠ 0 → (r*d) • x ∈ S → False)
-    (swap : ∀ (b r : K) (zs : List V), r*d ≠ 0 → Preserves b (r*d) →
-      zs.length + 1 = ys.length →
-      (∀ v ∈ S.spanFrom ys, b • v ∈ (S.adjoin x).spanFrom zs) → False) : False := by
-  induction ys generalizing x d with
-  | nil =>
-    apply old 1
-    · rwa [one_mul]
-    · rw [one_mul]
-      exact S.smul_mem d hx
-  | cons y ys ih =>
-    obtain ⟨b, z, hz, e⟩ := split_generator S y ys hx
-    refine swap b 1 ys (by rwa [one_mul]) ?_ rfl ?_
-    · rw [one_mul]
-      intro t ht hzero
-      refine ih (x := z) hz (t*d) ht ?_ ?_
-      · intro r hr hm
-        apply old (r*t)
-        · rwa [mul_assoc]
-        · rw [mul_assoc, e, smul_add, ← mul_smul, mul_assoc r, mul_comm (t*d) b,
-            hzero, mul_zero, zero_smul, zero_add]
-          exact hm
-      · intro a r zs hr ha hlen hle
-        rw [← mul_assoc r t] at hr ha
-        refine swap a (r*t) (y :: zs) hr ha (congrArg Nat.succ hlen) ?_
-        let U := (S.adjoin x).adjoin y
-        have hy : y ∈ U := (S.adjoin x).mem_adjoin y
-        have hsub : S.adjoin z ≤ U := by
-          refine adjoin_le (fun {_} h => (S.adjoin x).le_adjoin y (S.le_adjoin x h)) ?_
-          have h := (S.adjoin x).le_adjoin y (S.mem_adjoin x)
-          have gz := U.add_mem (U.neg_mem (U.smul_mem b hy)) h
-          have eq : -(b • y) + x = z := by rw [e, neg_add_cancel_left]
-          rwa [eq] at gz
-        intro v hv
-        obtain ⟨p, w, hw, ev⟩ := split_generator S y ys hv
-        rw [ev, smul_add]
-        exact (U.spanFrom zs).add_mem
-          (U.le_spanFrom zs (U.smul_mem a (U.smul_mem p hy))) (spanFrom_mono hsub zs (hle w hw))
-    · let U := (S.adjoin x).spanFrom ys
-      have hsub : S.spanFrom ys ≤ U := spanFrom_mono (S.le_adjoin x) ys
-      have hy : b • y ∈ U := by
-        have hm := U.add_mem ((S.adjoin x).le_spanFrom ys (S.mem_adjoin x))
-          (U.neg_mem (hsub hz))
-        have eq : x + -z = b • y := by rw [e, add_assoc, add_neg_cancel, add_zero]
-        rwa [eq] at hm
-      intro v hv
-      obtain ⟨p, w, hw, ev⟩ := split_generator S y ys hv
-      rw [ev, smul_add, ← mul_smul, mul_comm b p, mul_smul]
-      exact U.add_mem (U.smul_mem p hy) (U.smul_mem b (hsub hw))
-
-private theorem length_le_scaled (hi : S.IndependentOver xs) (c d : K) (hd : d ≠ 0)
-    (hc : Preserves c d)
-    (h : ∀ v ∈ S.spanFrom xs, c • v ∈ S.spanFrom ys) : xs.length ≤ ys.length := by
-  induction xs generalizing S ys c d with
-  | nil => exact Nat.zero_le _
-  | cons x xs ih =>
-    refine Decidable.byContradiction fun hn => ?_
-    have hx : c • x ∈ S.spanFrom ys := h x (S.mem_spanFrom (.head _))
-    refine scaled_exchange (S := S) (ys := ys) (x := c • x) hx d hd ?_ ?_
-    · intro r hr hm
-      rw [← mul_smul, mul_comm (r*d) c] at hm
-      exact hc r hr (hi.1 _ hm)
-    · intro b r zs hr hb hlen hle
-      have hbc : Preserves (b*c) (r*d) := by
-        intro t ht
-        have hct : c * (t * (r*d)) ≠ 0 := by
-          rw [← mul_assoc t r] at ht ⊢
-          exact hc (t*r) ht
-        rw [← mul_assoc c t] at hct
-        rw [mul_assoc b c, ← mul_assoc c t]
-        exact hb _ hct
-      have hsub : S.adjoin (c • x) ≤ S.adjoin x :=
-        adjoin_le (S.le_adjoin x) ((S.adjoin x).smul_mem c (S.mem_adjoin x))
-      have hxs : xs.length ≤ zs.length := by
-        refine ih (S := S.adjoin x) (ys := zs) hi.2 (b*c) (r*d) hr hbc ?_
-        intro v hv
-        rw [mul_smul]
-        exact spanFrom_mono hsub zs (hle _ (h v hv))
-      exact hn (hlen ▸ Nat.succ_le_succ hxs)
-
-/-- Strong rank condition. Even in the presence of zero divisors,
-an independent list over S is no longer than a list spanning it over S. -/
+/-- Use the sequential test only on rings. For semirings see IndependentMod.length_le. -/
 theorem IndependentOver.length_le [NontrivialSemiring K] (hi : S.IndependentOver xs)
-    (h : S.spanFrom xs ≤ S.spanFrom ys) : xs.length ≤ ys.length := by
-  refine length_le_scaled (ys := ys) hi 1 1 one_ne_zero ?_ ?_
-  · intro r hr
-    rwa [one_mul]
-  · intro v hv
-    rw [one_smul]
-    exact h hv
+    (h : S.spanFrom xs ≤ S.spanFrom ys) : xs.length ≤ ys.length :=
+  hi.independentMod.length_le h
 
-/-- A basis certifies that this submodule is finite free. -/
+end Subspace
+
+theorem BalancedElimination.preservesOn_iff (c d : K) :
+    PreservesOn c d ↔ (∀ r : K, r*d ≠ 0 → c*(r*d) ≠ 0) := by
+  constructor
+  · intro h r hr
+    have e := h r 0
+    rw [mul_zero, mul_zero, mul_comm d r] at e
+    exact e hr
+  · intro h x y hxy he
+    have eq : (x + -y)*d = d*x + -(d*y) := by
+      rw [mul_comm, mul_add, mul_neg]
+    apply h (x + -y)
+    · rw [eq]
+      exact fun hz => hxy ((add_neg_eq_zero_iff _ _).mp hz)
+    · rw [eq, mul_add, mul_neg, he, add_neg_cancel]
+
+end Ring
+
+namespace Subspace
+section
+variable [Semiring K] [AddCommMonoid V] [Module K V]
+  {S T : Subspace K V} {xs ys : List V}
+
+/-- A basis certifies that this subsemimodule is finite free. -/
 structure IsBasis (S : Subspace K V) (xs : List V) : Prop where
   independent : LinearIndependent K xs
   spans : span K xs = S
 
-theorem IsBasis.mem (h : S.IsBasis xs) (hx : x ∈ xs) : x ∈ S := by
+theorem IsBasis.mem {x : V} (h : S.IsBasis xs) (hx : x ∈ xs) : x ∈ S := by
   rw [← h.spans]
   exact mem_span K hx
 
+/-- Record a basis even when its length is not known to be unique. -/
+def HasDimension (S : Subspace K V) (n : Nat) : Prop :=
+  ∃ xs : List V, S.IsBasis xs ∧ xs.length = n
+
+theorem hasDimension_zero_iff : S.HasDimension 0 ↔ S = bot K V := by
+  constructor
+  · rintro ⟨_ | ⟨x, xs⟩, h, e⟩
+    · exact h.spans.symm
+    · exact False.elim (Nat.succ_ne_zero _ e)
+  · rintro rfl
+    exact ⟨[], ⟨linearIndependent_nil K, rfl⟩, rfl⟩
+
+/-- A natural-number-valued dimension is partial. Reading it from
+existence in Prop uses only a selector for *unique* natural numbers. -/
+def dimension (uc : UniqueChoice.{0}) : PartialMap (Subspace K V) Nat :=
+  PartialMap.ofUnique HasDimension uc
+
+end
+
+section
+variable [CommSemiring K] [AddCommMonoid V] [Module K V]
+  {S T : Subspace K V} {xs ys : List V}
+
 theorem IsBasis.length_le [NontrivialSemiring K] (h : S.IsBasis xs) (hy : S ≤ span K ys) :
     xs.length ≤ ys.length := by
-  apply IndependentOver.length_le (S := bot K V) h.independent
-  change span K xs ≤ span K ys
+  apply h.independent.length_le
   rw [h.spans]
   exact hy
 
@@ -219,12 +155,6 @@ theorem IsBasis.length_eq [NontrivialSemiring K] (h : S.IsBasis xs) (g : S.IsBas
     xs.length = ys.length :=
   Nat.le_antisymm (h.length_le (g.spans ▸ fun {_} hv => hv))
     (g.length_le (h.spans ▸ fun {_} hv => hv))
-
-/-- The finite dimension relation. Over a general commutative ring it
-asserts freeness with a basis of length n. Over the zero ring n need
-not be unique, hence the nontriviality assumption for comparisons. -/
-def HasDimension (S : Subspace K V) (n : Nat) : Prop :=
-  ∃ xs : List V, S.IsBasis xs ∧ xs.length = n
 
 variable {m n : Nat}
 
@@ -242,19 +172,6 @@ theorem HasDimension.mono [NontrivialSemiring K] (hs : S.HasDimension m)
   rw [hy.spans]
   exact h
 
-theorem hasDimension_zero_iff : S.HasDimension 0 ↔ S = bot K V := by
-  constructor
-  · rintro ⟨_ | ⟨x, xs⟩, h, e⟩
-    · exact h.spans.symm
-    · exact False.elim (Nat.succ_ne_zero _ e)
-  · rintro rfl
-    exact ⟨[], ⟨trivial, rfl⟩, rfl⟩
-
-/-- A natural-number-valued dimension is partial. Reading it from
-existence in Prop uses only a selector for *unique* natural numbers. -/
-def dimension (uc : UniqueChoice.{0}) : PartialMap (Subspace K V) Nat :=
-  PartialMap.ofUnique HasDimension uc
-
 theorem dimension_graph [NontrivialSemiring K] (uc : UniqueChoice.{0}) :
     (dimension uc).Graph S n ↔ S.HasDimension n :=
   (PartialMap.graph_ofUnique HasDimension uc S n).trans
@@ -264,11 +181,17 @@ theorem dimension_defined [NontrivialSemiring K] (uc : UniqueChoice.{0}) :
     (dimension uc).Defined S ↔ ∃ n, S.HasDimension n :=
   ⟨fun h => h.exists_witness, fun h => ⟨h, fun {_ _} a b => a.unique b⟩⟩
 
+end
+
+variable [CommRing K] [AddCommMonoid V] [Module K V]
+  {S : Subspace K V} {xs ys : List V} {x : V}
+
 /-- If a vector lies outside the span it can be appended. Only
 stability of scalar equality at zero is needed at this step. -/
 theorem independent_append_of_not_mem [IsField K] (stable : ∀ a : K, ¬ ¬ a = 0 → a = 0)
     (hi : LinearIndependent K xs) (hx : x ∉ span K xs) :
     LinearIndependent K (xs ++ [x]) := by
+  rw [linearIndependent_iff_independentOver] at hi ⊢
   refine independentOver_append.mpr ⟨hi, ?_, trivial⟩
   intro a ha
   refine stable a fun hne => hx ?_
@@ -304,8 +227,7 @@ theorem extend_basis_of_cases [IsField K] (stable : ∀ a : K, ¬ ¬ a = 0 → a
       unfold span
       rw [spanFrom_append]
       exact adjoin_le hxs hx
-    have hl := IndependentOver.length_le (S := bot K V) (xs := xs ++ [x]) (ys := ys)
-      he (fun {_} hv => hgen (hspan hv))
+    have hl := he.length_le (ys := ys) (fun {_} hv => hgen (hspan hv))
     rw [List.length_append] at hl
     exact Nat.not_succ_le_self _ (Nat.le_trans hl hbound)
   | succ fuel ih =>
@@ -342,7 +264,7 @@ theorem extend_basis [IsField K] (em : EM) (hgen : S ≤ span K ys)
 
 theorem exists_dimension_of_le_span [IsField K] (em : EM) (h : S ≤ span K ys) :
     ∃ n, S.HasDimension n := by
-  obtain ⟨xs, hx⟩ := extend_basis em h (xs := []) trivial (span_le (by intro _ hv; cases hv))
+  obtain ⟨xs, hx⟩ := extend_basis em h (xs := []) (linearIndependent_nil K) (span_le (by intro _ hv; cases hv))
   exact ⟨xs.length, xs, hx, rfl⟩
 
 end Subspace
