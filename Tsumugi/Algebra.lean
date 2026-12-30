@@ -1,3 +1,4 @@
+import Tsumugi.Algebra.Quadratic
 import Tsumugi.Algebra.Numbers
 import Tsumugi.Algebra.RealCuts
 import Tsumugi.Algebra.FiniteSum
