@@ -164,7 +164,7 @@ end Laws
 
 /-- An explicit unique selector upgrades the very same ring. This is
 deliberately not an instance. No new equality test is introduced. -/
-def IsField.toField (K : Type u) [CommRing K] [IsField K] (uc : UniqueChoice.{u}) :
+@[instance_reducible] def IsField.toField (K : Type u) [CommRing K] [IsField K] (uc : UniqueChoice.{u}) :
     Field K where
   toCommRing := inferInstance
   zero_ne_one := NontrivialSemiring.zero_ne_one
