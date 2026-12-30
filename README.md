@@ -4,7 +4,7 @@ A mathematics library in Lean 4.37.1 with no Mathlib or external package
 dependency. The aim is to share proofs across different assumptions about
 choice, classical reasoning and determinacy.
 
-[日本語の入門](docs/Guide.ja.md) · [数と線形代数](docs/LinearAlgebra.ja.md) · [実型・複素型のスカラー](docs/RCLike.ja.md) · [定義域と引数順](docs/Definitions.ja.md) · [数値・記法・仕様の監査](docs/Semantics.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
+[日本語の入門](docs/Guide.ja.md) · [数と線形代数](docs/LinearAlgebra.ja.md) · [実解析・複素解析](docs/Analysis.ja.md) · [実型・複素型のスカラー](docs/RCLike.ja.md) · [定義域と引数順](docs/Definitions.ja.md) · [数値・記法・仕様の監査](docs/Semantics.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
 
 ## Start here
 
@@ -46,7 +46,8 @@ and the report to learn what a proof uses.
 | [Tsumugi.Logic](Tsumugi/Logic.lean) | Definitions of principles and proved implications |
 | [Tsumugi.Data.PartialMap](Tsumugi/Data/PartialMap.lean) | Operations with a domain, certified evaluation and optional results when decidable |
 | [Tsumugi.Data.Division](Tsumugi/Data/Division.lean) | Euclidean quotient/remainder and exact division on natural numbers and integers, with proofs or optional values |
-| [Tsumugi.Algebra](Tsumugi/Algebra.lean) | Partial arithmetic, rational and Gaussian rational fields, ordered Dedekind cuts with addition, finite sums |
+| [Tsumugi.Algebra](Tsumugi/Algebra.lean) | Partial arithmetic, rational and Gaussian rational fields, located real and complex rings, domain-checked inverses and square roots, finite sums |
+| [Tsumugi.Analysis](Tsumugi/Analysis.lean) | [Limits and completeness](docs/Analysis.ja.md), monotone convergence, intermediate values, series, real and complex derivatives, tagged Riemann integration and the fundamental theorem |
 | [Tsumugi.Algebra.Quadratic](Tsumugi/Algebra/Quadratic.lean) | [Monic quadratic algebras](docs/Quadratic.ja.md), changes of generator and scalars, field criterion, compatibility with AdjoinI |
 | [Tsumugi.RCLike](Tsumugi/RCLike.lean) | [Classification by products of imaginary directions](docs/RCLike.ja.md), Hermitian forms, frame-independent conjugation, partial lengths and dual maps |
 | [Tsumugi.Linear](Tsumugi/Linear.lean) | Bases, quotients, linear maps, matrices, exact solvers, rank, determinants, eigenspaces and orthogonalization |
@@ -63,6 +64,27 @@ classical instances. Shared modules permit only `propext` and `Quot.sound`
 as transitive axioms. Both classical adapters may also use `Classical.choice`.
 This is a checked property of declarations. The underlying Lean environment
 still provides its usual axioms.
+
+## Distinguish a zero derivative from a missing one
+
+```lean
+import Tsumugi.Analysis
+open Tsumugi
+
+example (z : Complex) : (Complex.deriv (fun w => w*w)).Graph z (z+z) :=
+  Complex.deriv_graph.mpr (hasDerivAt_square z)
+
+example (z : Complex) : ¬ (Complex.deriv AdjoinI.conj).Defined z :=
+  Complex.conj_undefined z
+```
+
+The real numbers are located Dedekind cuts. A rational separation from
+zero suffices to invert a real number. A local field instance can also be
+obtained from explicit excluded middle. Cauchy limits, the rules of
+differentiation and the integral construction use no such instance.
+A uniformly continuous real function on a nondegenerate closed interval
+has an integral primitive with the expected relative derivative, including
+at the endpoints. See the [boundary tests](TsumugiTest/Analysis.lean).
 
 ## Compute with matrices and prove what the result means
 

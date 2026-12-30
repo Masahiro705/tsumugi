@@ -1,3 +1,4 @@
+import Tsumugi.Analysis
 import TsumugiTest.DirectionExamples
 import Tsumugi.RCLike
 import TsumugiTest.Division
@@ -26,6 +27,23 @@ run_cmd do
       let actual ← TsumugiTactic.directAxioms name
       unless actual == expected.qsort Name.lt do
         throwError "{name}: expected {expected}, found {actual}"
+  -- Generic calculus uses neither classical choice nor extensionality.
+  check #[] #[
+    ``HasDerivAt.comp, ``HasDerivWithinAt.unique, ``AdjoinI.cauchyRiemann,
+    ``AdjoinI.not_hasDerivAt_conj, ``Horner.hasDerivAt, ``hasDerivWithinAt_iff_slopeLimit,
+    ``hasDerivWithinAt_iff_factor, ``PartialMap.HasDerivAt.unique]
+  -- Located cuts, their concrete analysis and the logical boundaries of completeness.
+  check #[``propext, ``Quot.sound] #[
+    ``RealCut.LocatedCut.commRing, ``RealCut.LocatedCut.mul_inv, ``RealCut.LocatedCut.sqrt_sq,
+    ``RealCut.LocatedCut.Cauchy.tendsto, ``RealCut.LocatedCut.monotone_converges_iff,
+    ``RealCut.LocatedCut.rationalMonotoneConvergence_iff_lpo, ``RealCut.LocatedCut.all_suprema_iff_em,
+    ``RealCut.LocatedCut.monotoneConvergence_iff_lpo,
+    ``Real.StrictMonoOn.intermediateValue, ``Real.intermediateValue,
+    ``Complex.hasRiemannIntegral_iff, ``Complex.hasSeries_iff,
+    ``Complex.riemannIntegrable_of_uniformContinuous, ``Complex.series_defined_iff,
+    ``Complex.abs_add_le, ``Complex.conj_undefined, ``Real.hasSeries_invSucc_mul,
+    ``Real.hasDerivAt_divide, ``Real.primitive_derivWithin, ``UniformContinuousOn.riemannIntegrable,
+    ``UniformDerivativeOn.hasRiemannIntegral, ``Real.deriv_abs_undefined, ``Real.description]
   -- The definition, classification and generator criterion work over rings
   -- without any Lean axioms. Include positive and negative boundary cases.
   check #[] #[

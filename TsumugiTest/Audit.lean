@@ -1,3 +1,4 @@
+import Tsumugi.Analysis
 import Tsumugi.RCLike
 import TsumugiTest.AuditFixture
 import TsumugiTest.Tactic
@@ -92,3 +93,14 @@ open Tsumugi.RCLike
 #tsumugi_inputs length_graph [UniqueChoice, NonnegSqInjective]
 #tsumugi_inputs nonnegSqInjective_of_cancel [StableZero]
 end
+
+#tsumugi_inputs RealCut.LocatedCut.field [EM]
+#tsumugi_inputs RealCut.LocatedCut.monotoneConvergence_iff_lpo [CountableChoiceOn]
+#tsumugi_inputs RealCut.LocatedCut.Cauchy.tendsto [Filter.NeBot]
+#tsumugi_inputs derivWithin [UniqueDescription]
+#tsumugi_inputs HasDerivWithinAt.unique [Separated, RegularApproach]
+#tsumugi_inputs Real.primitive_derivWithin [UniformContinuousOn]
+#tsumugi_inputs Real.description []
+#tsumugi_inputs Real.intermediateValue [EM, ContinuousOn]
+#tsumugi_inputs Real.intermediateValue_of_located [ContinuousOn, RealCut.LocatedCut.LocatedAbove]
+#tsumugi_inputs Real.StrictMonoOn.intermediateValue [Real.StrictMonoOn, ContinuousOn]

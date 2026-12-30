@@ -1,3 +1,4 @@
+import TsumugiTest.Analysis
 import TsumugiTest.Applications
 import TsumugiTest.Examples
 import TsumugiTest.SetTheory

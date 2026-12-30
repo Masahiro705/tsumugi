@@ -2,6 +2,7 @@ import Tsumugi
 import Tsumugi.Data.PartialMap
 import Tsumugi.Data.Division
 import Tsumugi.Algebra
+import Tsumugi.Analysis
 import Tsumugi.RCLike
 import Tsumugi.Linear
 import Tsumugi.Game

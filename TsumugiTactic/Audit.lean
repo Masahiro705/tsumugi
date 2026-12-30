@@ -112,17 +112,22 @@ private def pathTo (env : Environment) (root ax : Name) : Option (List Name) := 
 subjects into the tactic implementation. Arbitrary predicates still appear
 in the full signature and in the list of binders. -/
 private def category (n : Name) : Option String :=
-  if #[`Tsumugi.EM, `Tsumugi.ZeroCases, `Tsumugi.StableZero,
+  if #[`Tsumugi.EM, `Tsumugi.LPO, `Tsumugi.ZeroCases, `Tsumugi.StableZero,
       `Decidable, `DecidableEq, `DecidablePred].contains n then some "logic"
   else if #[`Tsumugi.AC, `Tsumugi.DC, `Tsumugi.CountableChoice, `Tsumugi.CountableChoiceOn,
       `Tsumugi.CountableChoiceBaire, `Tsumugi.BoolChoice, `Tsumugi.SplitSurjections,
       `Tsumugi.Game.HasSection].contains n then some "choice"
-  else if #[`Tsumugi.UniqueChoice, `Tsumugi.Selector, `Tsumugi.Run].contains n then some "data"
+  else if #[`Tsumugi.UniqueChoice, `Tsumugi.UniqueDescription, `Tsumugi.Selector, `Tsumugi.Run].contains n then some "data"
   else if #[`Tsumugi.RCLike.IsReal, `Tsumugi.RCLike.IsComplex, `Tsumugi.RCLike.IsRCLike,
       `Tsumugi.RCLike.ScalarMap.HasBasis, `Tsumugi.RCLike.Frame,
       `Tsumugi.RCLike.CancelDouble, `Tsumugi.RCLike.NonnegSqInjective,
       `Tsumugi.Conjugation.TraceSeparates, `Tsumugi.AnisotropicSumSquares].contains n then
     some "scalars"
+  else if #[`Tsumugi.Filter.NeBot, `Tsumugi.Separated, `Tsumugi.RegularApproach,
+      `Tsumugi.RealCut.LocatedCut.LocatedAbove, `Tsumugi.RealCut.LocatedCut.Apart,
+      `Tsumugi.Complex.Apart, `Tsumugi.ContinuousOn, `Tsumugi.Real.StrictMonoOn,
+      `Tsumugi.UniformContinuousOn, `Tsumugi.UniformDerivativeOn,
+      `Tsumugi.HasRiemannPrimitiveOn].contains n then some "analysis"
   else if #[`Tsumugi.Game.AD, `Tsumugi.Game.DetOn, `Tsumugi.Game.Determined].contains n then
     some "games"
   else if #[`Tsumugi.SetTheory.Worlds, `Tsumugi.SetTheory.InnerModel, `Tsumugi.SetTheory.ZF,
