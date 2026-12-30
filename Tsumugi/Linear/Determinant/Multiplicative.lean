@@ -100,10 +100,10 @@ theorem zero_of_rows {R : Type u} [Semiring R] {m k : Nat} (A : Matrix R m n) (h
            (congrArg (fun z => w 0 j * z) (congrFun hx j)).trans
              (Tsumugi.mul_zero _))).trans (fsum_zero n)
 
-/-- With decidable scalar equality we can retain a witness. Test the
+/-- With scalar zero cases in Prop we can retain a witness. Test the
 current linear form on each row. If all tests vanish its coefficients
 give a nonzero null vector. Otherwise fix a successful row and recurse. -/
-theorem null_or_rows {R : Type u} [Semiring R] [DecidableEq R] {m k : Nat} (A : Matrix R m n)
+theorem null_or_rows {R : Type u} [Semiring R] [ZeroCases R] {m k : Nat} (A : Matrix R m n)
     {f : (Fin k → Fin n → R) → R} (hf : Alternating f)
     (w : Fin k → Fin n → R) (hw : f w ≠ 0) :
     (∃ x, x ≠ 0 ∧ A.act x = 0) ∨ ∃ s : Fin k → Fin m, f (fun i => A (s i)) ≠ 0 := by
@@ -113,7 +113,7 @@ theorem null_or_rows {R : Type u} [Semiring R] [DecidableEq R] {m k : Nat} (A : 
     exact Or.inr ⟨Fin.elim0, fun h => hw ((congrArg f e).trans h)⟩
   | succ k ih =>
     let t := fun i : Fin k => w i.succ
-    by_cases h : ∀ j : Fin m, f (cons (A j) t) = 0
+    rcases ZeroCases.finite (fun j => f (cons (A j) t)) with h | ⟨j, hj⟩
     · let x := fun j => f (cons (unitVector R j) t)
       refine Or.inl ⟨x, ?_, funext fun j => (hf.head_formula (A j) t).symm.trans (h j)⟩
       intro hx
@@ -124,8 +124,7 @@ theorem null_or_rows {R : Type u} [Semiring R] [DecidableEq R] {m k : Nat} (A : 
         _ = 0 := (congrArg fsum (funext fun j =>
            (congrArg (fun z => w 0 j * z) (congrFun hx j)).trans
              (Tsumugi.mul_zero _))).trans (fsum_zero n)
-    · obtain ⟨j, hj⟩ := Decidable.not_forall.mp h
-      cases ih (hf.rest (A j)) t hj with
+    · cases ih (hf.rest (A j)) t hj with
       | inl hn => exact Or.inl hn
       | inr hs =>
         obtain ⟨s, he⟩ := hs
@@ -182,13 +181,13 @@ theorem det_ne_zero_of_injective [NontrivialSemiring R] (A : Matrix R n n)
 
 /-- A constructive minor alternative over a nontrivial commutative ring.
 The selected minor is only known to be nonzero, not necessarily a unit. -/
-theorem null_or_nonzero_minor [NontrivialSemiring R] [DecidableEq R] {m : Nat}
+theorem null_or_nonzero_minor [NontrivialSemiring R] [ZeroCases R] {m : Nat}
     (A : Matrix R m n) :
     (∃ x, x ≠ 0 ∧ A.act x = 0) ∨ ∃ s : Fin n → Fin m, det (selectRows A s) ≠ 0 :=
   Alternating.null_or_rows A (det_alternating R n) (unitVector R)
     (fun h => one_ne_zero ((det_identity (R := R) n).symm.trans h))
 
-theorem null_vector_of_det_zero [NontrivialSemiring R] [DecidableEq R]
+theorem null_vector_of_det_zero [NontrivialSemiring R] [ZeroCases R]
     (A : Matrix R n n) (h : det A = 0) : ∃ x, x ≠ 0 ∧ A.act x = 0 := by
   cases null_or_nonzero_minor A with
   | inl e => exact e

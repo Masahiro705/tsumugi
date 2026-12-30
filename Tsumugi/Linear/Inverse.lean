@@ -225,7 +225,7 @@ theorem cols_le_rows_of_injective [CommRing K] [NontrivialSemiring K] {A : Matri
     (ys := List.ofFn (unitVector K (n := m))) hi hs
   rwa [List.length_ofFn, List.length_ofFn] at hl
 
-theorem surjective_iff_transpose_injective [CommRing K] [IsField K] [DecidableEq K]
+theorem surjective_iff_transpose_injective [CommRing K] [IsField K] [ZeroCases K]
     (A : Matrix K m n) : Function.Surjective A.act ↔ Function.Injective A.transpose.act := by
   constructor
   · intro h
@@ -335,15 +335,15 @@ theorem det_zero_of_eigenvalue [CommRing K] [IsField K] [StableZero K]
   obtain ⟨x, hx, he⟩ := (eigenvalue_iff_null_vector A a).mp h
   exact det_zero_of_null_vector _ _ hx he
 
-theorem eigenvalue_of_det_zero [CommRing K] [NontrivialSemiring K] [DecidableEq K]
+theorem eigenvalue_of_det_zero [CommRing K] [NontrivialSemiring K] [ZeroCases K]
     (A : Matrix K n n) (a : K) (h : det (shift A a) = 0) : IsEigenvalue A a :=
   (eigenvalue_iff_null_vector A a).mpr (null_vector_of_det_zero _ h)
 
-theorem eigenvalue_iff_det [CommRing K] [IsField K] [DecidableEq K]
+theorem eigenvalue_iff_det [CommRing K] [IsField K] [ZeroCases K]
     (A : Matrix K n n) (a : K) : IsEigenvalue A a ↔ det (shift A a) = 0 :=
   ⟨det_zero_of_eigenvalue A a, eigenvalue_of_det_zero A a⟩
 
-theorem eigenvalue_iff_det_two [CommRing K] [IsField K] [DecidableEq K]
+theorem eigenvalue_iff_det_two [CommRing K] [IsField K] [ZeroCases K]
     (A : Matrix K 2 2) (a : K) : IsEigenvalue A a ↔ det (shift A a) = 0 :=
   eigenvalue_iff_det A a
 

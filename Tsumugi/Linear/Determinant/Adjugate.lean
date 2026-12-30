@@ -227,9 +227,9 @@ theorem det_zero_of_null_vector [StableZero R] (A : Matrix R n n) (x : Fin n →
   obtain ⟨B, hB⟩ := (det_ne_zero_iff A).mp h
   exact hn (injective_of_left_inverse hB.2 (hx.trans A.act_zero.symm))
 
-/-- Branching on scalar equality is used only to find a successful
+/-- Branching in Prop on zero is used only to find a successful
 selection of n rows. The inverse of that minor stays in Prop. -/
-theorem injective_iff_left_inverse [DecidableEq R] {m : Nat} (A : Matrix R m n) :
+theorem injective_iff_left_inverse [ZeroCases R] {m : Nat} (A : Matrix R m n) :
     Function.Injective A.act ↔ ∃ B, mul B A = identity R n := by
   constructor
   · intro hi

@@ -71,12 +71,12 @@ theorem exchange_of_zero_cases [IsField K] (casesZero : ∀ a : K, a = 0 ∨ a �
   exact fun h => spanFrom_le (adjoin_le (S.le_spanFrom ys) hx)
     (fun _ hv => S.mem_spanFrom (hsub.subset hv)) h
 
-/-- Specialization for a scalar type with a decision at zero. -/
-theorem exchange [IsField K] [∀ a : K, Decidable (a = 0)]
+/-- Specialization for a scalar type with zero cases in Prop. -/
+theorem exchange [IsField K] [ZeroCases K]
     (hx : x ∈ S.spanFrom ys) (hn : x ∉ S) :
     ∃ zs : List V, zs.Sublist ys ∧ zs.length + 1 = ys.length ∧
       S.spanFrom ys = (S.adjoin x).spanFrom zs :=
-  exchange_of_zero_cases (fun a => Decidable.em (a = 0)) hx hn
+  exchange_of_zero_cases ZeroCases.cases_zero hx hn
 
 /-!
 ## The strong rank condition over a nontrivial commutative ring

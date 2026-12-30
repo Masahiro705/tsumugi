@@ -254,17 +254,17 @@ theorem inverse2_agrees (uc : UniqueChoice.{u}) (A : Matrix R 2 2) (h : det A �
   (inverse uc).graph_unique ((inverse_graph uc _ _).mpr (inverse2_spec A h))
     ((inverse uc).graph_eval _ _)
 
-local instance [DecidableEq R] (A : Matrix R 2 2) : Decidable (inverse2.Defined A) :=
+local instance (A : Matrix R 2 2) [Decidable (det A = 0)] : Decidable (inverse2.Defined A) :=
   inferInstanceAs (Decidable (det A ≠ 0))
 
-def inverse2? [DecidableEq R] (A : Matrix R 2 2) : Option (Matrix R 2 2) :=
+def inverse2? (A : Matrix R 2 2) [Decidable (det A = 0)] : Option (Matrix R 2 2) :=
   inverse2.value? A
 
-theorem inverse2?_eq_some_iff [DecidableEq R] (A B : Matrix R 2 2) :
+theorem inverse2?_eq_some_iff (A B : Matrix R 2 2) [Decidable (det A = 0)] :
     inverse2? A = some B ↔ IsInverse A B :=
   (inverse2.value?_eq_some_iff A B).trans (inverse2_graph A B)
 
-theorem inverse2?_eq_none_iff [DecidableEq R] (A : Matrix R 2 2) :
+theorem inverse2?_eq_none_iff (A : Matrix R 2 2) [Decidable (det A = 0)] :
     inverse2? A = none ↔ det A = 0 :=
   (inverse2.value?_eq_none_iff A).trans Decidable.not_not
 

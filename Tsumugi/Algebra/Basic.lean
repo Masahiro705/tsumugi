@@ -43,12 +43,31 @@ constructing a global operation. -/
 class IsField (K : Type u) [CommRing K] : Prop extends NontrivialSemiring K where
   exists_inv (a : K) : a ≠ 0 → ∃ b, a * b = 1
 
+/-- A disjunction in Prop. It cannot be used as an algorithmic branch
+returning arbitrary data. -/
+class ZeroCases (K : Type u) [Zero K] : Prop where
+  cases_zero (a : K) : a = 0 ∨ a ≠ 0
+
+instance zeroCasesOfDecidableEq (K : Type u) [Zero K] [DecidableEq K] : ZeroCases K :=
+  ⟨fun a => Decidable.em (a = 0)⟩
+
 /-- Stability at zero suffices for some proofs by contradiction. -/
 class StableZero (K : Type u) [Zero K] : Prop where
   eq_zero {a : K} : ¬¬ a = 0 → a = 0
 
-instance stableZeroOfDecidableEq (K : Type u) [Zero K] [DecidableEq K] : StableZero K :=
-  ⟨fun {_} => Decidable.not_not.mp⟩
+instance stableZeroOfCases (K : Type u) [Zero K] [ZeroCases K] : StableZero K :=
+  ⟨fun {a} h => (ZeroCases.cases_zero a).elim id fun hn => False.elim (h hn)⟩
+
+theorem ZeroCases.finite {K : Type u} [Zero K] [ZeroCases K] {n : Nat} (x : Fin n → K) :
+    (∀ i, x i = 0) ∨ ∃ i, x i ≠ 0 := by
+  induction n with
+  | zero => exact .inl (fun i => Fin.elim0 i)
+  | succ n ih =>
+    rcases ZeroCases.cases_zero (x 0) with h | h
+    · rcases ih (fun i => x i.succ) with t | ⟨i, hi⟩
+      · exact .inl (Fin.forall_fin_succ.mpr ⟨h, t⟩)
+      · exact .inr ⟨i.succ, hi⟩
+    · exact .inr ⟨0, h⟩
 
 /-- Data for division on the nonzero domain. Equality tests remain
 a separate input even when a reciprocal operation is available. -/
