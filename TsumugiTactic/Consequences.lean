@@ -74,6 +74,10 @@ private def rules : Array Rule := #[
   ⟨`Tsumugi.SetTheory.em_of_truth_representation, #[`Tsumugi.SetTheory.BoundedFormulaEM, `Tsumugi.SetTheory.TruthRepresentation], false⟩,
   ⟨`Tsumugi.SetTheory.em_of_external_separation, #[`Tsumugi.SetTheory.EmptySetExists, `Tsumugi.SetTheory.Pairing, `Tsumugi.SetTheory.ExternalSeparation, `Tsumugi.SetTheory.Foundation], false⟩,
   ⟨`Tsumugi.SetTheory.BaireCode.lpo, #[`Tsumugi.SetTheory.BaireCode, `Tsumugi.SetTheory.FormulaEM], false⟩,
+  ⟨`Tsumugi.SetTheory.BaireCode.lpo_universe,
+    #[`Tsumugi.SetTheory.BaireCode, `Tsumugi.SetTheory.BoundedFormulaEM], false⟩,
+  ⟨`Tsumugi.SetTheory.LReal.lpo,
+    #[`WellFounded, `Tsumugi.SetTheory.BaireCode, `Tsumugi.SetTheory.BoundedFormulaEM], false⟩,
   ⟨`Tsumugi.SetTheory.BaireCode.lpo_of_bounded, #[`Tsumugi.SetTheory.BaireCode, `Tsumugi.SetTheory.Transitive, `Tsumugi.SetTheory.AllReals, `Tsumugi.SetTheory.BoundedFormulaEM], false⟩,
   ⟨`Tsumugi.EM.toWEM, #[`Tsumugi.EM], false⟩,
   ⟨`Tsumugi.EM.toLPO, #[`Tsumugi.EM], false⟩]

@@ -80,8 +80,17 @@ theorem BaireCode.lpo_of_bounded (c : BaireCode E) (tr : Transitive E M)
     rw [h] at zero
     exact False.elim (Nat.one_ne_zero zero)
 
+theorem BaireCode.lpo_universe (c : BaireCode E)
+    (logic : BoundedFormulaEM E (UniverseClass U)) : LPO :=
+  c.lpo_of_bounded (transitive_universe E) (fun _ => trivial) logic
+
 theorem BaireCode.lpo (c : BaireCode E) (logic : FormulaEM E (UniverseClass U)) : LPO :=
-  c.lpo_of_bounded (transitive_universe E) (fun _ => trivial) logic.bounded
+  c.lpo_universe logic.bounded
+
+/-- The inner domain also suffices, independently of the outer ZF assumption. -/
+theorem LReal.lpo (wf : _root_.WellFounded E) (c : BaireCode E)
+    (logic : BoundedFormulaEM E (LReal E wf c)) : LPO :=
+  c.lpo_of_bounded (LReal.transitive wf c) (LReal.allReals wf c) logic
 
 theorem Worlds.lpo {wf : _root_.WellFounded E} {c : BaireCode E} (w : Worlds E wf c) : LPO :=
   c.lpo w.outer.toZF.logic

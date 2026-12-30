@@ -25,6 +25,8 @@ run_cmd do
 #tsumugi_check em_of_truth_representation []
 #tsumugi_check BaireCode.lpo_of_bounded [propext]
 #tsumugi_check Worlds.lpo [propext]
+#tsumugi_check LReal.lpo
+#tsumugi_check truthRepresentation_of_external_separation []
 #tsumugi_check AC.toEMAt [propext, Quot.sound]
 #tsumugi_check RealCut.stableZero_iff_em [propext, Quot.sound]
 #tsumugi_check RealCut.zeroCases_iff_em [propext, Quot.sound]
@@ -47,6 +49,8 @@ variable {U : Type u} {E F : MembershipRel U} {M N : Class U}
 
 theorem mixed (_z : ZF E M) (_s : ExternalSeparation E M) : True := trivial
 theorem represented (_z : ZF E M) (_s : TruthRepresentation E M) : True := trivial
+theorem noCodingBridge (_c : BaireCode E) (_z : ZF E M) : True := trivial
+theorem unrepresented (_c : BaireCode E) (_z : ZF F (UniverseClass U)) : True := trivial
 theorem otherDomain (_z : ZF E M) (_s : ExternalSeparation E N) : True := trivial
 theorem otherRelation (_z : ZF E M) (_s : TruthRepresentation F M) : True := trivial
 theorem withReg (_z : IZF E M) (_r : Foundation E M) : True := trivial
@@ -79,10 +83,14 @@ theorem allNormals {G : Type} [Group G] {n : Nat} (_g : HasOrder G n) {x : G} (_
 #tsumugi_consequences withBounded [BoundedFormulaEM]
 #tsumugi_consequences mixed [EM, WEM, LPO, FormulaEM, BoundedFormulaEM]
 #tsumugi_consequences represented [EM, WEM, LPO, FormulaEM, BoundedFormulaEM]
+#tsumugi_consequences noCodingBridge [FormulaEM, BoundedFormulaEM]
+#tsumugi_consequences unrepresented [FormulaEM, BoundedFormulaEM]
 #tsumugi_consequences otherDomain [FormulaEM, BoundedFormulaEM]
 #tsumugi_consequences otherRelation [FormulaEM, BoundedFormulaEM]
 #tsumugi_consequences Worlds.powerGap [LPO, FormulaEM, BoundedFormulaEM]
 #tsumugi_consequences Worlds.ofReflectionIn [LPO, FormulaEM, BoundedFormulaEM]
+#tsumugi_consequences LReal.lpo [LPO, BoundedFormulaEM]
+#tsumugi_consequences BaireCode.lpo_universe [LPO, BoundedFormulaEM]
 #tsumugi_consequences BaireCode.lpo_of_bounded [LPO, BoundedFormulaEM]
 #tsumugi_consequences UniqueChoice.ext []
 #tsumugi_consequences AC.toEMAt [EM, WEM, LPO]
