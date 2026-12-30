@@ -122,6 +122,33 @@ theorem independent_eigenvectors [IsField K] [StableZero K]
 
 end LinearMap
 
+/-- For a fixed field, the universal uniqueness statement for arbitrary
+modules is equivalent to stability at zero. Indexing a product by the
+proofs of a = 0 detects the difference between nonzero and exhibiting a
+nonzero coordinate. -/
+theorem LinearMap.eigenvalue_unique_iff_stableZero (K : Type u) [CommRing K] [IsField K] :
+    (∀ (V : Type u) [AddCommGroup V] [Module K V] (f : LinearMap K V V)
+      (x : V) (a b : K), f.IsEigenvector a x → f.IsEigenvector b x → a = b) ↔
+    StableZero K := by
+  constructor
+  · intro h
+    constructor
+    intro a hnn
+    let I := { _t : Unit // a = 0 }
+    let x : I → K := fun _ => 1
+    have hn : x ≠ 0 := fun e => hnn fun ha => one_ne_zero (K := K) (congrFun e ⟨(), ha⟩)
+    let f : LinearMap K (I → K) (I → K) := 0
+    have h1 : f.IsEigenvector a x := by
+      refine ⟨hn, ?_⟩
+      funext i
+      change (0 : K) = a * 1
+      rw [mul_one]
+      exact i.property.symm
+    exact h (I → K) f x a 0 h1 ⟨hn, (zero_smul (R := K) x).symm⟩
+  · intro hs V _ _ f x a b h k
+    letI : StableZero K := hs
+    exact f.eigenvalue_unique h k
+
 namespace Matrix
 variable {K : Type u} {n : Nat}
 

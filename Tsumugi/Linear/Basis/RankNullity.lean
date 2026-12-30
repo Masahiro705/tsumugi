@@ -1,4 +1,4 @@
-import Tsumugi.Linear.Basis.Dimension
+import Tsumugi.Linear.Basis.Comparison
 
 /-!
 # Rank and nullity
@@ -128,34 +128,6 @@ theorem rank_nullity_of_finite [IsField K] (em : EM) {n : Nat} (hn : (top K V).H
     (show f.ker ≤ span K xs from fun {_} _ => h trivial)
   obtain ⟨r, hr⟩ := exists_dimension_of_le_span em (f.range_le_span_map h)
   exact ⟨k, r, hk, hr, f.rank_nullity ⟨xs, hx, rfl⟩ hk hr⟩
-
-/-- Equal finite dimensions make injectivity equivalent to surjectivity.
-The two spaces and their universes need not coincide. -/
-theorem injective_iff_surjective_of_dimension_eq [IsField K] (em : EM) {n : Nat}
-    (hv : (top K V).HasDimension n) (hw : (top K W).HasDimension n) :
-    Function.Injective f ↔ Function.Surjective f := by
-  rw [f.injective_iff_ker_eq_bot, f.surjective_iff_range_eq_top]
-  obtain ⟨k, r, hk, hr, e⟩ := f.rank_nullity_of_finite em hv
-  constructor
-  · intro he
-    have hk0 := hk.unique (hasDimension_zero_iff.mpr he)
-    rw [hk0, Nat.zero_add] at e
-    obtain ⟨xs, hx, hl⟩ := hr
-    obtain ⟨ys, hy, hly⟩ := hw
-    have hgen : top K W ≤ span K ys := by rw [hy.spans]; exact fun {_} h => h
-    obtain ⟨zs, hz⟩ := extend_basis em hgen hx.independent (fun {_} _ => trivial)
-    have hlen := (hz.length_eq hy).trans hly
-    rw [List.length_append, hl, e] at hlen
-    have hnil : zs = [] := List.length_eq_zero_iff.mp (Nat.add_left_cancel hlen)
-    rw [hnil, List.append_nil] at hz
-    exact hx.spans.symm.trans hz.spans
-  · intro he
-    rw [he] at hr
-    have hrn := hr.unique hw
-    rw [hrn] at e
-    have hk0 : k = 0 := Nat.add_right_cancel (e.symm.trans (Nat.zero_add n).symm)
-    rw [hk0] at hk
-    exact hasDimension_zero_iff.mp hk
 
 end LinearMap
 end Tsumugi

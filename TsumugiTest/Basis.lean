@@ -29,26 +29,26 @@ example (K : Type u) [Field K] {n : Nat} (x : Fin n → K) (uc : UniqueChoice.{u
     ((standard_basis K n).coordinates uc).Graph x x :=
   ((standard_basis K n).coordinates_graph uc x x).mpr (Matrix.standard_expansion x)
 
-example (K : Type u) [Field K] {n : Nat} (em : EM) (A : Matrix K n n) :
+example (K : Type u) [CommRing K] [IsField K] {n : Nat} (A : Matrix K n n) :
     Function.Injective A.toLinearMap ↔ Function.Surjective A.toLinearMap :=
-  A.toLinearMap.injective_iff_surjective_of_dimension_eq em
+  A.toLinearMap.injective_iff_surjective_of_dimension_eq
     (hasDimension_fin K n) (hasDimension_fin K n)
 
 /-- Discarding the first coordinate has rank n, even for n = 0. -/
-def dropFirst (K : Type u) [Field K] (n : Nat) :
+def dropFirst (K : Type u) [CommRing K] (n : Nat) :
     LinearMap K (Fin (n+1) → K) (Fin n → K) where
   toFun x i := x i.succ
   map_add _ _ := rfl
   map_smul _ _ := rfl
 
-theorem dropFirst_rank (K : Type u) [Field K] (n : Nat) :
+theorem dropFirst_rank (K : Type u) [CommRing K] (n : Nat) :
     (dropFirst K n).range.HasDimension n := by
   have h : Function.Surjective (dropFirst K n) :=
     fun y => ⟨Fin.cases (motive := fun _ => K) 0 y, rfl⟩
   rw [(dropFirst K n).surjective_iff_range_eq_top.mp h]
   exact hasDimension_fin K n
 
-theorem dropFirst_nullity (K : Type u) [Field K] (n : Nat) :
+theorem dropFirst_nullity (K : Type u) [CommRing K] (n : Nat) :
     (dropFirst K n).ker.HasDimension 1 := by
   let e : Fin (n+1) → K := Fin.cases (motive := fun _ => K) 1 (fun _ => 0)
   refine ⟨[e], ⟨⟨?_, trivial⟩, ?_⟩, rfl⟩
@@ -71,7 +71,7 @@ theorem dropFirst_nullity (K : Type u) [Field K] (n : Nat) :
       | succ i =>
         exact (congrFun ((dropFirst K n).mem_ker x |>.mp hx) i).trans (mul_zero (x 0)).symm
 
-theorem dropFirst_sum (K : Type u) [Field K] (n : Nat) : n + 1 = 1 + n :=
+theorem dropFirst_sum (K : Type u) [CommRing K] [NontrivialSemiring K] (n : Nat) : n + 1 = 1 + n :=
   (dropFirst K n).rank_nullity (hasDimension_fin K (n + 1))
     (dropFirst_nullity K n) (dropFirst_rank K n)
 
