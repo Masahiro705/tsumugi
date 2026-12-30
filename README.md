@@ -4,7 +4,7 @@ A mathematics library in Lean 4.37.1 with no Mathlib or external package
 dependency. The aim is to share proofs across different assumptions about
 choice, classical reasoning and determinacy.
 
-[日本語の入門](docs/Guide.ja.md) · [数と線形代数](docs/LinearAlgebra.ja.md) · [実解析・複素解析](docs/Analysis.ja.md) · [実型・複素型のスカラー](docs/RCLike.ja.md) · [定義域と引数順](docs/Definitions.ja.md) · [数値・記法・仕様の監査](docs/Semantics.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
+[日本語の入門](docs/Guide.ja.md) · [基礎群論と Sylow の定理](docs/Group.ja.md) · [数と線形代数](docs/LinearAlgebra.ja.md) · [実解析・複素解析](docs/Analysis.ja.md) · [実型・複素型のスカラー](docs/RCLike.ja.md) · [定義域と引数順](docs/Definitions.ja.md) · [数値・記法・仕様の監査](docs/Semantics.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
 
 ## Start here
 
@@ -47,6 +47,7 @@ and the report to learn what a proof uses.
 | [Tsumugi.Data.PartialMap](Tsumugi/Data/PartialMap.lean) | Operations with a domain, certified evaluation and optional results when decidable |
 | [Tsumugi.Data.Division](Tsumugi/Data/Division.lean) | Euclidean quotient/remainder and exact division on natural numbers and integers, with proofs or optional values |
 | [Tsumugi.Algebra](Tsumugi/Algebra.lean) | Partial arithmetic, rational and Gaussian rational fields, located real and complex rings, domain-checked inverses and square roots, finite sums |
+| [Tsumugi.Group](Tsumugi/Group.lean) | [Groups and actions](docs/Group.ja.md), quotient groups, all three isomorphism theorems, subgroup correspondence, Cayley, conjugacy, class equation, Cauchy and finite Sylow theory |
 | [Tsumugi.Analysis](Tsumugi/Analysis.lean) | [Limits and completeness](docs/Analysis.ja.md), monotone convergence, intermediate values, series, real and complex derivatives, tagged Riemann integration and the fundamental theorem |
 | [Tsumugi.Algebra.Quadratic](Tsumugi/Algebra/Quadratic.lean) | [Monic quadratic algebras](docs/Quadratic.ja.md), changes of generator and scalars, field criterion, compatibility with AdjoinI |
 | [Tsumugi.RCLike](Tsumugi/RCLike.lean) | [Classification by products of imaginary directions](docs/RCLike.ja.md), Hermitian forms, frame-independent conjugation, partial lengths and dual maps |
@@ -64,6 +65,32 @@ classical instances. Shared modules permit only `propext` and `Quot.sound`
 as transitive axioms. Both classical adapters may also use `Classical.choice`.
 This is a checked property of declarations. The underlying Lean environment
 still provides its usual axioms.
+
+## Prove Sylow existence and compute a subgroup
+
+Use `HasOrder G n` to reason from a finite cardinality in `Prop`. With
+a duplicate-free `Listing G` and decidable equality, `Listing.sylow` can
+also return an actual subgroup with its certificate.
+
+```lean
+import Tsumugi.Group
+
+open Tsumugi
+
+example {G : Type} [Group G] {n p : Nat} (hp : Prime p) (g : HasOrder G n) :
+    ∃ P : Subgroup G, P.IsSylow p :=
+  Subgroup.sylow_exists hp g
+
+example {G : Type} [Group G] [DecidableEq G] (c : Listing G)
+    (g : c.values.length = 6) : {P : Subgroup G // P.IsSylow 2} :=
+  c.sylow (a := 1) (m := 3) (by decide) g (by decide)
+```
+
+The [triangle example](TsumugiTest/Group.lean) checks the two Sylow
+counts in S₃ and identifies the computed subgroups. The
+[guide](docs/Group.ja.md) explains the subset proof, its logical inputs,
+and why requiring every normal subgroup of a nontrivial finite group to
+admit a finite enumeration would already imply excluded middle.
 
 ## Distinguish a zero derivative from a missing one
 
@@ -319,4 +346,5 @@ or consistency theorem is claimed.
 | Why does choosing from subsets of two points imply EM? | [Diaconescu](Tsumugi/Logic/Diaconescu.lean) |
 | How do I use EM without general choice? | [Excluded middle](Tsumugi/Logic/ExcludedMiddle.lean), [Least witnesses](Tsumugi/Data/Nat/Least.lean) |
 | Where can AC and restricted determinacy meet? | [Compatibility](Tsumugi/Game/Compatibility.lean), [Request games](Tsumugi/Game/CountableChoice.lean) |
+| Why does the subset action produce a subgroup of each prime power order dividing the group order? | [Binomial arithmetic](Tsumugi/Group/Prime.lean), [Existence](Tsumugi/Group/SylowExistence.lean), [Counting](Tsumugi/Group/Sylow.lean) |
 | Which declarations are audited? | [Module policy](TsumugiTest/Policy.lean), [Exact checks](TsumugiTest/Axioms.lean) |

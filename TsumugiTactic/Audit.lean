@@ -128,6 +128,10 @@ private def category (n : Name) : Option String :=
       `Tsumugi.Complex.Apart, `Tsumugi.ContinuousOn, `Tsumugi.Real.StrictMonoOn,
       `Tsumugi.UniformContinuousOn, `Tsumugi.UniformDerivativeOn,
       `Tsumugi.HasRiemannPrimitiveOn].contains n then some "analysis"
+  else if #[`Tsumugi.Prime, `Tsumugi.HasOrder, `Tsumugi.HasSize, `Tsumugi.Cover,
+      `Tsumugi.Listing, `Tsumugi.Subgroup.Normal, `Tsumugi.Subgroup.Normalizes,
+      `Tsumugi.Subgroup.IsPGroup, `Tsumugi.Subgroup.IsSylow, `Tsumugi.Group.HasPeriod,
+      `Tsumugi.Action.Invariant].contains n then some "groups"
   else if #[`Tsumugi.Game.AD, `Tsumugi.Game.DetOn, `Tsumugi.Game.Determined].contains n then
     some "games"
   else if #[`Tsumugi.SetTheory.Worlds, `Tsumugi.SetTheory.InnerModel, `Tsumugi.SetTheory.ZF,

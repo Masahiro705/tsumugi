@@ -1,3 +1,4 @@
+import Tsumugi.Group
 import Tsumugi.Analysis
 import TsumugiTest.DirectionExamples
 import Tsumugi.RCLike
@@ -180,3 +181,18 @@ run_cmd do
     ``SetTheory.Worlds.notAC, ``SetTheory.Worlds.notAD, ``SetTheory.Worlds.outerPowerOutside,
     ``TsumugiTest.SetTheory.Sample.fromSection, ``TsumugiTest.SetTheory.twoDomains]
   check #[``propext, ``Quot.sound, ``Classical.choice] #[``TsumugiTest.standardDomains]
+  check #[] #[``Group.mul_inv, ``GroupHom.ker_normal]
+  check #[``propext] #[``Prime.not_dvd_scaled_choose]
+  check #[``propext, ``Quot.sound] #[
+    ``Subgroup.normal_iff_mul_congr, ``GroupHom.firstIso, ``Subgroup.Normalizes.secondIso,
+    ``Subgroup.thirdIso, ``Subgroup.correspondence, ``Action.orbit_stabilizer,
+    ``Action.card_orbit_stabilizer, ``Subgroup.class_equation, ``Subgroup.exists_prime_power,
+    ``Subgroup.sylow_exists, ``Subgroup.sylow_conjugate, ``Subgroup.sylow_count,
+    ``Subgroup.isSylow_iff_maximal, ``Subgroup.all_normal_sizes_iff_em,
+    ``Group.cauchy, ``Group.HasPeriod.cyclic_size, ``Group.pow_order, ``Group.order_spec,
+    ``GroupHom.first_inverse_spec, ``Listing.sylow_spec, ``Listing.nodup_subgroups,
+    ``Listing.mem_subgroups]
+  check #[``Quot.sound] #[``Action.cayley, ``Action.cayleyInverse]
+  check #[``propext, ``Quot.sound] #[
+    ``Subgroup.thirdInverse, ``Subgroup.core_eq_iff, ``Action.faithful_iff_ker,
+    ``Action.stabilizer_act, ``primeTest_iff, ``Listing.sylow, ``Listing.sylow_conjugate]

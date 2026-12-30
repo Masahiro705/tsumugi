@@ -1,3 +1,4 @@
+import Tsumugi.Group
 import Tsumugi.Analysis
 import Tsumugi.RCLike
 import TsumugiTest.AuditFixture
@@ -104,3 +105,21 @@ end
 #tsumugi_inputs Real.intermediateValue [EM, ContinuousOn]
 #tsumugi_inputs Real.intermediateValue_of_located [ContinuousOn, RealCut.LocatedCut.LocatedAbove]
 #tsumugi_inputs Real.StrictMonoOn.intermediateValue [Real.StrictMonoOn, ContinuousOn]
+
+#tsumugi_inputs GroupHom.firstIso []
+#tsumugi_inputs GroupIso.inverse [UniqueDescription]
+#tsumugi_inputs GroupHom.firstInverse [DecidableEq, Cover]
+#tsumugi_inputs Subgroup.Normalizes.secondIso [Subgroup.Normalizes]
+#tsumugi_inputs Subgroup.thirdIso [Subgroup.Normal, Subgroup.Normal]
+#tsumugi_inputs Subgroup.correspondence [Subgroup.Normal]
+#tsumugi_inputs Action.orbit_stabilizer []
+#tsumugi_inputs Subgroup.all_normal_sizes_iff_em [HasOrder]
+#tsumugi_inputs Group.order_spec [DecidableEq, HasOrder]
+#tsumugi_inputs Group.cauchy [Prime, HasOrder]
+#tsumugi_inputs Subgroup.sylow_exists [Prime, HasOrder]
+#tsumugi_inputs Subgroup.sylow_conjugate [Subgroup.IsSylow, Subgroup.IsSylow]
+#tsumugi_inputs Subgroup.sylow_count [Prime, HasOrder]
+#tsumugi_inputs Listing.sylow_spec [DecidableEq, Listing, Prime]
+#tsumugi_inputs Subgroup.thirdInverse [Subgroup.Normal, Subgroup.Normal]
+#tsumugi_inputs Action.cayleyInverse []
+#tsumugi_inputs Listing.sylow [DecidableEq, Listing, Prime]

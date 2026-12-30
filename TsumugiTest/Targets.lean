@@ -1,3 +1,4 @@
+import Tsumugi.Group
 import Tsumugi
 import Tsumugi.Data.PartialMap
 import Tsumugi.Data.Division
