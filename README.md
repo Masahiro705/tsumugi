@@ -68,7 +68,7 @@ still provides its usual axioms.
 import Tsumugi.Linear
 open Tsumugi
 
-example {K : Type} [Field K] {n : Nat} (A : Matrix K n n) :
+example {K : Type} [CommRing K] [IsField K] {n : Nat} (A : Matrix K n n) :
     A.det ≠ 0 ↔ ∃ B, Matrix.IsInverse A B :=
   Matrix.det_ne_zero_iff A
 
@@ -78,11 +78,25 @@ example : (singular.solve? (fun _ => 1)).isSome := by decide
 example : singular.rank = 1 := by decide
 ```
 
-The determinant criterion works over any field. The algorithms take a
-decision procedure for scalar equality. Abstract finite dimension is a
-proposition witnessed by a basis. See the [Japanese guide](docs/LinearAlgebra.ja.md)
-for the hypotheses, examples and comparison with Mathlib v4.37.1.
-Run `lake build TsumugiTest.LinearAlgebra` for these regression tests.
+Three levels keep the mathematical assumptions explicit.
+
+1. `[CommRing K] [IsField K]` gives the field laws in `Prop`. It suffices for
+   the determinant criterion and the equivalence of injectivity and
+   surjectivity in equal finite dimensions.
+2. `[Field K]` supplies an inverse operation on nonzero inputs.
+   `IsField.toField K uc` builds one with explicit unique choice.
+3. `[Field K] [DecidableEq K]` supports branching algorithms such as
+   elimination and computation of rank.
+
+A disjunction about zero in `Prop` suffices for existence of finite matrix
+ranks. For arbitrary subspaces, even finite dimensionality of every subspace
+of the line is equivalent to excluded middle. With bases already given,
+rank-nullity works over every nontrivial commutative ring.
+
+See the [Japanese guide](docs/LinearAlgebra.ja.md) and the
+[theorem-by-theorem assumptions audit](docs/LinearAssumptions.ja.md).
+Run `lake build TsumugiTest.LinearAlgebra` for regression tests and
+`sh scripts/check.sh` for the full audit.
 
 ## Check a proof as you write it
 

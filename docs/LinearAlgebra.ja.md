@@ -28,7 +28,7 @@ example : (A.solve? (fun i => if i = 0 then 1 else 0)).isNone := by decide
 | 自然数・整数・有理数・ガウス有理数 | [Tsumugi.Algebra.Numbers](../Tsumugi/Algebra/Numbers.lean) | [分数の等号](../Tsumugi/Algebra/Numbers/Fractions.lean)、[順序と床関数](../Tsumugi/Algebra/Numbers/Order.lean) |
 | デデキント切断 | [Tsumugi.Algebra.RealCuts](../Tsumugi/Algebra/RealCuts.lean) | [上限と下限](../Tsumugi/Algebra/RealCuts/Sup.lean)、[加法逆元の条件](../Tsumugi/Algebra/RealCuts/Located.lean) |
 | 代数構造と有限和 | [Tsumugi.Algebra](../Tsumugi/Algebra.lean) | [体と除法](../Tsumugi/Algebra/Basic.lean)、[二重和の交換](../Tsumugi/Algebra/FiniteSum.lean) |
-| 部分空間と基底 | [Tsumugi.Linear.Basis](../Tsumugi/Linear/Basis.lean) | [交換補題](../Tsumugi/Linear/Basis/Dimension.lean)、[座標](../Tsumugi/Linear/Basis/Coordinates.lean) |
+| 部分空間と基底 | [Tsumugi.Linear.Basis](../Tsumugi/Linear/Basis.lean) | [基底の長さ](../Tsumugi/Linear/Basis/Dimension.lean)、[座標](../Tsumugi/Linear/Basis/Coordinates.lean) |
 | 商空間と直和 | [Tsumugi.Linear.Quotient](../Tsumugi/Linear/Quotient.lean) | [第一同型定理](../Tsumugi/Linear/Quotient/Isomorphism.lean)、[グラスマンの公式](../Tsumugi/Linear/Quotient/Grassmann.lean) |
 | 計算と証明を併用する線形代数 | [Tsumugi.Linear](../Tsumugi/Linear.lean) | [消去法](../Tsumugi/Linear/Solve.lean)、[階数](../Tsumugi/Linear/Rank.lean)、[固有空間](../Tsumugi/Linear/Eigen.lean)、[直交化](../Tsumugi/Linear/Orthogonal.lean) |
 
@@ -98,7 +98,23 @@ example : (∀ x : RealCut, ∃ y, x + y = 0) ↔ EM := all_invertible_iff_em
 
 ## 5　線形独立から次元まで
 
-$K$ 上のベクトル空間 $V$ は `[Field K] [AddCommGroup V] [Module K V]` で表す。`VectorSpace K V` はこの状況で使う `Module K V` の別名である。加法とスカラー倍を保つ写像が線形写像であり、零を保つことは零スカラーの作用から従う。分配法則だけで十分な計算には半環を使える。
+### 体の性質、逆元の値、計算に使う判定
+
+$K$ 上のベクトル空間を表すには `[CommRing K] [IsField K] [AddCommGroup V] [Module K V]` で足りる。`VectorSpace K V` はこの状況での `Module K V` の別名である。線形写像が零を保つことは零スカラーの作用から従う。この議論は半環上の半加群でも通る。
+
+| 段階 | Lean で渡すもの | できること |
+| --- | --- | --- |
+| 1　体であるという命題 | `[CommRing K] [IsField K]` | $0\ne1$ と、非零の各 $a$ について $ab=1$ を満たす $b$ の存在を使う。逆元の一意性も証明できる |
+| 2　非零元の逆元を返す操作 | `[Field K]` | `Field.inv a ha` を式に書ける。ここで `ha : a ≠ 0` が必要になる |
+| 3　判定付きの操作 | `[Field K] [DecidableEq K]` | ピボットを探し、階数や解の表示をデータとして返せる。実行には各操作の計算できる実装を使う |
+
+上の段階を必要に応じて使い分ける。段階2から1は自動で得られる。1から2へ進むときは `IsField.toField K uc` に一意選択を明示的に渡す。この方法で得る逆元は、既に逆元の実装がある場合に元の値と一致する。この一致を証明したのが `Field.inv_agrees` である。一意選択自体は計算方法を与えない。
+
+零に関する論理的な条件は独立に指定する。等号判定があれば、任意の $a$ について $a=0\lor a\ne0$ が従う（`ZeroCases`）。そこから $\neg\neg(a=0)\Rightarrow a=0$ も従う（`StableZero`）。この含意を逆向きに使う型クラスの登録はない。たとえば第1段階に `ZeroCases` を加えれば、全解の表示が存在することを命題として証明できる。
+
+[定理ごとの仮定と公理の対照表](LinearAssumptions.ja.md) に全モジュールの見直し結果を載せた。
+
+### 線形独立と座標
 
 ベクトルを一つずつ足すとき、部分空間 $S$ に $x$ を加えてできる部分空間は、$ax+z$（$z\in S$）の全体になる。新しい $x$ に対して $ax\in S\Rightarrow a=0$ を課し、これをリストの順に繰り返す。既に入っているベクトルを重ねるとこの検査で落ちる。リストを集合に変換して重複を落とすことはない。
 
@@ -110,21 +126,25 @@ $$
 
 が単射であることと同値になる。像は `span_eq_range` によって生成空間と一致する。したがって基底には座標の存在と一意性が備わる。`IsBasis.uniqueCoordinates` は存在と一意性を命題として返す。抽象空間でその命題から座標の値を得る `IsBasis.coordinates` は一意選択を引数に取る。
 
-交換補題で生成元を実際に一つ外すときには、候補の係数が零か判定する。一方、独立なリストの長さが生成リストの長さ以下であるという主張では、比較対象が自然数である。比較が失敗したと仮定して矛盾を導けばよい。この二つの証明を分けた結果、**基底の長さの一意性にはスカラーの等号判定すら要らない**。
+交換補題で生成元を一つ外すとき、`Subspace.exchange` は体の性質と係数の零・非零の場合分けを使う。**基底の長さの一意性は、零因子のある環を含む任意の非自明な可換環で成り立つ。** ここでは係数で割れないため別の証明が要る。
+
+長さの比較に反例があると仮定し、非零の $d$ を保ちながら生成元を減らす。候補の係数 $b$ が $d$ のある非零倍を零にするなら、その倍を関係式に掛けて当該項を消せる。消した先で矛盾すれば、$b$ は $d$ の非零倍を必ず非零に保つ。そこで $b$ を掛けた関係式を使って比較を続ける。[証明の本体](../Tsumugi/Linear/Basis/Dimension.lean) は `scaled_exchange` と `length_le_scaled` で、途中の分岐を計算する必要がない。
+
+環上の `HasDimension S n` は「$S$ に長さ $n$ の基底がある」という意味で、有限自由性を含む。一般の有限生成加群が自由とは限らない。零環ではどのベクトルも零であり、空リストと零ベクトル一つのリストがともに基底になる。`dimension_unique_iff_nontrivial` は、基底の長さの一意性からも $0\ne1$ が従うと示す。
 
 ### 零次元と無限次元をどう区別するか
 
-数列全体 $K^{\mathbb N}$ に長さ $n$ の基底があると仮定する。最初の $n+1$ 項への射影は全射である。任意の $n+1$ 項の後ろに零を並べればよいからである。ところが全射ならその基底の像が $K^{n+1}$ を生成する。交換補題から $n+1\le n$ となり矛盾する。この議論に無限基底の存在定理は要らない。
+数列全体 $K^{\mathbb N}$ に長さ $n$ の基底があると仮定する。最初の $n+1$ 項への射影は全射である。任意の $n+1$ 項の後ろに零を並べればよいからである。ところが全射ならその基底の像が $K^{n+1}$ を生成する。非自明な可換環上の長さの比較から $n+1\le n$ となり矛盾する。この議論に無限基底の存在定理は要らない。
 
 ```lean
 import Tsumugi.Linear.Basis
 open Tsumugi Tsumugi.Subspace
 
-example {K : Type} [Field K] (uc : UniqueChoice.{0}) :
+example {K : Type} [CommRing K] [NontrivialSemiring K] (uc : UniqueChoice.{0}) :
     (dimension uc).Graph (top K (Fin 0 → K)) 0 :=
   (dimension_graph uc).mpr (hasDimension_fin K 0)
 
-example {K : Type} [Field K] (uc : UniqueChoice.{0}) :
+example {K : Type} [CommRing K] (uc : UniqueChoice.{0}) :
     ¬ (dimension uc).Defined (top K (Nat → K)) :=
   dimension_undefined_sequences K uc
 ```
@@ -133,19 +153,20 @@ example {K : Type} [Field K] (uc : UniqueChoice.{0}) :
 
 | 目標 | 証明に渡す情報 | なぜそれで足りるか |
 | --- | --- | --- |
-| 階数・退化次数定理 `LinearMap.rank_nullity` | 定義域・核・像の各次元 | 像の有限基底の原像を一つずつ存在命題の中で取り、核の基底の後ろに並べる |
-| `rank_nullity_of_finite` | 定義域の次元と `EM` | 任意の部分空間に対し、現在の生成空間の外に元が残っているか場合分けする |
-| `Matrix.rank_nullity` | `[DecidableEq K]` | 有限行列では連立方程式で生成空間への所属を判定でき、核と像の基底が実際に計算できる |
+| 階数・退化次数定理 `LinearMap.rank_nullity` | 非自明な可換環と定義域・核・像の各次元 | 像の有限基底の原像を一つずつ存在命題の中で取り、核の基底の後ろに並べる |
+| `rank_nullity_of_finite` | `IsField` と定義域の次元、`EM` | 任意の部分空間に対し、現在の生成空間の外に元が残っているか場合分けする |
+| `Matrix.exists_rank_nullity` | `IsField` と命題としての零・非零の場合分け | 有限個のピボットの選択をすべて存在命題の中で行う |
+| `Matrix.rank_nullity` | `[Field K] [DecidableEq K]` | 有限行列では連立方程式で生成空間への所属を判定でき、核と像の基底が実際に計算できる |
 | 第一同型定理 `first_isomorphism` | 可換環上の線形写像 | $[x]\mapsto f(x)$ の線形性と全単射性を証明する。代表元を選ぶ関数は不要 |
 | 逆の向きの線形写像 `firstIsoInv` | `UniqueChoice` | 原像の元を一つに決める必要はない。一意に決まる剰余類を取り出せばよい |
-| グラスマンの公式 `dimension_sum_inter_eq` | 二空間、和、共通部分の各次元 | $S\times T\to S+T$ の加法写像の核が $(x,-x)$ の全体であることを使う |
+| グラスマンの公式 `dimension_sum_inter_eq` | 非自明な可換環と二空間、和、共通部分の各次元 | $S\times T\to S+T$ の加法写像の核が $(x,-x)$ の全体であることを使う |
 
 ```lean
 import Tsumugi.Linear
 open Tsumugi
 open Tsumugi.Subspace
 
-example {K V W : Type} [Field K] [AddCommGroup V] [AddCommGroup W]
+example {K V W : Type} [CommRing K] [NontrivialSemiring K] [AddCommGroup V] [AddCommGroup W]
     [Module K V] [Module K W] (f : LinearMap K V W) {n k r : Nat}
     (hn : (top K V).HasDimension n) (hk : f.ker.HasDimension k)
     (hr : f.range.HasDimension r) : n = k + r :=
@@ -154,6 +175,14 @@ example {K V W : Type} [Field K] [AddCommGroup V] [AddCommGroup W]
 example {K : Type} [Field K] [DecidableEq K] {m n : Nat} (A : Matrix K m n) :
     A.rank + A.nullity = n := A.rank_nullity
 ```
+
+### 有限行列と抽象的な部分空間の差
+
+体 $K$ を一つ固定する。すべての有限行列に階数が存在すれば、行列 $(a)$ の像が零次元か否かで $a=0$ と $a\ne0$ を場合分けできる。逆にこの場合分けがあれば、消去法を存在命題の中で実行できる。したがって全行列の階数の存在も、全連立方程式系について矛盾か全解表示のいずれかが存在することも、ちょうど `ZeroCases` の内容と同値になる。
+
+ところが、任意の命題 $P$ を使って直線上の部分空間 $S_P=\{x\mid x=0\lor P\}$ を作れる。基底が空なら $P$ は偽であり、空でなければ先頭の非零元から $P$ が従う。よって直線の全部分空間が有限基底を持つという主張だけで排中律が従う。商写像 $K\to K/S_P$ の核は $S_P$ なので、終域を任意に取る場合の核と像の次元の存在にも同じ問題が現れる。[逆向きも含む証明](../Tsumugi/Linear/Logic.lean) を参照。
+
+一方、両空間の次元が同じ有限値と分かっていれば、[有限個の基底ベクトルの像から表現行列を作れる](../Tsumugi/Linear/Basis/Comparison.lean)。全射なら単射という向きは可換環で成立し、体なら逆も成り立つ。以前の呼び出し `f.injective_iff_surjective_of_dimension_eq em hv hw` から `em` を外して使える。
 
 この表は各実装の仮定を述べている。より弱い仮定で証明できないという最小性の主張は、切断の例のように逆向きの含意まで証明した場合に限る。
 
@@ -183,7 +212,7 @@ example {K : Type} [Field K] [DecidableEq K] {m n : Nat} (A : Matrix K m n) :
     A.transpose.rank = A.rank := A.rank_transpose
 ```
 
-行階数と列階数の一致には、像の基底を列に並べた $B$、元の列の座標を並べた $C$ による分解 $A=BC$ を使う。すると $A^t=C^tB^t$ の像の次元は $C^t$ の列数以下である。転置を二度施して逆の不等式も得る。階数 0 も同じ議論に含まれる。
+`A.HasRank r` は、像が長さ $r$ の基底をもつという命題である。非自明な可換環上で像と転置の像がともに有限自由なら、`Matrix.HasRank.transpose_eq` が両者の階数の一致を証明する。計算した階数については `Matrix.rank_transpose` がこれを適用する。証明には、像の基底を列に並べた $B$、元の列の座標を並べた $C$ による分解 $A=BC$ を使う。すると $A^t=C^tB^t$ の像の次元は $C^t$ の列数以下である。転置を二度施して逆の不等式も得る。階数 0 も同じ議論に含まれる。
 
 ### 逆行列を三つの方法で扱う
 
@@ -195,7 +224,7 @@ example {K : Type} [Field K] [DecidableEq K] {m n : Nat} (A : Matrix K m n) :
 
 三者は `IsInverse` という同じ関係を満たし、両側逆の一意性から一致する。長方形の行列には `leftInverse?` と `rightInverse?` を使う。例えば $K^2\to K$ の第一座標への射影には右逆があり、左逆はない。
 
-[行列式の証明](../Tsumugi/Linear/Determinant/Multiplicative.lean) は、交代多重線形形式が標準基底での値によって決まることから始まる。$A$ の各行を右から $B$ 倍して行列式を取る操作もそのような形式である。標準基底での値は $\det B$ なので $\det(AB)=\det A\det B$ を得る。標数によらず、可換環上で成り立つ。環上で可逆性を判定する条件は行列式が**単元**になること。整数行列 $(2)$ が整数上の逆行列をもたないことを考えると、非零だけを要求するのでは足りない理由が分かる。
+[行列式の証明](../Tsumugi/Linear/Determinant/Multiplicative.lean) は、交代多重線形形式が標準基底での値によって決まることから始まる。$A$ の各行を右から $B$ 倍して行列式を取る操作もそのような形式である。標準基底での値は $\det B$ なので $\det(AB)=\det A\det B$ を得る。標数によらず、可換環上で成り立つ。環上で可逆性を判定する条件は行列式が**単元**になること。[整数行列 $(2)$](../TsumugiTest/FieldLayers.lean) は単射で列階数が 1 でも全射ではない。`Matrix.injective_iff_det_regular` は、単射性が行列式の正則性（$z\det A=0$ なら $z=0$）と同値であると述べる。さらに $1\times1$ 行列すべてについて行列式の非零性が可逆性と同値なら、係数環は体だと証明できる。
 
 ```lean
 import Tsumugi.Linear.Determinant
@@ -204,9 +233,9 @@ open Tsumugi
 example {R : Type} [CommRing R] {n : Nat} (A B : Matrix R n n) :
     (A.mul B).det = A.det * B.det := Matrix.det_mul A B
 
-example {K : Type} [Field K] {n : Nat} (A : Matrix K n n) (h : A.det ≠ 0)
+example {K : Type} [CommRing K] [IsField K] {n : Nat} (A : Matrix K n n) (h : A.det ≠ 0)
     (b : Fin n → K) : HasUnique (fun x => A.act x = b) :=
-  (A.inverseByDet_spec h).hasUnique_solution b
+  (A.det_ne_zero_iff_unique_solution.mp h) b
 ```
 
 ## 8　固有値と直交化で体の違いを見る
@@ -224,7 +253,7 @@ $$
 import Tsumugi.Linear
 open Tsumugi
 
-example {K : Type} [Field K] [DecidableEq K] {n : Nat} (A : Matrix K n n) (a : K) :
+example {K : Type} [CommRing K] [IsField K] [ZeroCases K] {n : Nat} (A : Matrix K n n) (a : K) :
     A.IsEigenvalue a ↔ (A.shift a).det = 0 := A.eigenvalue_iff_det a
 
 def rotation : Matrix Rational 2 2 := Matrix.two 0 (-1) 1 0
@@ -232,6 +261,10 @@ def extended : Matrix GaussianRational 2 2 := Matrix.map AdjoinI.ofScalar rotati
 
 example : (extended.eigenbasis AdjoinI.i).val.length = 1 := by decide
 ```
+
+一般の空間で一つの非零ベクトルの固有値が一意に決まるという主張は、体を固定し、すべての空間と自己準同型にわたって述べると `StableZero` と同値になる。逆向きの鍵は、$a=0$ の証明を添字にした関数空間である。$\neg\neg(a=0)$ のもとで定数関数 $1$ は非零で、零写像について $a$ と $0$ の両方がその固有値になるため、一意性が $a=0$ を与える。
+
+一方、$n$ 個の相異なる固有値と対応する固有ベクトルが $K^n$ で与えられたとき、`Matrix.diagonalize_distinct` は第1段階だけで成立する。各列以外を消す作用素を使い、二重否定の中で左逆に必要な行を有限個そろえる。これで基底行列の行列式が零なら矛盾する。非零性を得た後は体の性質から逆行列の存在が従う。
 
 体を広げると、直交化には注意が要る。対称双線形形式 $B$ について、$v$ 方向への射影は $B(x,v)v/B(v,v)$ である。$v\ne 0$ でも分母が零になる例がある。実際に $\mathbb Q(i)^2$ の通常の双線形なドット積では $(1,i)$ と自分自身の積が $1+i^2=0$ となる。そこで非零ベクトルの自己積が非零という仮定を明記した。複素内積で使う共役を含むエルミート形式とは区別する必要がある。
 

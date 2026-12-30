@@ -11,7 +11,12 @@ if ! lake env lean scripts/AxiomReport.lean > "$report"; then
   exit 1
 fi
 mv "$report" .lake/axioms.tsv
-lake env lean scripts/LinearReport.lean
+if ! lake env lean scripts/LinearReport.lean > "$report"; then
+  cat "$report" >&2
+  exit 1
+fi
+mv "$report" .lake/linear-inputs.txt
+python3 -B scripts/check_linear.py .lake/linear-inputs.txt
 lake build
 lake env lean scripts/Coverage.lean
 python3 -B scripts/test_check_docs.py
