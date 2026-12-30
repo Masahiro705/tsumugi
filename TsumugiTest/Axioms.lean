@@ -1,3 +1,4 @@
+import TsumugiTest.DirectionExamples
 import Tsumugi.RCLike
 import TsumugiTest.Division
 import TsumugiTest.PartialMap
@@ -25,6 +26,21 @@ run_cmd do
       let actual ← TsumugiTactic.directAxioms name
       unless actual == expected.qsort Name.lt do
         throwError "{name}: expected {expected}, found {actual}"
+  -- The definition, classification and generator criterion work over rings
+  -- without any Lean axioms. Include positive and negative boundary cases.
+  check #[] #[
+    ``IsRCLike, ``ScalarMap.HasBasis, ``IsRCLike.classification, ``IsRCLike.reduce,
+    ``ScalarMap.decompose_of_mem_span, ``ScalarMap.HasBasis.conjAt, ``IsRCLike.values, ``IsRCLike.re_exists,
+    ``IsRCLike.iff_generators, ``IsRCLike.injective, ``IsReal.isRCLike, ``IsComplex.isRCLike,
+    ``ScalarMap.direction_eq, ``ScalarMap.span_pair_of_products, ``ScalarMap.basis_pair_of_products,
+    ``ScalarMap.length_le_one, ``ScalarMap.HasBasis.length_le_one, ``ScalarMap.one_eq_zero_of_independent,
+    ``ScalarMap.hasBasis_nil_iff, ``ScalarMap.hasBasis_singleton_iff, ``ScalarMap.independent_pair_iff,
+    ``ScalarMap.hasBasis_of_one_eq_zero, ``ScalarMap.overlap_iff,
+    ``ScalarMap.product_of_spans, ``ScalarMap.imaginary_product,
+    ``TsumugiTest.DirectionExamples.repeated_generator,
+    ``TsumugiTest.DirectionExamples.independence_needed, ``TsumugiTest.DirectionExamples.spanning_needed,
+    ``TsumugiTest.DirectionExamples.mixed_product_needed, ``TsumugiTest.DirectionExamples.four_not_classified,
+    ``TsumugiTest.DirectionExamples.normalization_needed, ``TsumugiTest.DirectionExamples.zero_ring]
   -- Guard both the existing arithmetic and the new scalar layers.
   check #[] #[
     ``AdjoinI.instCommRing, ``AdjoinI.instField, ``AdjoinI.mul_conj, ``AdjoinI.normSq_mul,

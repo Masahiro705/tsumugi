@@ -119,7 +119,8 @@ private def category (n : Name) : Option String :=
       `Tsumugi.Game.HasSection].contains n then some "choice"
   else if #[`Tsumugi.UniqueChoice, `Tsumugi.Selector, `Tsumugi.Run].contains n then some "data"
   else if #[`Tsumugi.RCLike.IsReal, `Tsumugi.RCLike.IsComplex, `Tsumugi.RCLike.IsRCLike,
-      `Tsumugi.RCLike.Frame, `Tsumugi.RCLike.CancelDouble, `Tsumugi.RCLike.NonnegSqInjective,
+      `Tsumugi.RCLike.ScalarMap.HasBasis, `Tsumugi.RCLike.Frame,
+      `Tsumugi.RCLike.CancelDouble, `Tsumugi.RCLike.NonnegSqInjective,
       `Tsumugi.Conjugation.TraceSeparates, `Tsumugi.AnisotropicSumSquares].contains n then
     some "scalars"
   else if #[`Tsumugi.Game.AD, `Tsumugi.Game.DetOn, `Tsumugi.Game.Determined].contains n then

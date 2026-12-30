@@ -3,6 +3,7 @@ import Tsumugi.RCLike.Dimension
 import Tsumugi.RCLike.Dual
 import Tsumugi.RCLike.Field
 import Tsumugi.RCLike.Gaussian
+import Tsumugi.RCLike.Generators
 import Tsumugi.RCLike.Order
 import Tsumugi.RCLike.Reciprocal
 
@@ -11,7 +12,8 @@ import Tsumugi.RCLike.Reciprocal
 
 * Conjugation, sesquilinear and Hermitian pairings, additive cones.
 * A scalar map, its action, trace and norm graphs, and partial lengths.
-* `Tsumugi.RCLike.IsRCLike s` asserts one of two algebraic models in Prop.
+* `Tsumugi.RCLike.IsRCLike s` specifies a basis and scalar products of imaginary directions.
+  `IsRCLike.classification` derives the real or complex alternative in Prop.
 * `Tsumugi.RCLike.Frame s` supplies coordinates for computation.
 
 The base is explicit. Neither an ordered field nor a complete real number

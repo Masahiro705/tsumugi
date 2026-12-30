@@ -1,3 +1,4 @@
+import Tsumugi.RCLike.Generators
 import Tsumugi.RCLike.Model
 
 /-!
@@ -95,12 +96,43 @@ theorem ConjAt.unique (h : ConjAt s x y) (k : ConjAt s x z) : y = z := by
     hi.eval_injective (hp.trans (hq.symm.trans (change_eval hi ht q).symm))
   rw [e, change_conj (hi.generator_conj hj ht), change_eval hi ht]
 
+/-- In any admissible basis conjugation negates the entire imaginary
+summand. This description is valid even when doubling has a kernel. -/
+theorem ScalarMap.HasBasis.conjAt {ds : List K} (hb : s.HasBasis ds)
+    (sq : ∀ e ∈ ds, e*e = -1) (mixed : ds.Pairwise (fun e v => ∃ a, s a = v*e))
+    (a : R) {v : K} (hv : letI := s.module; v ∈ Subspace.span R ds) :
+    ConjAt s (s a + v) (s a + -v) := by
+  cases ds with
+  | nil =>
+    have e : v = 0 := hv
+    exact .inl ⟨ScalarMap.hasBasis_nil_iff.mp hb, by rw [e, neg_zero]⟩
+  | cons i ds =>
+    have hi := sq i (.head _)
+    have reduced := hb.reduce hi (List.pairwise_cons.mp mixed).1
+    have hc : IsComplex s i := ⟨hi,ScalarMap.hasBasis_singleton_iff.mp reduced⟩
+    letI := s.module
+    obtain ⟨b,he⟩ := s.imaginary_product sq mixed hv (Subspace.mem_span R (.head _))
+    have ev := s.direction_eq hi he
+    refine .inr ⟨i,hc,⟨a,-b⟩,?_,?_⟩
+    · exact congrArg (s a + ·) ev.symm
+    · change s a + s (- -b) * i = _
+      rw [s.map_neg, neg_mul, ← ev]
+
+/-- A single decomposition gives the conjugate, the trace and the
+quadratic norm simultaneously. No case split on the scalar model. -/
+theorem IsRCLike.values (h : IsRCLike s) (x : K) :
+    ∃ y, ConjAt s x y ∧ (∃ a, s (a+a) = x+y) ∧ (∃ q, s q = x*y) := by
+  obtain ⟨ds,hb,sq,mixed⟩ := h
+  obtain ⟨a,v,hv,rfl⟩ := s.decompose_of_mem_span (hb.2 x)
+  obtain ⟨b,he⟩ := s.imaginary_product sq mixed hv hv
+  refine ⟨_,hb.conjAt sq mixed a hv, ⟨a,?_⟩, ⟨a*a + -b,?_⟩⟩
+  · rw [s.map_add, add_add_add_comm (s a) v, add_neg_cancel, add_zero]
+  · rw [s.map_add, s.map_mul, s.map_neg, he, add_mul, mul_add, mul_add, mul_neg, mul_neg,
+      mul_comm v (s a), add_assoc, ← add_assoc (-(s a * v)), neg_add_cancel, zero_add]
+
 theorem IsRCLike.conj_unique (h : IsRCLike s) (x : K) : HasUnique (ConjAt s x) := by
-  refine ⟨?_, fun a b => a.unique b⟩
-  rcases h with hr | ⟨k,hk⟩
-  · exact ⟨x,.inl ⟨hr,rfl⟩⟩
-  obtain ⟨p,hp⟩ := (hk.2 x).exists_witness
-  exact ⟨_,.inr ⟨k,hk,p,hp,rfl⟩⟩
+  obtain ⟨y,hy,_⟩ := h.values x
+  exact ⟨⟨y,hy⟩, fun a b => a.unique b⟩
 
 /-- Intrinsic squared norm, even if no coordinate functions have been supplied. -/
 def NormSqAt (s : ScalarMap R K) (x : K) (a : R) : Prop :=
@@ -110,34 +142,24 @@ def ReAt (s : ScalarMap R K) (x : K) (a : R) : Prop :=
   ∃ y, ConjAt s x y ∧ s (a+a) = x + y
 
 theorem IsRCLike.normSq_unique (h : IsRCLike s) (x : K) : HasUnique (NormSqAt s x) := by
-  constructor
-  · rcases h with hr | ⟨k,hk⟩
-    · obtain ⟨a,rfl⟩ := (hr x).exists_witness
-      exact ⟨a*a,_,.inl ⟨hr,rfl⟩,s.map_mul a a⟩
-    obtain ⟨p,hp⟩ := (hk.2 x).exists_witness
-    refine ⟨p.normSq,_,.inr ⟨k,hk,p,hp,rfl⟩,?_⟩
-    change s.eval k p = x at hp
-    rw [← hp, ← s.eval_mul hk.1, AdjoinI.mul_conj, s.eval_ofScalar]
-  · rintro a b ⟨y,hy,ha⟩ ⟨z,hz,hb⟩
-    apply h.injective
-    rw [ha, hb, hy.unique hz]
+  obtain ⟨y,hy,_,a,ha⟩ := h.values x
+  refine ⟨⟨a,y,hy,ha⟩, ?_⟩
+  rintro b d ⟨w,hw,hb⟩ ⟨z,hz,hd⟩
+  apply h.injective
+  rw [hb, hd, hw.unique hz]
+
+/-- Existence of a real part is independent of cancellation of doubling. -/
+theorem IsRCLike.re_exists (h : IsRCLike s) (x : K) : ∃ a, ReAt s x a := by
+  obtain ⟨y,hy,⟨a,ha⟩,_⟩ := h.values x
+  exact ⟨a,y,hy,ha⟩
 
 theorem IsRCLike.re_unique (h : IsRCLike s) (two : CancelDouble R) (x : K) :
     HasUnique (ReAt s x) := by
-  constructor
-  · rcases h with hr | ⟨k,hk⟩
-    · obtain ⟨a,rfl⟩ := (hr x).exists_witness
-      exact ⟨a,_,.inl ⟨hr,rfl⟩,s.map_add a a⟩
-    obtain ⟨p,hp⟩ := (hk.2 x).exists_witness
-    refine ⟨p.re,_,.inr ⟨k,hk,p,hp,rfl⟩,?_⟩
-    change s.eval k p = x at hp
-    have he : p + p.conj = AdjoinI.ofScalar (p.re + p.re) :=
-      AdjoinI.ext rfl (add_neg_cancel p.im)
-    rw [← hp, ← s.eval_add, he, s.eval_ofScalar]
-  · rintro a b ⟨y,hy,ha⟩ ⟨z,hz,hb⟩
-    apply two
-    apply h.injective
-    rw [ha, hb, hy.unique hz]
+  refine ⟨h.re_exists x, ?_⟩
+  rintro a b ⟨y,hy,ha⟩ ⟨z,hz,hb⟩
+  apply two
+  apply h.injective
+  rw [ha, hb, hy.unique hz]
 
 /-- The trace equation has a unique solution everywhere exactly when it
 has a unique solution at zero. This criterion concerns the trace graph,

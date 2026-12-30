@@ -82,8 +82,8 @@ theorem complex_model (sq : i*i = -1) (read : K → AdjoinI R)
 include F in
 theorem model : IsRCLike s := by
   cases F with
-  | real read b r => exact .inl (real_model read b r)
-  | complex j sq read b r => exact .inr ⟨j, complex_model sq read b r⟩
+  | real read b r => exact (real_model read b r).isRCLike
+  | complex j sq read b r => exact (complex_model sq read b r).isRCLike
 
 theorem alternatives :
     (F.I = 0 ∧ ∀ x, F.im x = 0) ∨
@@ -160,7 +160,8 @@ end Frame
 theorem isRCLike_iff_nonempty_frame (uc : UniqueChoice.{u}) :
     IsRCLike s ↔ Nonempty (Frame s) := by
   constructor
-  · rintro (h | ⟨_,h⟩)
+  · intro model
+    rcases IsRCLike.classification.mp model with h | ⟨_,h⟩
     · exact ⟨h.frame uc⟩
     · exact ⟨h.frame uc⟩
   · exact fun ⟨F⟩ => F.model

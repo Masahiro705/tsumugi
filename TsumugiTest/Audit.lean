@@ -65,6 +65,16 @@ run_cmd do
 -- The proposition, the frame data and the extra logical inputs are distinct.
 section
 open Tsumugi.RCLike
+#tsumugi_inputs IsRCLike.classification []
+#tsumugi_inputs IsRCLike.iff_generators []
+#tsumugi_inputs IsRCLike.reduce [IsRCLike]
+#tsumugi_inputs IsReal.isRCLike [IsReal]
+#tsumugi_inputs IsComplex.isRCLike [IsComplex]
+#tsumugi_inputs ScalarMap.HasBasis.reduce [ScalarMap.HasBasis]
+#tsumugi_inputs ScalarMap.overlap_iff []
+#tsumugi_inputs IsRCLike.values [IsRCLike]
+#tsumugi_inputs IsRCLike.re_exists [IsRCLike]
+#tsumugi_inputs ScalarMap.HasBasis.conjAt [ScalarMap.HasBasis]
 #tsumugi_inputs IsRCLike.conj_unique [IsRCLike]
 #tsumugi_inputs IsRCLike.re_unique [IsRCLike, CancelDouble]
 #tsumugi_inputs IsRCLike.isField [AnisotropicSumSquares, IsRCLike]

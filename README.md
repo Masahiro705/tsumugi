@@ -47,7 +47,7 @@ and the report to learn what a proof uses.
 | [Tsumugi.Data.PartialMap](Tsumugi/Data/PartialMap.lean) | Operations with a domain, certified evaluation and optional results when decidable |
 | [Tsumugi.Data.Division](Tsumugi/Data/Division.lean) | Euclidean quotient/remainder and exact division on natural numbers and integers, with proofs or optional values |
 | [Tsumugi.Algebra](Tsumugi/Algebra.lean) | Partial arithmetic, rational and Gaussian rational fields, ordered Dedekind cuts with addition, finite sums |
-| [Tsumugi.RCLike](Tsumugi/RCLike.lean) | [Relative real and complex scalars](docs/RCLike.ja.md), Hermitian forms, frame-independent conjugation, partial lengths and dual maps |
+| [Tsumugi.RCLike](Tsumugi/RCLike.lean) | [Classification by products of imaginary directions](docs/RCLike.ja.md), Hermitian forms, frame-independent conjugation, partial lengths and dual maps |
 | [Tsumugi.Linear](Tsumugi/Linear.lean) | Bases, quotients, linear maps, matrices, exact solvers, rank, determinants, eigenspaces and orthogonalization |
 | [Tsumugi.Topology.Baire](Tsumugi/Topology/Baire.lean) | Exactly when closure in Baire space is witnessed by sequences |
 | [Tsumugi.Game](Tsumugi/Game.lean) | Games on natural numbers, finite horizons, countable choice and the obstruction to full determinacy |

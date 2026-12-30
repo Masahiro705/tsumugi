@@ -1,3 +1,4 @@
+import TsumugiTest.DirectionExamples
 import Tsumugi.RCLike
 import TsumugiTest.Orthogonal
 
@@ -13,6 +14,18 @@ open Tsumugi Tsumugi.RCLike
 
 universe u v w
 variable {R : Type u} {K : Type v} {V : Type w}
+
+-- Freeze the new representation independently of the old classification.
+-- The former is definitional. The latter has to be proved.
+example [CommRing R] [CommRing K] (s : ScalarMap R K) :
+    IsRCLike s = (letI := s.module
+      ∃ ds : List K, (LinearIndependent R (1 :: ds) ∧
+        ∀ x : K, x ∈ Subspace.span R (1 :: ds)) ∧
+        (∀ e ∈ ds, e*e = -1) ∧ ds.Pairwise (fun e v => ∃ a, s a = v*e)) := rfl
+
+example : ∀ {A : Type u} {B : Type v} [CommRing A] [CommRing B] {s : ScalarMap A B},
+    IsRCLike s ↔ IsReal s ∨ ∃ i, IsComplex s i :=
+  @IsRCLike.classification
 
 section
 variable [Semiring K] [AddCommMonoid V] [Module K V]
@@ -87,24 +100,7 @@ example : Fq.star.TraceSeparates := Fq.traceSeparates (cancelDouble_of_isField (
 
 section CharacteristicTwo
 
-local instance : CommRing Bool where
-  zero := false
-  one := true
-  add := Bool.xor
-  neg := id
-  mul := Bool.and
-  add_assoc := by decide
-  add_comm := by decide
-  zero_add := by decide
-  neg_add_cancel := by decide
-  mul_assoc := by decide
-  one_mul := by decide
-  mul_one := by decide
-  mul_add := by decide
-  add_mul := by decide
-  zero_mul := by decide
-  mul_zero := by decide
-  mul_comm := by decide
+attribute [local instance] TsumugiTest.DirectionExamples.boolRing
 
 -- The nilpotent ε = 1 + i in F₂[i] gives a second generator j = ε + I
 -- of F₂[i][I]. This is an invertible change of coordinates, distinct

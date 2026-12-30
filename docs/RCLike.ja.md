@@ -14,10 +14,10 @@ $1+i^2=0$、エルミート形式では $1+\bar i i=2$ になる。
 | --- | --- | --- |
 | 1 | [共役](../Tsumugi/RCLike/Star.lean)、[形式](../Tsumugi/RCLike/Hermitian.lean)、[錐](../Tsumugi/RCLike/Cone.lean) | 実部や基礎体を選ばずに、直交性・射影・加法と両立する順序を扱う |
 | 2 | [スカラー写像](../Tsumugi/RCLike/Scalar.lean)、[長さのグラフ](../Tsumugi/RCLike/Length.lean) | 係数の制限、トレースとノルム平方の関係式、証拠付きの長さを扱う |
-| 3 | [モデルの存在](../Tsumugi/RCLike/Model.lean)、[内在的な値](../Tsumugi/RCLike/Intrinsic.lean)、[次元](../Tsumugi/RCLike/Dimension.lean)、[体の条件](../Tsumugi/RCLike/Field.lean) | 座標関数を選ばずに、基底の存在や体であるための必要十分条件を証明する |
+| 3 | [虚方向の定義](../Tsumugi/RCLike/Directions.lean)、[分類](../Tsumugi/RCLike/Model.lean)、[内在的な値](../Tsumugi/RCLike/Intrinsic.lean)、[次元](../Tsumugi/RCLike/Dimension.lean)、[体の条件](../Tsumugi/RCLike/Field.lean) | 座標関数を選ばずに、実型・複素型の分類と体であるための必要十分条件を証明する |
 | 4 | [座標データ](../Tsumugi/RCLike/Frame.lean)、[演算](../Tsumugi/RCLike/Coordinates.lean)、[向き](../Tsumugi/RCLike/Orientation.lean) | 実部・虚部・共役・ノルム平方を計算し、向きを変えた結果と比較する |
 
-第1段階の部品同士は独立に使える。第2段階ではスカラー作用を局所的に導入できる。有限生成性だけが欲しいときは `ScalarMap.mem_span_pair` で個々の表示を使える。モデル全体を仮定すれば有限次元性は定理になる。
+第1段階の部品同士は独立に使える。第2段階ではスカラー作用を局所的に導入できる。有限生成性だけが欲しいときは `ScalarMap.mem_span_pair` で個々の表示を使える。第3段階では有限基底の存在を仮定し、その長さを1または2に短縮する。
 
 ## まず計算する
 
@@ -73,15 +73,90 @@ example {K V : Type} [Semiring K] [AddCommMonoid V] [Module K V]
 
 [順序](../Tsumugi/RCLike/Order.lean)は非負錐を $s$ で移して作る。$x$ から $y$ への増分が非負のスカラー像に入るときに $x\leq y$ とする。座標があればこれは実部の大小と虚部の一致に同値である。特に非自明な環の標準拡大で $0$ と $i$ は比較できない。基礎環上の順序を拡大環全体の全順序へ延長する仮定はない。
 
-## 第3段階で何を存在させるか
+## 第3段階で虚方向の積から実型・複素型を導く
 
-`IsReal s` は各 $x$ に対して $s(a)=x$ となる $a$ がただ一つ存在するという命題である。
-`IsComplex s i` は $i^2=-1$ と、各 $x$ に対して $s(a)+s(b)i=x$ の解 $(a,b)$ がただ一つ存在することを表す。
-`IsRCLike s` は前者と、後者を満たす $i$ の存在との論理和である。零環でも扱えるよう排他的な論理和にはしていない。
+可換環の単位的準同型 $s:R\to K$ を固定する。
+[定義と基底の短縮](../Tsumugi/RCLike/Directions.lean)で使う仮定は次の三つである。
+有限列 $D=(e_1,\ldots,e_n)$ が存在して、
 
-* 表示の存在だけから生成性が従う。一意性もあれば基底が得られる。この二つの証明は $i^2=-1$ を使わない。
-* 基礎環が体のとき、複素型の拡大が体であるための必要十分条件は $R$ に $-1$ の平方根がないことである。根 $a$ があれば $(a+i)(a-i)=0$ が非自明な零積を与える。逆向きでは個々の逆元の存在だけで足りる。実型にはこの制約がない。
-* `IsRCLike.conj_unique` と `IsRCLike.normSq_unique` は共役とノルム平方の一意存在を返す。どちらにも座標関数や一意選択は要らない。
+1. $(1,e_1,\ldots,e_n)$ が $K$ の $R$ 基底になる。各元の表示 $s(a)+\sum_j s(b_j)e_j$ が存在し、係数は位置ごとに一意である。
+2. 各 $e_j$ について $e_j^2=-1$ が成り立つ。
+3. $j<k$ なら $e_k e_j$ は $s(R)$ に属する。
+
+$n$ に上限を課さない。$n=0$ も許す。積の表の対角は第2条件で決まり、対角の片側だけを `List.Pairwise` で調べれば可換性で残りも決まる。添字の異なる二つの位置が同じ値を持つ場合も検査する。$K$ の等号の決定手続きは要らない。
+
+[生成系の補題](../Tsumugi/RCLike/Generators.lean)の `ScalarMap.imaginary_product` は、$V=\operatorname{span}_R D$ の任意の $v,w$ について $vw\in s(R)$ を導く。ここには第1条件さえ要らない。`ScalarMap.product_of_spans` は二つの異なる生成系でも使え、個々の生成元の積がスカラーであればよい。
+
+### なぜ虚方向を1本に絞れるのか
+
+列が空なら $1$ だけが基底をなす。空でなければ先頭を $i$ とする。他の任意の方向 $v$ について $vi=s(a)$ となる $a$ があるので
+
+$$
+v=-v(i^2)=-(vi)i=s(-a)i.
+$$
+
+この等式 `ScalarMap.direction_eq` は $v^2$ を使わない。したがって $(1,i)$ ですでに全体を生成し、この2本の係数の一意性も元の基底から継承できる。ここまでで使う積は $i^2$ と各 $vi$ だけである。`ScalarMap.basis_pair_of_products` では残りの生成元の一次独立性も不要である。
+
+有限列を空と非空に分ける操作は構成的に行える。この証明は $K$ に虚数単位が存在するかを判定する手続きも、環の非自明性も使わない。特に、次の二つを区別する。
+
+| 結論 | 仮定 |
+| --- | --- |
+| 与えられた列から長さ0または1の列を取り出せる | `IsRCLike.reduce` は零環でも成立 |
+| 与えられた列自体が長さ1以下 | `ScalarMap.length_le_one` は $0\ne1$ を使う。虚方向だけが一次独立であればよく、全体の生成性も $1$ からの独立性も不要 |
+
+実際、方向 $i,v$ が両方あって独立なら、$v=s(-a)i$ の両辺で $v$ の係数を比較して $1=0$ を得る。零環では任意の長さの列が基底になる。`ScalarMap.overlap_iff` は、実型と複素型が同時に成立することと基礎環で $1=0$ であることが同値だと示す。
+
+### 旧定義との同値性とコードの移行
+
+[分類定理](../Tsumugi/RCLike/Model.lean)の `IsReal s` は全ての $x$ に対して $s(a)=x$ が一意に解けることを表す。`IsComplex s i` は $i^2=-1$ と、$s(a)+s(b)i=x$ が一意に解けることを表す。逆向きには空列と1要素の列がそれぞれ定義の証人になる。次の例は二つの環の宇宙レベルを独立に保つ。
+
+```lean
+import Tsumugi.RCLike.Model
+open Tsumugi Tsumugi.RCLike
+
+universe u v
+
+example : ∀ {R : Type u} {K : Type v} [CommRing R] [CommRing K] {s : ScalarMap R K},
+    IsRCLike s ↔ IsReal s ∨ ∃ i, IsComplex s i :=
+  @IsRCLike.classification
+
+variable {R : Type u} {K : Type v} [CommRing R] [CommRing K] {s : ScalarMap R K}
+
+example (hr : IsReal s) : IsRCLike s := hr.isRCLike
+example {i : K} (hc : IsComplex s i) : IsRCLike s := hc.isRCLike
+
+example (h : IsRCLike s) (no : ∀ i, ¬ IsComplex s i) : IsReal s := by
+  rcases IsRCLike.classification.mp h with hr | ⟨i,hc⟩
+  · exact hr
+  · exact False.elim (no i hc)
+```
+
+従来の `.inl hr` と `.inr ⟨i,hc⟩` は上の二つの構成に置き換える。旧条件の論理和をすでに持つときは `IsRCLike.classification.mpr` を使う。スカラー写像の単射性だけが欲しいときは `h.injective` が先頭の係数の一意性から直接従う。
+
+### 一意性をどこまで弱められるか
+
+`IsRCLike.iff_generators` では基底を、重複を許す生成系と次の条件に置き換えられる。
+
+$$
+s(a)\in V\quad\Longrightarrow\quad a=0.
+$$
+
+この条件はスカラー部分の一意性を保証する。$s(R)\cap V=\{0\}$ だけだと $s$ の核を見落とす。$i^2=-1$ なら、$s(a)=s(b)i$ から $a=0$ を得るだけでなく、両辺に $i$ を掛けて $s(b)=s(-a)i$ と書けば $b=0$ も従う。`ScalarMap.independent_pair_iff` はこの判定と $(1,i)$ の一次独立性との同値を示す。生成系の全ての係数の一意性は要求しない。
+
+[境界例](../TsumugiTest/DirectionExamples.lean)では、条件を一つずつ外すと対象が増えることも確認できる。$F=\mathbb F_2$ とする。
+
+| 外す条件 | 残りを満たし、元の分類から外れる例 |
+| --- | --- |
+| 生成性 | 対角埋め込み $F\to F\times F$ で虚方向を空にする。$1$ は独立だが $(0,1)$ を生成できない |
+| 一次独立性 | 第1射影 $F\times F\to F$ で虚方向を空にする。$1$ は全体を生成するが係数を区別できない |
+| 平方の正規化 | 対角埋め込みで $(1,(0,1))$ は基底。全ての元が冪等なので $-1$ の平方根はスカラーに限られる |
+| 異なる位置の積 | $F[i][j]$ で $i^2=j^2=-1$ とする。$(1,i,j,ij)$ は基底で虚方向の平方は全て $-1$ だが $ij$ はスカラーに戻らない |
+
+### 内在的な値と体の条件
+
+$x=s(a)+v$、$v\in V$ と書くと共役の値は $s(a)-v$ である。`ScalarMap.HasBasis.conjAt` はこの式と従来の共役の関係 `ConjAt` を結び付ける。$v^2=s(b)$ と置けばトレースは $s(a+a)$、共役との積は $s(a^2-b)$ となる。`IsRCLike.values` はこれらを一つの分解から同時に得る。`IsRCLike.re_exists` には倍加の単射性が不要で、トレースから実部を一意に復元するときに初めて必要になる。
+
+基礎環が体のとき、複素型の拡大が体であるための必要十分条件は $R$ に $-1$ の平方根がないことである。根 $a$ があれば $(a+i)(a-i)=0$ が非自明な零積を与える。逆向きでは個々の逆元の存在だけで足りる。実型にはこの制約がない。
 
 ```lean
 import Tsumugi.RCLike
@@ -97,7 +172,7 @@ example {R K : Type} [CommRing R] [CommRing K] [IsField R]
   h.isField_iff
 ```
 
-`IsReal.frame` と `IsComplex.frame` は特定のモデルについて一意選択を引数に取り、各元の座標を返す関数を作る。これだけではモデルの論理和を計算用のタグに変えたり、複数ある $i$ を選んだりできない。`isRCLike_iff_nonempty_frame` の右辺は `Nonempty (Frame s)` であり、結論は依然として命題である。
+`IsReal.frame` と `IsComplex.frame` は特定のモデルについて一意選択を引数に取り、各元の座標を返す関数を作る。これだけでは分類定理の論理和を計算用のタグに変えたり、複数ある $i$ を選んだりできない。`isRCLike_iff_nonempty_frame` の右辺は `Nonempty (Frame s)` であり、結論は依然として命題である。
 
 ## 第4段階で選んだものと、選び方によらないもの
 

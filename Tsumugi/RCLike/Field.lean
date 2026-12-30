@@ -14,9 +14,12 @@ universe u v
 variable {R : Type u} {K : Type v} [CommRing R] [CommRing K]
   {s : ScalarMap R K} {i : K}
 
-theorem IsRCLike.nontrivial [NontrivialSemiring R] (h : IsRCLike s) :
+theorem ScalarMap.nontrivial_of_injective [NontrivialSemiring R] (h : Function.Injective s) :
     NontrivialSemiring K where
-  zero_ne_one e := zero_ne_one (h.injective (s.map_zero.trans (e.trans s.map_one.symm)))
+  zero_ne_one e := zero_ne_one (h (s.map_zero.trans (e.trans s.map_one.symm)))
+
+theorem IsRCLike.nontrivial [NontrivialSemiring R] (h : IsRCLike s) :
+    NontrivialSemiring K := s.nontrivial_of_injective h.injective
 
 /-- It suffices that the product with one witness is the image of a unit. -/
 theorem ScalarMap.exists_inv_of_product {x y : K} {a : R}
@@ -32,7 +35,7 @@ theorem ScalarMap.exists_inv_of_preimage [IsField R] {x : K}
   exact ScalarMap.exists_inv_of_product (mul_one (s a)) (IsField.exists_inv a ha)
 
 theorem IsReal.isField [IsField R] (h : IsReal s) : IsField K where
-  toNontrivialSemiring := IsRCLike.nontrivial (.inl h)
+  toNontrivialSemiring := s.nontrivial_of_injective h.injective
   exists_inv x hx := ScalarMap.exists_inv_of_preimage hx (h x).exists_witness
 
 /-- This implication has a negative conclusion. One can argue under a
@@ -71,7 +74,7 @@ theorem ScalarMap.exists_inv_of_eval [IsField R] {x : K} (hi : i*i = -1)
 
 theorem IsComplex.isField_of_no_root [IsField R] (h : IsComplex s i)
     (noRoot : ∀ a : R, a*a ≠ -1) : IsField K where
-  toNontrivialSemiring := IsRCLike.nontrivial (.inr ⟨i, h⟩)
+  toNontrivialSemiring := s.nontrivial_of_injective h.injective
   exists_inv x hx := ScalarMap.exists_inv_of_eval (s := s) h.1 hx (h.2 x).exists_witness noRoot
 
 /-- A base root would give two nonzero factors with zero product. -/
@@ -112,7 +115,7 @@ theorem IsRCLike.isField_iff [IsField R] (h : IsRCLike s) :
   constructor
   · exact fun _ _ hc => hc.no_root_of_isField
   · intro noRoot
-    rcases h with hr | ⟨j, hc⟩
+    rcases IsRCLike.classification.mp h with hr | ⟨j, hc⟩
     · exact hr.isField
     · exact hc.isField_of_no_root (noRoot j hc)
 
