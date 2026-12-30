@@ -1,4 +1,5 @@
 import TsumugiTactic.Policy
+import TsumugiTactic.Consequences
 import TsumugiTactic.Semantics.Inspect
 import TsumugiTactic.Semantics.Specification
 import Lean.Elab.Tactic
@@ -112,7 +113,7 @@ private def pathTo (env : Environment) (root ax : Name) : Option (List Name) := 
 subjects into the tactic implementation. Arbitrary predicates still appear
 in the full signature and in the list of binders. -/
 private def category (n : Name) : Option String :=
-  if #[`Tsumugi.EM, `Tsumugi.LPO, `Tsumugi.ZeroCases, `Tsumugi.StableZero,
+  if #[`Tsumugi.EM, `Tsumugi.WEM, `Tsumugi.LPO, `Tsumugi.ZeroCases, `Tsumugi.StableZero,
       `Decidable, `DecidableEq, `DecidablePred].contains n then some "logic"
   else if #[`Tsumugi.AC, `Tsumugi.DC, `Tsumugi.CountableChoice, `Tsumugi.CountableChoiceOn,
       `Tsumugi.CountableChoiceBaire, `Tsumugi.BoolChoice, `Tsumugi.SplitSurjections,
@@ -137,6 +138,13 @@ private def category (n : Name) : Option String :=
   else if #[`Tsumugi.SetTheory.Worlds, `Tsumugi.SetTheory.InnerModel, `Tsumugi.SetTheory.ZF,
       `Tsumugi.SetTheory.ZFC, `Tsumugi.SetTheory.InternalAC, `Tsumugi.SetTheory.InternalAD,
       `Tsumugi.SetTheory.InternalADIn, `Tsumugi.SetTheory.BaireCode,
+      `Tsumugi.SetTheory.ConstructiveBase, `Tsumugi.SetTheory.IZF, `Tsumugi.SetTheory.CZF,
+      `Tsumugi.SetTheory.Foundation, `Tsumugi.SetTheory.SetInduction, `Tsumugi.SetTheory.Separation,
+      `Tsumugi.SetTheory.BoundedSeparation, `Tsumugi.SetTheory.Replacement,
+      `Tsumugi.SetTheory.Collection, `Tsumugi.SetTheory.StrongCollection,
+      `Tsumugi.SetTheory.SubsetCollection, `Tsumugi.SetTheory.ExternalSeparation,
+      `Tsumugi.SetTheory.TruthRepresentation, `Tsumugi.SetTheory.BoundedFormulaEM,
+      `Tsumugi.SetTheory.EmptySetExists, `Tsumugi.SetTheory.Pairing,
       `Tsumugi.SetTheory.FormulaEM, `Tsumugi.SetTheory.Constructible.Represented,
       `Tsumugi.SetTheory.Constructible.LevelDefinition, `Tsumugi.SetTheory.Constructible.GraphReflection,
       `Tsumugi.SetTheory.Constructible.Reflection, `Tsumugi.SetTheory.Constructible.Remainder].contains n
@@ -177,6 +185,15 @@ elab "#tsumugi_inputs " n:ident " [" names:ident,* "]" : command => do
   unless actual == expected do
     throwErrorAt n "{decl}: expected named inputs {expected}, found {actual}"
 
+/-- Compare against the registered consequences of the inputs in canonical
+order. Empty output is a regression assertion about this search only. -/
+elab "#tsumugi_consequences " n:ident " [" names:ident,* "]" : command => do
+  let decl ← resolveDecl n
+  let expected ← names.getElems.mapM fun input => resolveDecl input
+  let actual ← Consequences.inspect decl false
+  unless actual == expected do
+    throwErrorAt n "{decl}: expected input consequences {expected}, found {actual}"
+
 /-- Report kernel axioms, inputs and one shortest path per axiom. -/
 private def audit (n : Syntax) (strict : Bool) : Command.CommandElabM Unit := do
   let root ← resolveDecl n
@@ -187,6 +204,7 @@ private def audit (n : Syntax) (strict : Bool) : Command.CommandElabM Unit := do
   logInfo m!"{root} : {d.type}\naxioms: {actual}"
   let heads ← inputs root true
   logInfo m!"named inputs (syntactic): {heads}\nnecessity: not inferred"
+  discard <| Consequences.inspect root true
   let reported ← collectAxioms root
   if reported != actual then
     logInfo m!"Disagreement: Lean reports {reported}. The independent graph gives {actual}."

@@ -1,0 +1,144 @@
+import TsumugiTactic.Policy
+import Lean.Elab.Command
+import Lean.Meta.AppBuilder
+
+/-!
+# Inspect the strength of a telescope
+
+Use already available lemmas in dependency order. The tags only shortlist
+candidates. The kernel checks each resulting term in the original local
+context, including the indices of the relation, domain and universe.
+There is no search for arbitrary proofs or for proofs of the conclusion.
+-/
+
+namespace TsumugiTactic.Consequences
+open Lean Meta Elab
+
+private structure Rule where
+  lemmaName : Name
+  keys : Array Name
+  viaIff : Bool
+
+-- Optional subjects stay optional. The last input of a viaIff rule
+-- supplies the left side of the equivalence.
+private def rules : Array Rule := #[
+  ⟨`Tsumugi.AC.toEMAt, #[`Tsumugi.AC], false⟩,
+  ⟨`Tsumugi.Selector.toEM, #[`Tsumugi.Selector], false⟩,
+  ⟨`Tsumugi.Run.toEM, #[`Tsumugi.Run], false⟩,
+  ⟨`Tsumugi.SplitSurjections.toEM, #[`Tsumugi.SplitSurjections], false⟩,
+  ⟨`Tsumugi.BoolChoice.toEM, #[`Tsumugi.BoolChoice], false⟩,
+  ⟨`Tsumugi.em_of_double_negation, #[`fn], false⟩,
+  ⟨`Tsumugi.em_of_decidable, #[`fn], false⟩,
+  ⟨`Tsumugi.em_of_decidableEqProp, #[`DecidableEq], false⟩,
+  ⟨`Tsumugi.leastNat_iff_em, #[`fn], true⟩,
+  ⟨`Tsumugi.Game.adToEM, #[`Tsumugi.Game.AD], false⟩,
+  ⟨`Tsumugi.Game.detOnFinite_to_em, #[`Tsumugi.Game.DetOn], false⟩,
+  ⟨`Tsumugi.Game.detOnRequests_to_wem, #[`Tsumugi.Game.DetOn], false⟩,
+  ⟨`Tsumugi.Game.detOnRequests_to_lpo, #[`Tsumugi.Game.DetOn], false⟩,
+  ⟨`Tsumugi.RealCut.stableZero_iff_em, #[`Tsumugi.StableZero], true⟩,
+  ⟨`Tsumugi.RealCut.zeroCases_iff_em, #[`Tsumugi.ZeroCases], true⟩,
+  ⟨`Tsumugi.RealCut.locatedSup_iff_em, #[`Tsumugi.RealCut.LocatedSup], true⟩,
+  ⟨`Tsumugi.RealCut.all_located_iff_em, #[`fn], true⟩,
+  ⟨`Tsumugi.RealCut.all_invertible_iff_em, #[`fn], true⟩,
+  ⟨`Tsumugi.RealCut.LocatedCut.all_suprema_iff_em, #[`fn], true⟩,
+  ⟨`Tsumugi.RealCut.LocatedCut.MonotoneConvergence.lpo, #[`Tsumugi.RealCut.LocatedCut.MonotoneConvergence], false⟩,
+  ⟨`Tsumugi.RealCut.LocatedCut.rationalMonotoneConvergence_iff_lpo, #[`Tsumugi.RealCut.LocatedCut.RationalMonotoneConvergence], true⟩,
+  ⟨`Tsumugi.Subgroup.all_normal_sizes_iff_em, #[`Tsumugi.HasOrder, `Ne, `fn], true⟩,
+  ⟨`Tsumugi.Subgroup.all_sizes_iff_em, #[`Tsumugi.HasOrder, `Ne, `fn], true⟩,
+  ⟨`Tsumugi.Subspace.line_dimensions_iff_em, #[`ty, `fn], true⟩,
+  ⟨`Tsumugi.Subspace.rank_nullity_line_iff_em, #[`ty, `fn], true⟩,
+  ⟨`Tsumugi.SetTheory.Worlds.lpo, #[`Tsumugi.SetTheory.Worlds], false⟩,
+  ⟨`Tsumugi.SetTheory.Worlds.outer, #[`Tsumugi.SetTheory.Worlds], false⟩,
+  ⟨`Tsumugi.SetTheory.Worlds.inner, #[`Tsumugi.SetTheory.Worlds], false⟩,
+  ⟨`Tsumugi.SetTheory.InnerModel.zf, #[`Tsumugi.SetTheory.InnerModel], false⟩,
+  ⟨`Tsumugi.SetTheory.ZFC.toZF, #[`Tsumugi.SetTheory.ZFC], false⟩,
+  ⟨`Tsumugi.SetTheory.ZF.logic, #[`Tsumugi.SetTheory.ZF], false⟩,
+  ⟨`Tsumugi.SetTheory.ZF.empty, #[`Tsumugi.SetTheory.ZF], false⟩,
+  ⟨`Tsumugi.SetTheory.ZF.pair, #[`Tsumugi.SetTheory.ZF], false⟩,
+  ⟨`Tsumugi.SetTheory.ZF.foundation, #[`Tsumugi.SetTheory.ZF], false⟩,
+  ⟨`Tsumugi.SetTheory.IZF.toConstructiveBase, #[`Tsumugi.SetTheory.IZF], false⟩,
+  ⟨`Tsumugi.SetTheory.CZF.toConstructiveBase, #[`Tsumugi.SetTheory.CZF], false⟩,
+  ⟨`Tsumugi.SetTheory.ConstructiveBase.empty, #[`Tsumugi.SetTheory.ConstructiveBase], false⟩,
+  ⟨`Tsumugi.SetTheory.ConstructiveBase.pair, #[`Tsumugi.SetTheory.ConstructiveBase], false⟩,
+  ⟨`Tsumugi.SetTheory.IZF.separation, #[`Tsumugi.SetTheory.IZF], false⟩,
+  ⟨`Tsumugi.SetTheory.CZF.separation, #[`Tsumugi.SetTheory.CZF], false⟩,
+  ⟨`Tsumugi.SetTheory.formulaEM_of_foundation, #[`Tsumugi.SetTheory.EmptySetExists, `Tsumugi.SetTheory.Pairing, `Tsumugi.SetTheory.Separation, `Tsumugi.SetTheory.Foundation], false⟩,
+  ⟨`Tsumugi.SetTheory.boundedFormulaEM_of_foundation, #[`Tsumugi.SetTheory.EmptySetExists, `Tsumugi.SetTheory.Pairing, `Tsumugi.SetTheory.BoundedSeparation, `Tsumugi.SetTheory.Foundation], false⟩,
+  ⟨`Tsumugi.SetTheory.FormulaEM.bounded, #[`Tsumugi.SetTheory.FormulaEM], false⟩,
+  ⟨`Tsumugi.SetTheory.em_of_truth_representation, #[`Tsumugi.SetTheory.BoundedFormulaEM, `Tsumugi.SetTheory.TruthRepresentation], false⟩,
+  ⟨`Tsumugi.SetTheory.em_of_external_separation, #[`Tsumugi.SetTheory.EmptySetExists, `Tsumugi.SetTheory.Pairing, `Tsumugi.SetTheory.ExternalSeparation, `Tsumugi.SetTheory.Foundation], false⟩,
+  ⟨`Tsumugi.SetTheory.BaireCode.lpo, #[`Tsumugi.SetTheory.BaireCode, `Tsumugi.SetTheory.FormulaEM], false⟩,
+  ⟨`Tsumugi.SetTheory.BaireCode.lpo_of_bounded, #[`Tsumugi.SetTheory.BaireCode, `Tsumugi.SetTheory.Transitive, `Tsumugi.SetTheory.AllReals, `Tsumugi.SetTheory.BoundedFormulaEM], false⟩,
+  ⟨`Tsumugi.EM.toWEM, #[`Tsumugi.EM], false⟩,
+  ⟨`Tsumugi.EM.toLPO, #[`Tsumugi.EM], false⟩]
+
+private def targets : Array Name :=
+  #[`Tsumugi.EM, `Tsumugi.WEM, `Tsumugi.LPO,
+    `Tsumugi.SetTheory.FormulaEM, `Tsumugi.SetTheory.BoundedFormulaEM]
+
+private structure Fact where
+  key : Name
+  type : Expr
+  term : Expr
+
+private def keyOf (t : Expr) : Name :=
+  if t.isForall then `fn else if t.isSort then `ty else
+    t.getAppFn.constName?.getD .anonymous
+
+/-- Preserve syntactic heads, but also recognize explicit quantifiers
+and aliases for the three closed external principles by conversion. -/
+private def inputKey (t : Expr) : MetaM Name := do
+  let key := keyOf t
+  if targets.contains key then return key
+  let env ← getEnv
+  for n in targets.extract 0 3 do
+    if env.contains n && Kernel.isDefEqGuarded env (← getLCtx) t (mkConst n) then return n
+  return key
+
+private def candidates (facts : Array Fact) (keys : Array Name) : Array (Array Expr) := Id.run do
+  let mut rows : Array (Array Expr) := #[#[]]
+  for k in keys do
+    let mut next := #[]
+    for row in rows do
+      for f in facts do
+        if f.key == k then next := next.push (row.push f.term)
+    if next.isEmpty then return #[]
+    rows := next
+  return rows
+
+private def applyRule (r : Rule) (args : Array Expr) : MetaM (Option Fact) := do
+  let some term ← observing? (do
+    let e ← if r.viaIff then do
+      let bridge ← mkAppM r.lemmaName args.pop
+      mkAppM ``Iff.mp #[bridge, args.back!]
+    else mkAppM r.lemmaName args
+    instantiateMVars e) | return none
+  if term.hasMVar then return none
+  let t ← ofExceptKernelException (Kernel.check (← getEnv) (← getLCtx) term)
+  return some ⟨keyOf t.consumeMData, t, term⟩
+
+def inspect (decl : Name) (report : Bool) : Command.CommandElabM (Array Name) := do
+  let d ← getConstInfo decl
+  Command.liftTermElabM <| forallTelescope d.type fun xs _ => do
+    let env ← getEnv
+    let mut facts := #[]
+    for x in xs do
+      let t := (← inferType x).consumeMData
+      facts := facts.push (Fact.mk (← inputKey t) t x)
+    for rule in rules do
+      unless env.contains rule.lemmaName do continue
+      for args in candidates facts rule.keys do
+        let some f ← withoutModifyingState (applyRule rule args) | continue
+        if facts.any (fun old => old.type == f.type) then continue
+        -- A future change to a rule must not import an unapproved axiom.
+        let bad ← violations rule.lemmaName
+        unless bad.isEmpty do throwError "Unapproved consequence rule {rule.lemmaName}: {bad}"
+        facts := facts.push f
+    let found := targets.filter fun n => facts.any (·.key == n)
+    if report then
+      logInfo m!"Input consequences (available rules only): {found}"
+      for f in facts do
+        if targets.contains f.key then logInfo m!"  {f.key} from {f.term} : {f.type}"
+    return found
+
+end TsumugiTactic.Consequences

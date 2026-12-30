@@ -3,6 +3,7 @@ import TsumugiTest.Analysis
 import TsumugiTest.Applications
 import TsumugiTest.Examples
 import TsumugiTest.SetTheory
+import TsumugiTest.Foundations
 import TsumugiTest.Axioms
 import TsumugiTest.Policy
 import TsumugiTest.TacticBoundary
