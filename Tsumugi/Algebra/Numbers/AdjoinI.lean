@@ -59,9 +59,15 @@ theorem re_add (z w : AdjoinI K) : (z+w).re = z.re+w.re := rfl
 theorem im_add (z w : AdjoinI K) : (z+w).im = z.im+w.im := rfl
 
 private theorem prod_assoc (z w t : AdjoinI K) : z*w*t = z*(w*t) := by
-  apply ext <;>
-    simp only [re_mul, im_mul, mul_add, add_mul, mul_neg, neg_mul, neg_add, mul_assoc,
-      add_assoc, add_left_comm, add_comm]
+  apply ext
+  · rw [re_mul, re_mul, im_mul, re_mul, re_mul, im_mul,
+      add_mul, add_mul, neg_mul, neg_add, mul_add, mul_add, mul_neg, neg_add,
+      mul_assoc, mul_assoc, mul_assoc, mul_assoc,
+      add_add_add_comm, add_comm (-(z.im * (w.im * t.re)))]
+  · rw [im_mul, re_mul, im_mul, im_mul, im_mul, re_mul,
+      add_mul, add_mul, neg_mul, mul_add, mul_add, mul_neg,
+      mul_assoc, mul_assoc, mul_assoc, mul_assoc,
+      add_add_add_comm, add_comm (-(z.im * (w.im * t.im)))]
 
 private theorem prod_comm (z w : AdjoinI K) : z*w = w*z := by
   apply ext
@@ -69,18 +75,25 @@ private theorem prod_comm (z w : AdjoinI K) : z*w = w*z := by
   · rw [im_mul, im_mul, mul_comm z.re, mul_comm z.im, add_comm]
 
 private theorem prod_add (z w t : AdjoinI K) : z*(w+t) = z*w + z*t := by
-  apply ext <;>
-    simp only [re_mul, im_mul, re_add, im_add, mul_add, neg_add, add_add_add_comm]
+  apply ext
+  · rw [re_mul, re_add, im_add, re_add, re_mul, re_mul,
+      mul_add, mul_add, neg_add, add_add_add_comm]
+  · rw [im_mul, im_add, re_add, im_add, im_mul, im_mul,
+      mul_add, mul_add, add_add_add_comm]
 
 private theorem one_prod (z : AdjoinI K) : 1*z = z := by
-  apply ext <;>
-    simp only [re_mul, im_mul, show (1 : AdjoinI K).re = 1 by rfl,
-      show (1 : AdjoinI K).im = 0 by rfl, one_mul, zero_mul, neg_zero, add_zero]
+  apply ext
+  · change 1*z.re + -(0*z.im) = z.re
+    rw [one_mul, zero_mul, neg_zero, add_zero]
+  · change 1*z.im + 0*z.re = z.im
+    rw [one_mul, zero_mul, add_zero]
 
 private theorem zero_prod (z : AdjoinI K) : 0*z = 0 := by
-  apply ext <;>
-    simp only [re_mul, im_mul, show (0 : AdjoinI K).re = 0 by rfl,
-      show (0 : AdjoinI K).im = 0 by rfl, zero_mul, neg_zero, add_zero]
+  apply ext
+  · change 0*z.re + -(0*z.im) = 0
+    rw [zero_mul, zero_mul, neg_zero, add_zero]
+  · change 0*z.im + 0*z.re = 0
+    rw [zero_mul, zero_mul, add_zero]
 
 instance instCommRing : CommRing (AdjoinI K) where
   add_assoc z w t := ext (add_assoc z.re w.re t.re) (add_assoc z.im w.im t.im)
@@ -110,13 +123,18 @@ theorem ofScalar_add (a b : K) : ofScalar (a+b) = ofScalar a + ofScalar b :=
   ext rfl (zero_add 0).symm
 
 theorem ofScalar_mul (a b : K) : ofScalar (a*b) = ofScalar a * ofScalar b := by
-  apply ext <;>
-    simp only [re_mul, im_mul, ofScalar, mul_zero, zero_mul, neg_zero, add_zero]
+  apply ext
+  · change a*b = a*b + -(0*0 : K)
+    rw [zero_mul, neg_zero, add_zero]
+  · change 0 = a*0 + 0*b
+    rw [mul_zero, zero_mul, add_zero]
 
 theorem decompose (z : AdjoinI K) : z = ofScalar z.re + ofScalar z.im * i := by
-  apply ext <;>
-    simp only [re_add, im_add, re_mul, im_mul, ofScalar, i, mul_zero,
-      neg_zero, zero_add, add_zero, mul_one]
+  apply ext
+  · change z.re = z.re + (z.im*0 + -(0*1 : K))
+    rw [mul_zero, zero_mul, neg_zero, add_zero, add_zero]
+  · change z.im = 0 + (z.im*1 + (0*0 : K))
+    rw [mul_one, zero_mul, add_zero, zero_add]
 
 def conj (z : AdjoinI K) : AdjoinI K := ⟨z.re, -z.im⟩
 def normSq (z : AdjoinI K) : K := z.re*z.re + z.im*z.im
@@ -124,13 +142,18 @@ def normSq (z : AdjoinI K) : K := z.re*z.re + z.im*z.im
 theorem conj_conj (z : AdjoinI K) : z.conj.conj = z := ext rfl (neg_neg z.im)
 
 theorem conj_mul (z w : AdjoinI K) : (z*w).conj = z.conj*w.conj := by
-  apply ext <;>
-    simp only [conj, re_mul, im_mul, neg_mul, mul_neg, neg_neg, neg_add]
+  apply ext
+  · change z.re*w.re + -(z.im*w.im) = z.re*w.re + -(-z.im * -w.im)
+    rw [neg_mul, mul_neg, neg_neg]
+  · change -(z.re*w.im + z.im*w.re) = z.re * -w.im + -z.im * w.re
+    rw [neg_add, mul_neg, neg_mul]
 
 theorem mul_conj (z : AdjoinI K) : z*z.conj = ofScalar z.normSq := by
   apply ext
-  · simp only [re_mul, conj, ofScalar, normSq, mul_neg, neg_neg]
-  · simp only [im_mul, conj, ofScalar, mul_neg, mul_comm z.im z.re, neg_add_cancel]
+  · change z.re*z.re + -(z.im * -z.im) = z.re*z.re + z.im*z.im
+    rw [mul_neg, neg_neg]
+  · change z.re * -z.im + z.im*z.re = 0
+    rw [mul_neg, mul_comm z.im z.re, neg_add_cancel]
 
 theorem normSq_mul (z w : AdjoinI K) : (z*w).normSq = z.normSq*w.normSq := by
   apply ofScalar_inj.mp

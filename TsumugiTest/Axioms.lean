@@ -1,3 +1,4 @@
+import Tsumugi.RCLike
 import TsumugiTest.Division
 import TsumugiTest.PartialMap
 import TsumugiTest.Examples
@@ -15,7 +16,7 @@ for each declaration, including the absence of any additional dependencies.
 An explicit argument such as `uc` belongs to the signature, not this set.
 -/
 
-open Lean Tsumugi
+open Lean Tsumugi Tsumugi.RCLike
 
 set_option maxHeartbeats 0 in
 run_cmd do
@@ -24,6 +25,24 @@ run_cmd do
       let actual ← TsumugiTactic.directAxioms name
       unless actual == expected.qsort Name.lt do
         throwError "{name}: expected {expected}, found {actual}"
+  -- Guard both the existing arithmetic and the new scalar layers.
+  check #[] #[
+    ``AdjoinI.instCommRing, ``AdjoinI.instField, ``AdjoinI.mul_conj, ``AdjoinI.normSq_mul,
+    ``Conjugation.map_zero, ``Conjugation.map_one, ``Conjugation.map_neg, ``Cone.antisymm,
+    ``Cone.antisymm_of_cancel, ``RCLike.independent_pair, ``RCLike.independent_singleton,
+    ``HermitianForm.smul_left, ``HermitianForm.pythagoras, ``HermitianForm.pair_residual,
+    ``HermitianForm.projectionWith_idempotent, ``HermitianForm.orthogonal_iff_pythagoras_smul,
+    ``IsRe.unique, ``IsNormSq.mul, ``length_graph, ``Length.mul, ``nonnegSqInjective_of_cancel,
+    ``IsRCLike.basis_cases, ``IsRCLike.isField_iff, ``IsComplex.isField_iff, ``IsRCLike.isField,
+    ``Frame.traceSeparates_iff, ``IsRCLike.re_unique_zero_iff,
+    ``IsRCLike.conj_unique, ``IsRCLike.normSq_unique, ``IsRCLike.re_unique,
+    ``baseFrame, ``extensionFrame, ``isRCLike_iff_nonempty_frame,
+    ``Frame.re_mul, ``Frame.im_mul, ``Frame.mul_conj, ``Frame.normSq_mul, ``Frame.normSq_eq_zero_iff,
+    ``Frame.conj_independent, ``Frame.normSq_independent, ``Frame.re_independent, ``Frame.flip_im,
+    ``Frame.le_iff, ``Frame.orthogonal_iff_two_tests, ``Frame.triangle_sq, ``Frame.toField,
+    ``Frame.lift_realPart, ``Frame.realPart_lift, ``Frame.lift_flip, ``Frame.lift_independent]
+  check #[``propext, ``Quot.sound] #[
+    ``IsRCLike.dimension, ``HermitianForm.dot, ``gaussian_triangle, ``gaussian_one_add_i_no_length]
   check #[``propext] #[
     ``Division.natDivMod_spec, ``Division.emod_lt_abs, ``Division.intDivMod_spec,
     ``Division.natExactDiv_graph_iff, ``Division.intExactDiv_graph_iff,

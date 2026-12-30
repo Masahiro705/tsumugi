@@ -1,3 +1,4 @@
+import Tsumugi.RCLike
 import TsumugiTest.AuditFixture
 import TsumugiTest.Tactic
 import Tsumugi.Game
@@ -60,3 +61,24 @@ run_cmd do
 
 -- Keep an actual call with a structured input so field projection is tested.
 #tsumugi_audit Worlds.powerGap
+
+-- The proposition, the frame data and the extra logical inputs are distinct.
+section
+open Tsumugi.RCLike
+#tsumugi_inputs IsRCLike.conj_unique [IsRCLike]
+#tsumugi_inputs IsRCLike.re_unique [IsRCLike, CancelDouble]
+#tsumugi_inputs IsRCLike.isField [AnisotropicSumSquares, IsRCLike]
+#tsumugi_inputs IsRCLike.isField_iff [IsRCLike]
+#tsumugi_inputs IsRCLike.dimension [IsRCLike]
+#tsumugi_inputs IsComplex.frame [IsComplex, UniqueChoice]
+#tsumugi_inputs IsReal.frame [IsReal, UniqueChoice]
+#tsumugi_inputs isRCLike_iff_nonempty_frame [UniqueChoice]
+#tsumugi_inputs Frame.normSq_independent [Frame, Frame]
+#tsumugi_inputs Frame.re_independent [Frame, Frame, CancelDouble]
+#tsumugi_inputs Frame.lift_flip [Frame]
+#tsumugi_inputs Frame.toField [Frame]
+#tsumugi_inputs HermitianForm.pythagoras []
+#tsumugi_inputs HermitianForm.orthogonal_iff_pythagoras_smul [Conjugation.TraceSeparates]
+#tsumugi_inputs length_graph [UniqueChoice, NonnegSqInjective]
+#tsumugi_inputs nonnegSqInjective_of_cancel [StableZero]
+end
