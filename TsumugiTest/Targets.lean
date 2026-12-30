@@ -1,3 +1,4 @@
+import Tsumugi.Compat
 import Tsumugi.Group
 import Tsumugi
 import Tsumugi.Data.PartialMap

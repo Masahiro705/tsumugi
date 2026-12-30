@@ -22,6 +22,15 @@ the hypotheses. Import `Tsumugi.Audit` in a test and use
 Keep a negative case with a weaker or unrelated premise. See
 [the foundations tests](TsumugiTest/Foundations.lean).
 
+## Preserve existing proofs
+
+Before replacing a public definition or changing arguments, capture a small
+client using the old constructors, argument order or elimination pattern in
+[Compatibility.lean](TsumugiTest/Compatibility.lean). Keep the weaker current
+hypotheses in the main API. Put any necessary conversions under
+[Tsumugi.Compat](Tsumugi/Compat.lean) and document the [migration](docs/Compatibility.ja.md).
+Check the old and current forms independently, including their axiom sets.
+
 ## Choose a module
 
 | Location | What belongs here |

@@ -1,3 +1,4 @@
+import TsumugiTest.Compatibility
 import TsumugiTest.Group
 import TsumugiTest.Analysis
 import TsumugiTest.Applications

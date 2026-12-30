@@ -4,7 +4,7 @@ A mathematics library in Lean 4.37.1 with no Mathlib or external package
 dependency. The aim is to share proofs across different assumptions about
 choice, classical reasoning and determinacy.
 
-[日本語の入門](docs/Guide.ja.md) · [正則性・集合帰納法と排中律](docs/Foundations.ja.md) · [基礎群論と Sylow の定理](docs/Group.ja.md) · [数と線形代数](docs/LinearAlgebra.ja.md) · [実解析・複素解析](docs/Analysis.ja.md) · [実型・複素型のスカラー](docs/RCLike.ja.md) · [定義域と引数順](docs/Definitions.ja.md) · [数値・記法・仕様の監査](docs/Semantics.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
+[日本語の入門](docs/Guide.ja.md) · [旧 API からの移行](docs/Compatibility.ja.md) · [正則性・集合帰納法と排中律](docs/Foundations.ja.md) · [基礎群論と Sylow の定理](docs/Group.ja.md) · [数と線形代数](docs/LinearAlgebra.ja.md) · [実解析・複素解析](docs/Analysis.ja.md) · [実型・複素型のスカラー](docs/RCLike.ja.md) · [定義域と引数順](docs/Definitions.ja.md) · [数値・記法・仕様の監査](docs/Semantics.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
 
 ## Start here
 
@@ -43,6 +43,7 @@ and the report to learn what a proof uses.
 | --- | --- |
 | [Tsumugi](Tsumugi.lean) | Shared logic, least natural witnesses and well-founded recursion |
 | [Tsumugi.Tactic](Tsumugi/Tactic.lean) | Checked proof search, explicit logical inputs and [dependency diagnostics (日本語)](docs/Tactics.ja.md) |
+| [Tsumugi.Compat](Tsumugi/Compat.lean) | [Optional views of older signatures](docs/Compatibility.ja.md) for linear independence, equal dimensions, real/complex scalars and ZF |
 | [Tsumugi.Audit](Tsumugi/Audit.lean) | All proof rules for checking the logical consequences of inputs, without classical adapters |
 | [Tsumugi.SetTheory.Constructive](Tsumugi/SetTheory/Constructive.lean) | Set induction, IZF and CZF, with derived Replacement |
 | [Tsumugi.Logic](Tsumugi/Logic.lean) | Definitions of principles and proved implications |
