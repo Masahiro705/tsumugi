@@ -47,6 +47,7 @@ run_cmd do
       checks := checks.push (mod, decl, allowed)
   let idx ← ofExcept (TsumugiTactic.Dependencies.index env (checks.map fun t => t.2.1))
   let mut sharedCount : Nat := 0
+  let mut numericCount : Nat := 0
   for (mod, decl, allowed) in checks do
     let actual ← ofExcept (idx.get decl)
     for ax in actual do
@@ -56,5 +57,13 @@ run_cmd do
     unless actual == reported do
       throwError "{mod}: {decl} graph {actual}, Lean {reported}. Investigate before updating budgets."
     if allowed == common then sharedCount := sharedCount + 1
+    -- Check even private mathematical definitions and adapter bodies. Tool
+    -- implementations construct syntax and have their own negative fixtures.
+    unless (`TsumugiTactic).isPrefixOf mod do
+      Elab.Command.liftTermElabM do
+        TsumugiTactic.Semantics.requireClean
+          (← TsumugiTactic.Semantics.inspectDecl decl (deep := false))
+      numericCount := numericCount + 1
   if sharedCount == 0 then throwError "No shared declarations checked"
+  logInfo m!"Numeric policy: {numericCount} mathematical declarations checked."
   logInfo m!"Independent audit: {checks.size} declarations, {sharedCount} under the shared limit."

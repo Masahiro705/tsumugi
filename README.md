@@ -4,7 +4,7 @@ A mathematics library in Lean 4.37.1 with no Mathlib or external package
 dependency. The aim is to share proofs across different assumptions about
 choice, classical reasoning and determinacy.
 
-[日本語の入門](docs/Guide.ja.md) · [定義域と引数順](docs/Definitions.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
+[日本語の入門](docs/Guide.ja.md) · [定義域と引数順](docs/Definitions.ja.md) · [数値・記法・仕様の監査](docs/Semantics.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
 
 ## Start here
 
@@ -45,6 +45,7 @@ and the report to learn what a proof uses.
 | [Tsumugi.Tactic](Tsumugi/Tactic.lean) | Checked proof search, explicit logical inputs and [dependency diagnostics (日本語)](docs/Tactics.ja.md) |
 | [Tsumugi.Logic](Tsumugi/Logic.lean) | Definitions of principles and proved implications |
 | [Tsumugi.Data.PartialMap](Tsumugi/Data/PartialMap.lean) | Operations with a domain, certified evaluation and optional results when decidable |
+| [Tsumugi.Data.Division](Tsumugi/Data/Division.lean) | Euclidean quotient and remainder on natural numbers and integers, with proofs or optional values |
 | [Tsumugi.Topology.Baire](Tsumugi/Topology/Baire.lean) | Exactly when closure in Baire space is witnessed by sequences |
 | [Tsumugi.Game](Tsumugi/Game.lean) | Games on natural numbers, finite horizons, countable choice and the obstruction to full determinacy |
 | [Tsumugi.SetTheory](Tsumugi/SetTheory.lean) | Relativized formulas, ZF schemas, constructible levels and games in V and L(ℝ) |
@@ -75,7 +76,7 @@ theorem eliminateDoubleNegation (em : EM) (P : Prop) : ¬ ¬ P ↔ P := by
 ```
 
 Here the explicit input `em` supplies a decision inside a proof. The empty
-list checks that the finished declaration uses no axiom constants. The
+list requires no axiom constants, alongside the numeric checks. The
 second check records recognized principles in the outer binder types,
 in order. Keep a typed example for the full signature. Neither check
 establishes the necessity of an assumption.
@@ -91,6 +92,42 @@ on a declaration to locate an unexpected dependency. The optional tactic
 implementation can use Lean's elaborator, including choice. The [same
 mathematical bound](TsumugiTest/Policy.lean) still applies to all shared
 proofs it generates. [Examples](TsumugiTest/Tactic.lean) · [Boundaries](TsumugiTest/TacticBoundary.lean)
+
+## Check what a statement says
+
+A local instance can make both digits in `(1 : Nat) = 0` denote 37. Its proof
+by reflexivity needs no axioms. The two forms of `#tsumugi_check` and the
+`ts_guard` tactics now also check supported Nat and Int interpretations.
+Use `#tsumugi_axioms name []` for an exact axiom-only check.
+
+```lean
+import Tsumugi.Tactic
+
+def intended : Prop := ∀ n : Nat, n + 0 = n
+theorem addZero (n : Nat) : n + 0 = n := by ts_guard! (rfl)
+#tsumugi_audit_full addZero : intended
+
+section
+  local instance : OfNat Nat 0 := ⟨37⟩
+  local instance : OfNat Nat 1 := ⟨37⟩
+  theorem misleading : (1 : Nat) = 0 := rfl
+end
+
+#tsumugi_axioms misleading []
+#tsumugi_audit misleading
+/-- error: misleading (type) [TS-NUM mismatch] Nat literal 1 denotes 37 -/
+#guard_msgs (substring := true) in
+#tsumugi_check misleading []
+```
+
+Use `set_option tsumugi.checkNotation true` in a source file to check digit
+tokens during elaboration, including anonymous examples and digit-like
+Unicode notation. A compiled declaration alone cannot recover every spelling.
+`#tsumugi_matches theoremName specName` checks conversion of the whole
+proposition against a reviewed definition. `#tsumugi_equiv theoremName
+specName using bridgeName` accepts a separate proof of equivalence. None of
+these determines whether the reference definition captures human intent.
+See [scope, diagnostics and examples](docs/Semantics.ja.md).
 
 ## One result, two proofs
 

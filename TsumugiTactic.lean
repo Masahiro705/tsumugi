@@ -1,3 +1,4 @@
+import TsumugiTactic.Semantics.Notation
 import TsumugiTactic.Chain
 import TsumugiTactic.Logic
 

@@ -6,3 +6,8 @@ import TsumugiTest.Policy
 import TsumugiTest.TacticBoundary
 import TsumugiTest.Audit
 import TsumugiTest.PartialMap
+import TsumugiTest.Notation
+import TsumugiTest.Operators
+import TsumugiTest.Specification
+import TsumugiTest.Semantics
+import TsumugiTest.Division

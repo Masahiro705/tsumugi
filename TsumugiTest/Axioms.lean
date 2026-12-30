@@ -1,3 +1,4 @@
+import TsumugiTest.Division
 import TsumugiTest.PartialMap
 import TsumugiTest.Examples
 import TsumugiTest.Applications
@@ -23,7 +24,13 @@ run_cmd do
       let actual ← TsumugiTactic.directAxioms name
       unless actual == expected.qsort Name.lt do
         throwError "{name}: expected {expected}, found {actual}"
+  check #[``propext] #[
+    ``Division.natDivMod_spec, ``Division.emod_lt_abs, ``Division.intDivMod_spec]
   check #[] #[
+    ``Division.natDivMod, ``Division.intDivMod,
+    ``Division.natDivMod?, ``Division.intDivMod?,
+    ``Division.natDivMod?_eq_none_iff, ``Division.intDivMod?_eq_none_iff,
+    ``Division.natDivMod?_eq_some_iff, ``Division.intDivMod?_eq_some_iff,
     ``PartialMap, ``PartialMap.Graph, ``PartialMap.defined_iff, ``PartialMap.graph_comp,
     ``PartialMap.value?_eq_some_iff, ``PartialMap.value?_eq_none_iff,
     ``PartialMap.ofUnique, ``PartialMap.graph_ofUnique,

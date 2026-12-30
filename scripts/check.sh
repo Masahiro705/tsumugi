@@ -15,4 +15,6 @@ lake build
 lake env lean scripts/Coverage.lean
 python3 -B scripts/test_check_docs.py
 python3 -B scripts/check_docs.py
-lake env leanchecker -v Tsumugi TsumugiTactic TsumugiTest
+# Each replay task imports its own environment. Cap concurrent replays on
+# memory-limited runners while retaining every target and respecting overrides.
+LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-2}" lake env leanchecker -v Tsumugi TsumugiTactic TsumugiTest

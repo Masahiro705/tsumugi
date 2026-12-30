@@ -52,6 +52,28 @@ example {α : Type u} {β : Type v} (f : PartialMap α β) (x : α)
 
 全域への拡張が数学的に便利なら、拡張の規約が分かる名前を付け、元の定義域で値が一致することを示す。例えば既定値を使う関数なら `valueOr` のように呼び出し側から既定値を受け取る設計が考えられる。
 
+### 商と余りを同時に求める
+
+[Division.lean](../Tsumugi/Data/Division.lean) の `natDivMod?` と `intDivMod?` は商と余りの組を返す。除数がゼロのとき、かつそのときに限り `none` になる。整数の場合は $a=bq+r$、$0≤r<|b|$ の規約を使う。例えば $-8=(-3)×3+1$ である。
+
+```lean
+import Tsumugi.Data.Division
+open Tsumugi.Division
+
+example : natDivMod? 0 3 = some (0, 0) := rfl
+example : natDivMod? 8 0 = none := rfl
+example : intDivMod? (-8) (-3) = some (3, 1) := rfl
+
+example (a b : Int) : intDivMod? a b = none ↔ b = 0 :=
+  intDivMod?_eq_none_iff a b
+
+example (a b q r : Int) (h : intDivMod? a b = some (q,r)) :
+    b ≠ 0 ∧ b*q + r = a ∧ 0 ≤ r ∧ r < (b.natAbs : Int) :=
+  intDivMod_spec a b _ ((intDivMod?_eq_some_iff a b _).mp h)
+```
+
+`emod_lt_abs` は除数をその絶対値と符号に分け、正の除数についての補題を使う。Lean 4.37.1 で一般選択への依存が入る `Int.emod_lt` の使用を避け、依存公理を `propext` だけに抑えた。
+
 ## 2. 同じ記号に複数の読み方があるとき
 
 以下は今後の実数・解析ライブラリに向けた仕様例である。実数の冪や級数の実装はまだ含まれていない。

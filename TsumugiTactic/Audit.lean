@@ -1,4 +1,6 @@
 import TsumugiTactic.Policy
+import TsumugiTactic.Semantics.Inspect
+import TsumugiTactic.Semantics.Specification
 import Lean.Elab.Tactic
 import Lean.Meta.CollectFVars
 
@@ -18,6 +20,8 @@ private def checkExpr (allowed : Array Name) (origin : MessageData) (e : Expr) :
     MetaM Unit := do
   if e.hasExprMVar then
     throwError "ts_guard: unresolved metavariable in {origin}"
+  for f in ← Semantics.inspectExpr e do
+    if f.blocks then throwError "ts_guard: {origin} {f.render}"
   let actual ← ofExcept (Dependencies.reachable (← getEnv) e.getUsedConstants)
   let bad := actual.filter fun ax => !allowed.contains ax
   unless bad.isEmpty do
@@ -43,7 +47,8 @@ private def runChecked (seq : Syntax) (allowed : Array Name) : TacticM Unit :=
       evalTactic seq
       unless (← getUnsolvedGoals).isEmpty do
         throwError "ts_guard: the candidate did not close the focused goal"
-      checkCandidate g allowed
+      let lctx ← instantiateLCtxMVars (← getLCtx)
+      Meta.withLCtx lctx (← Meta.getLocalInstances) do checkCandidate g allowed
 
 /-- Close one goal within the shared axiom policy. Use inside each branch of `first`. -/
 elab "ts_guard " "(" t:tacticSeq ")" : tactic => runChecked t sharedAxioms
@@ -54,20 +59,37 @@ elab "ts_guard! " "(" t:tacticSeq ")" : tactic => runChecked t #[]
 private def resolveDecl (n : Syntax) : Command.CommandElabM Name :=
   Command.liftCoreM <| realizeGlobalConstNoOverloadWithInfo n
 
-/-- Enforce the shared upper bound on a finished declaration, including its type. -/
+private def checkMeaning (decl : Name) : Command.CommandElabM Unit := do
+  Command.liftTermElabM do
+    Semantics.requireClean (← Semantics.inspectDecl decl)
+
+/-- Check the supported numeric conventions independently of the axiom policy. -/
+elab "#tsumugi_semantics " n:ident : command => do checkMeaning (← resolveDecl n)
+
+/-- Enforce the shared axiom bound and the numeric policy. -/
 elab "#tsumugi_check " n:ident : command => do
   let decl ← resolveDecl n
   let bad ← violations decl
   unless bad.isEmpty do
     throwErrorAt n "{decl} depends on {bad} outside {sharedAxioms}. Run #tsumugi_audit {decl}"
+  checkMeaning decl
 
-/-- Require the exact axiom set, e.g. `#tsumugi_check myLemma []`. -/
-elab "#tsumugi_check " n:ident " [" axs:ident,* "]" : command => do
+private def checkAxioms (n : Syntax) (axs : Array (TSyntax `ident)) :
+    Command.CommandElabM Name := do
   let decl ← resolveDecl n
-  let expected ← axs.getElems.mapM fun ax => resolveDecl ax
+  let expected ← axs.mapM fun ax => resolveDecl ax
   let actual ← directAxioms decl
   unless actual == expected.qsort Name.lt do
     throwErrorAt n "{decl}: expected {expected}, found {actual}"
+  return decl
+
+/-- Check just the axiom set, even in a deliberate counterexample to a convention. -/
+elab "#tsumugi_axioms " n:ident " [" axs:ident,* "]" : command => do
+  discard <| checkAxioms n axs.getElems
+
+/-- Require the exact axiom set and the numeric policy. -/
+elab "#tsumugi_check " n:ident " [" axs:ident,* "]" : command => do
+  checkMeaning (← checkAxioms n axs.getElems)
 
 /-- A shortest path in the actual declarations, including through a cycle.
 Do not prune edges using exported axiom summaries. -/
@@ -141,7 +163,7 @@ elab "#tsumugi_inputs " n:ident " [" names:ident,* "]" : command => do
     throwErrorAt n "{decl}: expected named inputs {expected}, found {actual}"
 
 /-- Report kernel axioms, inputs and one shortest path per axiom. -/
-elab "#tsumugi_audit " n:ident : command => do
+private def audit (n : Syntax) (strict : Bool) : Command.CommandElabM Unit := do
   let root ← resolveDecl n
   let env := (← getEnv).setExporting false
   let some d := env.checked.get.find? root | throwErrorAt n "unknown declaration {root}"
@@ -162,5 +184,33 @@ elab "#tsumugi_audit " n:ident : command => do
     let witness := String.intercalate " → " (path.map toString)
     let tag := if sharedAxioms.contains ax then "within shared policy" else "outside shared policy"
     logInfo m!"{ax} {tag}\ntype via: {viaType}\nbody/constructors via: {viaBody}\n{witness}"
+
+  let rows ← Command.liftTermElabM <| Semantics.inspectDecl root true
+  let problems := rows.filter (·.finding.blocks)
+  logInfo m!"Numeric policy (Nat/Int): {problems.size} blocking findings. Source notation and specification are separate checks."
+  for row in rows do logInfo row.render
+  if !problems.isEmpty then
+    let explicitType ← Command.liftTermElabM <|
+      withOptions (fun o => o.setBool `pp.explicit true) (Meta.ppExpr d.type)
+    logInfo m!"Explicit statement: {explicitType}"
+  if strict then
+    let bad := actual.filter fun ax => !sharedAxioms.contains ax
+    unless bad.isEmpty && problems.isEmpty do
+      throwErrorAt n "{root}: outside shared axiom bound: {bad}, numeric findings: {problems.size}"
+
+/-- Inspect dependencies and numeric conventions. Report findings without enforcing them. -/
+elab "#tsumugi_audit " n:ident : command => audit n false
+
+/-- Show the full report, then enforce shared axioms and numeric conventions. -/
+elab "#tsumugi_audit_full " n:ident : command => audit n true
+
+/-- Combine the full report and enforcement with a separately declared specification.
+Check numeric conventions in the specification itself as well. -/
+elab "#tsumugi_audit_full " n:ident " : " spec:ident : command => do
+  audit n true
+  let reference ← resolveDecl spec
+  checkMeaning reference
+  Specification.check (← resolveDecl n) reference none
+  logInfo m!"Specification matched by kernel conversion: {reference}"
 
 end TsumugiTactic

@@ -10,6 +10,11 @@
 4. If uniqueness is available, prove it. When a definition depends on a selector, check whether its value is independent of the selector. See [well-founded recursion](docs/Recursion.md).
 5. Specify the domain, indexing convention and argument order. Test an undefined input separately from a valid zero. [PartialMap](Tsumugi/Data/PartialMap.lean) takes the input before the domain proof. Its graph works even without decidability.
 6. Use `#tsumugi_audit` in a file without a `module` header. Inspect the explicit and implicit inputs and the paths through types and bodies. Necessity requires a mathematical argument.
+7. Fix important claims in a reviewed `def spec : Prop := ...` before
+   changing local notation or instances. Use `#tsumugi_audit_full result : spec`
+   to check the statement and the numeric conventions on both sides.
+   Check original notation with `set_option tsumugi.checkNotation true` in a
+   tactic client. See [semantic checks](docs/Semantics.ja.md).
 
 ## Choose a module
 
@@ -45,6 +50,8 @@ the enclosing proof and its signature.
 - Pin recognized outer input heads with `#tsumugi_inputs` in [Audit.lean](TsumugiTest/Audit.lean). Preserve order and repetitions. Test the entire signature independently, including any conditions on the supplied relation.
 - Write standalone `lean` or `lean4` fenced examples in `README.md`, `CONTRIBUTING.md` and `docs/**/*.md`. Each is compiled separately with the project toolchain and warnings as errors. Use a fully typed `example : ExpectedType := @theoremName` to document an important theorem’s signature, including its explicit hypotheses; `#check` alone cannot detect a changed signature. Review mathematical prose and axiom claims separately (a typecheck is not a proof of minimality).
 - Run `sh scripts/check.sh` from the project root (requires Python 3 for the documentation checker). It builds with warnings as errors, checks for files omitted from the imports, compiles the documentation examples, and replays the modules with `leanchecker`. During development, `lake build Tsumugi.Topology.Baire` or `lake test` gives a shorter feedback loop.
+
+The replay step defaults to two Lean workers. Set `LEAN_NUM_THREADS` to choose a different limit.
 
 The shared modules allow `propext` and `Quot.sound`. Many declarations use neither. The two adapters and the optional metaprograms also allow `Classical.choice`. Introducing a new axiom or an unfinished proof fails the library policy. The policy checks proof dependencies in this repository. It makes no claim about the consistency of an alternative mathematical universe.
 
