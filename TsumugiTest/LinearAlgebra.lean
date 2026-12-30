@@ -3,6 +3,7 @@ import Tsumugi.Linear
 import TsumugiTactic.Audit
 import TsumugiTest.Numbers
 import TsumugiTest.Basis
+import TsumugiTest.FieldLayers
 import TsumugiTest.Matrix
 import TsumugiTest.Solve
 import TsumugiTest.RealCuts

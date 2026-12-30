@@ -7,6 +7,21 @@ The flags summarize outer inputs only. They do not certify logical minimality.
 -/
 open Lean
 
+/-- Also track unbundled mathematical case distinctions in the public API. -/
+private def localInput (dom : Expr) : Option String :=
+  match dom.consumeMData with
+  | .forallE _ _ body _ =>
+    if body.isAppOf ``Or then
+      if body.appFn!.appArg!.isAppOf ``Eq then
+        if body.appFn!.appArg!.appFn!.appArg! == .bvar 0 then some "casesZero"
+        else some "splitSelf"
+      else some "spanTest"
+    else if let .forallE _ hyp goal _ := body then
+      if hyp.isAppOf ``Not && hyp.appArg!.isAppOf ``Not && goal.isAppOf ``Eq then
+        some "stable" else none
+    else none
+  | _ => none
+
 private def flags (ty : Expr) : List String :=
   match ty with
   | .forallE _ dom body bi =>
@@ -17,6 +32,7 @@ private def flags (ty : Expr) : List String :=
       let tag := if head == .anonymous then "instance-function" else
         (toString head).replace "Tsumugi." ""
       tag :: tail
+    else if let some tag := localInput dom then tag :: tail
     else tail
   | _ => []
 

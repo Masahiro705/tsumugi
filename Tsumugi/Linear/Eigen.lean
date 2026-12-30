@@ -60,7 +60,7 @@ variable {n : Nat} {a : Fin n → K} {b : Fin n → V}
 
 /-- Compose factors T − λⱼI to kill every listed eigenvector except the
 one at i. Only the index type needs a decision procedure. -/
-private theorem separate (regular : ∀ (c : K) (x : V), x ≠ 0 → c • x = 0 → c = 0)
+private theorem separate (regular : ∀ (c : K) (x : V), x ≠ 0 → c ≠ 0 → c • x ≠ 0)
     (h : ∀ i, f.IsEigenvector (a i) (b i)) (ha : Function.Injective a)
     (i : Fin n) (js : List (Fin n)) :
     ∃ g : LinearMap K V V, g (b i) ≠ 0 ∧ ∀ j ∈ js, i ≠ j → g (b j) = 0 := by
@@ -78,7 +78,7 @@ private theorem separate (regular : ∀ (c : K) (x : V), x ≠ 0 → c • x = 0
       refine ⟨g.comp (f.shift (a j)), ?_, ?_⟩
       · rw [e]
         have ne : a i + -a j ≠ 0 := fun he => hij (ha ((add_neg_eq_zero_iff ..).mp he))
-        exact fun he => ne (regular _ _ hn he)
+        exact regular _ _ hn ne
       · intro k hk ne
         rw [e]
         cases List.mem_cons.mp hk with
@@ -99,7 +99,8 @@ theorem independent_eigenvectors_of_cancel
   · intro hc
     change c = 0
     funext i
-    obtain ⟨g, hn, hg⟩ := f.separate regular h ha i (List.ofFn (fun j => j))
+    obtain ⟨g, hn, hg⟩ := f.separate
+      (fun c x hx hc hcx => hc (regular c x hx hcx)) h ha i (List.ofFn (fun j => j))
     have e : g (fsum (fun j => c j • b j)) = 0 :=
       (congrArg g ((linearCombination K b).mem_ker c |>.mp hc)).trans g.map_zero
     rw [g.map_fsum] at e
@@ -210,13 +211,81 @@ theorem diagonalization_iff [CommSemiring K] [NontrivialSemiring K]
     rw [mul_assoc, (eigen_columns_iff A P a).mp (fun j => (he j).2),
       ← mul_assoc, h.2, identity_mul]
 
-theorem diagonalize_distinct [CommRing K] [IsField K] [StableZero K]
+/-- Assemble finitely many witnesses under double negation. The result
+can rule out an equation without returning a tuple of witnesses. -/
+private theorem nn_assemble {α : Type u} (p : Fin n → α → Prop)
+    (h : ∀ i, ¬¬ ∃ x, p i x) : ¬¬ ∃ f : Fin n → α, ∀ i, p i (f i) := by
+  induction n with
+  | zero => exact fun hn => hn ⟨Fin.elim0, fun i => Fin.elim0 i⟩
+  | succ n ih =>
+    intro hn
+    apply h 0
+    rintro ⟨x, hx⟩
+    apply ih (fun j => p j.succ) (fun j => h j.succ)
+    rintro ⟨xs, hxs⟩
+    apply hn
+    refine ⟨Fin.cases x xs, ?_⟩
+    intro i
+    cases i using Fin.cases with
+    | zero => exact hx
+    | succ j => exact hxs j
+
+private theorem nn_nonzero_coordinate [Zero K]
+    (x : Fin n → K) (hx : x ≠ fun _ => 0) : ¬¬ ∃ k, x k ≠ 0 := by
+  intro hn
+  apply nn_assemble (fun k (_ : Unit) => x k = 0)
+    (fun k h => hn ⟨k, fun e => h ⟨(), e⟩⟩)
+  rintro ⟨_, h⟩
+  exact hx (funext h)
+
+/-- For a complete list of eigenvectors it suffices to exclude a zero
+determinant. Separate each column, then normalize a nonzero coordinate
+to obtain the corresponding dual row, all under double negation. -/
+theorem diagonalize_distinct [CommRing K] [IsField K]
     (A P : Matrix K n n) (a : Fin n → K)
     (h : ∀ j, A.toLinearMap.IsEigenvector (a j) (fun i => P i j))
     (ha : Function.Injective a) :
     ∃ Q, IsInverse P Q ∧ mul (mul Q A) P = diagonal a := by
-  have hi := A.toLinearMap.independent_eigenvectors (b := fun j i => P i j) h ha
-  obtain ⟨Q, hQ⟩ := (injective_iff_invertible P).mp ((columns_independent_iff P).mp hi)
+  let b : Fin n → Fin n → K := fun j i => P i j
+  let rowSpec := fun (i : Fin n) (r : Fin n → K) =>
+    ∀ j, fsum (fun l => r l * P l j) = identity K n i j
+  have each (i : Fin n) : ¬¬ ∃ r, rowSpec i r := by
+    obtain ⟨g, hn, hg⟩ := A.toLinearMap.separate (a := a) (b := b)
+      (fun c _ hx hc e => hx (smul_left_cancel hc (e.trans (smul_zero c).symm)))
+      h ha i (List.ofFn (fun j => j))
+    intro noRow
+    apply nn_nonzero_coordinate (g (b i)) hn
+    rintro ⟨k, hk⟩
+    obtain ⟨d, hd⟩ := IsField.exists_inv _ hk
+    let M := ofLinearMap g
+    have col (j : Fin n) : fsum (fun l => M k l * P l j) = g (b j) k :=
+      congrFun (congrArg (fun F : LinearMap K (Fin n → K) (Fin n → K) => F (b j))
+        (toLinearMap_ofLinearMap g)) k
+    apply noRow
+    refine ⟨fun l => d * M k l, ?_⟩
+    intro j
+    calc
+      _ = d * fsum (fun l => M k l * P l j) := by
+        simp only [Tsumugi.mul_assoc, mul_fsum]
+      _ = identity K n i j := by
+        rw [col]
+        change d * g (b j) k = if i = j then 1 else 0
+        split
+        · next e =>
+            subst j
+            exact (mul_comm _ _).trans hd
+        · next ne =>
+            rw [hg j (List.mem_ofFn.mpr ⟨j, rfl⟩) ne]
+            exact Tsumugi.mul_zero d
+  have hdet : det P ≠ 0 := by
+    intro hz
+    apply nn_assemble rowSpec each
+    rintro ⟨rows, hrows⟩
+    have he : mul (of rows) P = identity K n := ext hrows
+    have e := det_mul (of rows) P
+    rw [he, det_identity, hz, Tsumugi.mul_zero] at e
+    exact one_ne_zero e
+  obtain ⟨Q, hQ⟩ := (det_ne_zero_iff P).mp hdet
   exact ⟨Q, hQ, (diagonalization_iff A P Q a hQ).mpr h⟩
 
 variable [Field K] [DecidableEq K]
