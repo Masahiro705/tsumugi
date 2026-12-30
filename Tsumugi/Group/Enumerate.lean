@@ -115,6 +115,12 @@ private theorem squarePowAux_eq (x : G) (fuel n : Nat) (bound : n ≤ fuel) :
       have split := Nat.div_add_mod (n+2) 2
       rw [Nat.two_mul] at split
       rw [squarePowAux,ih _ less]
+      -- Expose the product for rewriting even when the equation
+      -- compiler retains the shared half-power as a local binding.
+      change (if (n+2)%2 = 0 then
+        Group.pow x ((n+2)/2) * Group.pow x ((n+2)/2)
+      else
+        Group.pow x ((n+2)/2) * Group.pow x ((n+2)/2) * x) = _
       rw [← Group.pow_add]
       rcases Nat.mod_two_eq_zero_or_one (n+2) with e | e
       · rw [e,Nat.add_zero] at split
