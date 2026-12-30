@@ -1,4 +1,4 @@
-import Tsumugi.SetTheory.Foundation
+import Tsumugi.SetTheory.Constructive
 
 /-!
 # Classical ZF and choice in a specified domain
@@ -27,6 +27,13 @@ structure ZF : Prop where
 
 theorem ZF.logic {E : MembershipRel U} {M : Class U} (zf : ZF E M) : FormulaEM E M :=
   formulaEM_of_foundation zf.empty zf.pair zf.separation zf.foundation
+
+/-- The upgrade to classical ZF explicitly requests internal logic. -/
+theorem IZF.toZF {E : MembershipRel U} {M : Class U} (h : IZF E M)
+    (logic : FormulaEM E M) : ZF E M := by
+  obtain ⟨a, ha, ha', _⟩ := h.infinity
+  exact ⟨h.ext, h.toConstructiveBase.empty, h.pair, h.union, h.power, ⟨a, ha, ha'⟩,
+    foundation_of_formulaEM h.induction logic, h.separation, h.replacement⟩
 
 /-- A family of disjoint nonempty sets. Its union is implicit. -/
 def IsPartition (f : U) : Prop :=
