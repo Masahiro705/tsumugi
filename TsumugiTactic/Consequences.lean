@@ -27,6 +27,9 @@ private def rules : Array Rule := #[
   ⟨`Tsumugi.Run.toEM, #[`Tsumugi.Run], false⟩,
   ⟨`Tsumugi.SplitSurjections.toEM, #[`Tsumugi.SplitSurjections], false⟩,
   ⟨`Tsumugi.BoolChoice.toEM, #[`Tsumugi.BoolChoice], false⟩,
+  ⟨`Tsumugi.em_of_selector, #[`fn], false⟩,
+  ⟨`Tsumugi.em_of_nonempty_selector, #[`Nonempty], false⟩,
+  ⟨`Tsumugi.em_of_nonempty_run, #[`Nonempty], false⟩,
   ⟨`Tsumugi.em_of_double_negation, #[`fn], false⟩,
   ⟨`Tsumugi.em_of_decidable, #[`fn], false⟩,
   ⟨`Tsumugi.em_of_decidableEqProp, #[`DecidableEq], false⟩,
@@ -66,6 +69,8 @@ private def rules : Array Rule := #[
   ⟨`Tsumugi.SetTheory.boundedFormulaEM_of_foundation, #[`Tsumugi.SetTheory.EmptySetExists, `Tsumugi.SetTheory.Pairing, `Tsumugi.SetTheory.BoundedSeparation, `Tsumugi.SetTheory.Foundation], false⟩,
   ⟨`Tsumugi.SetTheory.IZF.formulaEM_of_bounded, #[`Tsumugi.SetTheory.IZF, `Tsumugi.SetTheory.BoundedFormulaEM], false⟩,
   ⟨`Tsumugi.SetTheory.FormulaEM.bounded, #[`Tsumugi.SetTheory.FormulaEM], false⟩,
+  ⟨`Tsumugi.SetTheory.truthRepresentation_of_external_separation,
+    #[`Tsumugi.SetTheory.EmptySetExists, `Tsumugi.SetTheory.Pairing, `Tsumugi.SetTheory.ExternalSeparation], false⟩,
   ⟨`Tsumugi.SetTheory.em_of_truth_representation, #[`Tsumugi.SetTheory.BoundedFormulaEM, `Tsumugi.SetTheory.TruthRepresentation], false⟩,
   ⟨`Tsumugi.SetTheory.em_of_external_separation, #[`Tsumugi.SetTheory.EmptySetExists, `Tsumugi.SetTheory.Pairing, `Tsumugi.SetTheory.ExternalSeparation, `Tsumugi.SetTheory.Foundation], false⟩,
   ⟨`Tsumugi.SetTheory.BaireCode.lpo, #[`Tsumugi.SetTheory.BaireCode, `Tsumugi.SetTheory.FormulaEM], false⟩,
@@ -118,6 +123,11 @@ private def applyRule (r : Rule) (args : Array Expr) : MetaM (Option Fact) := do
   let t ← ofExceptKernelException (Kernel.check (← getEnv) (← getLCtx) term)
   return some ⟨keyOf t.consumeMData, t, term⟩
 
+/-- Fail the regression suite if the aggregate import loses a rule. -/
+def requireAllRules (env : Environment) : Except String Unit := do
+  for r in rules do
+    unless env.contains r.lemmaName do throw s!"Missing consequence rule {r.lemmaName}"
+
 def inspect (decl : Name) (report : Bool) : Command.CommandElabM (Array Name) := do
   let d ← getConstInfo decl
   Command.liftTermElabM <| forallTelescope d.type fun xs _ => do
@@ -132,12 +142,15 @@ def inspect (decl : Name) (report : Bool) : Command.CommandElabM (Array Name) :=
         let some f ← withoutModifyingState (applyRule rule args) | continue
         if facts.any (fun old => old.type == f.type) then continue
         -- A future change to a rule must not import an unapproved axiom.
-        let bad ← violations rule.lemmaName
+        let deps ← ofExcept (Dependencies.reachable env f.term.getUsedConstants)
+        let bad := deps.filter fun ax => !sharedAxioms.contains ax
         unless bad.isEmpty do throwError "Unapproved consequence rule {rule.lemmaName}: {bad}"
         facts := facts.push f
     let found := targets.filter fun n => facts.any (·.key == n)
     if report then
-      logInfo m!"Input consequences (available rules only): {found}"
+      let available := rules.filter fun r => env.contains r.lemmaName
+      logInfo m!"Input consequences ({available.size}/{rules.size} rules available): {found}"
+      if available.size < rules.size then logInfo "Import Tsumugi.Audit to load all rules."
       for f in facts do
         if targets.contains f.key then logInfo m!"  {f.key} from {f.term} : {f.type}"
     return found

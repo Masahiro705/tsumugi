@@ -119,7 +119,7 @@ theorem IZF.subsetCollection (h : IZF E M) : SubsetCollection E M := by
   intro n φ ρ env a ha b hb
   obtain ⟨p, hp, power⟩ := h.power b hb
   refine ⟨p, hp, ?_⟩
-  intro u hu covered
+  intro u hu _R covered
   obtain ⟨d, hd, sub, good⟩ :=
     Separation.restrictCover h.separation φ (env.extend hu) ha hb covered
   exact ⟨d, hd, (power d hd).mpr sub, sub, good⟩

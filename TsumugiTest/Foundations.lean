@@ -1,16 +1,13 @@
-import Tsumugi
-import Tsumugi.SetTheory
-import Tsumugi.Game
-import Tsumugi.Analysis
-import Tsumugi.Algebra.RealCuts
-import Tsumugi.Group
-import Tsumugi.Linear
-import Tsumugi.Tactic
+import Tsumugi.Audit
 
 /-! Check the constructive entry points without loading classical adapters. -/
 
 namespace TsumugiTest.Foundations
 open Tsumugi Tsumugi.SetTheory Tsumugi.Game
+
+run_cmd do
+  if let .error msg := (TsumugiTactic.Consequences.requireAllRules (← Lean.getEnv)) then
+    throwError msg
 
 #tsumugi_check ZF.logic []
 #tsumugi_check IZF []
@@ -56,6 +53,9 @@ theorem withReg (_z : IZF E M) (_r : Foundation E M) : True := trivial
 theorem withBounded (_z : CZF E M) (_r : Foundation E M) : True := trivial
 theorem least (_h : ∀ P : Nat → Prop, (∃ n, P n) → ∃ m, IsLeastNat P m) : True := trivial
 theorem stable (_s : StableZero RealCut) : True := trivial
+theorem allLines (K : Type) [CommRing K] [IsField K]
+    (_dim : ∀ S : Subspace K (Fin 1 → K), ∃ n, S.HasDimension n) : True := trivial
+theorem allLocated (_h : ∀ x : RealCut, x.Located) : True := trivial
 theorem generic {K : Type} [Zero K] (_s : StableZero K) : True := trivial
 theorem arbitrary (P : Prop) [Decidable P] : True := trivial
 theorem finite (_d : DetOn FiniteHorizon) : True := trivial
@@ -89,8 +89,13 @@ theorem allNormals {G : Type} [Group G] {n : Nat} (_g : HasOrder G n) {x : G} (_
 #tsumugi_consequences Run.toEM [EM, WEM, LPO]
 #tsumugi_consequences em_of_double_negation [EM, WEM, LPO]
 #tsumugi_consequences em_of_decidableEqProp [EM, WEM, LPO]
+#tsumugi_consequences em_of_selector [EM, WEM, LPO]
+#tsumugi_consequences em_of_nonempty_selector [EM, WEM, LPO]
+#tsumugi_consequences em_of_nonempty_run [EM, WEM, LPO]
 #tsumugi_consequences least [EM, WEM, LPO]
 #tsumugi_consequences stable [EM, WEM, LPO]
+#tsumugi_consequences allLines [EM, WEM, LPO]
+#tsumugi_consequences allLocated [EM, WEM, LPO]
 #tsumugi_consequences generic []
 #tsumugi_consequences arbitrary []
 #tsumugi_consequences localDecisions [EM, WEM, LPO]

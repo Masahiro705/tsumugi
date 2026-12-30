@@ -98,6 +98,16 @@ theorem em_of_external_separation (empty : EmptySetExists E M) (pair : Pairing E
     (sep : ExternalSeparation E M) (reg : Foundation E M) : EM :=
   fun P => cases_of_pair empty pair reg P fun s _ => sep (fun x => x = s ∨ P)
 
+/-- Restrict the singleton of o by a constant external predicate. -/
+theorem truthRepresentation_of_external_separation (empty : EmptySetExists E M)
+    (pair : Pairing E M) (sep : ExternalSeparation E M) : TruthRepresentation E M := by
+  intro P
+  obtain ⟨o, ho, _⟩ := empty
+  obtain ⟨s, hs, single⟩ := pair o ho o ho
+  obtain ⟨b, hb, test⟩ := sep (fun _ => P) s hs
+  exact ⟨o, b, ho, hb, (test o ho).trans
+    ⟨And.right, fun hp => ⟨(single o ho).mpr (.inl rfl), hp⟩⟩⟩
+
 theorem em_of_truth_representation (logic : BoundedFormulaEM E M)
     (rep : TruthRepresentation E M) : EM := by
   intro P
