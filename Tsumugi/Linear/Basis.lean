@@ -38,7 +38,10 @@ theorem takeCoordinates_surjective (n : Nat) : Function.Surjective (takeCoordina
   intro y
   refine ⟨fun i => if h : i < n then y ⟨i, h⟩ else 0, ?_⟩
   funext i
-  exact dif_pos i.isLt
+  change (if h : i.val < n then y ⟨i.val, h⟩ else 0) = y i
+  split
+  · rfl
+  · next h => exact False.elim (h i.isLt)
 
 theorem not_hasDimension_sequences (n : Nat) : ¬ (top K (Nat → K)).HasDimension n :=
   fun h => Nat.not_succ_le_self n
