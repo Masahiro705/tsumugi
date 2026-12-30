@@ -71,7 +71,7 @@ theorem mem_perp_span (xs : List V) (x : V) :
     exact (B.symm y x).trans (hle hy)
 
 theorem le_perp_perp (S : Subspace K V) : S ≤ B.perp (B.perp S) :=
-  fun {_} hx y hy => (B.symm _ _).trans (hy _ hx)
+  fun {_} hx _ hy => (B.symm _ _).trans (hy _ hx)
 
 theorem inter_perp_eq_bot (ha : B.Anisotropic) (S : Subspace K V) :
     S.inter (B.perp S) = bot K V := by

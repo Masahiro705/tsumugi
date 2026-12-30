@@ -72,16 +72,16 @@ theorem smul_apply (a : K) (f : LinearMap K V W) (x : V) : (a • f) x = a • f
 end
 
 section
-variable [CommRing K] [AddCommMonoid V] [AddCommGroup W] [Module K V] [Module K W]
+variable [Semiring K] [AddCommMonoid V] [AddCommGroup W] [Module K V] [Module K W]
 
 instance : AddCommGroup (LinearMap K V W) where
-  neg f := (-1 : K) • f
-  neg_add_cancel f := ext fun x => by
-    change (-1 : K) • f x + f x = 0
-    rw [neg_one_smul, neg_add_cancel]
+  neg f :=
+    { toFun := fun x => -f x
+      map_add := fun x y => by rw [f.map_add, neg_add]
+      map_smul := fun a x => by rw [f.map_smul, smul_neg] }
+  neg_add_cancel f := ext fun x => neg_add_cancel (f x)
 
-theorem neg_apply (f : LinearMap K V W) (x : V) : (-f) x = -f x :=
-  neg_one_smul K (f x)
+theorem neg_apply (f : LinearMap K V W) (x : V) : (-f) x = -f x := rfl
 
 end
 end Tsumugi.LinearMap

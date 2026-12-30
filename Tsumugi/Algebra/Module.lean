@@ -44,7 +44,7 @@ theorem neg_smul (a : R) (x : V) : -a • x = -(a • x) := by
   apply neg_eq_of_add_eq_zero
   rw [← add_smul, add_neg_cancel, zero_smul]
 
-theorem smul_neg (a : R) (x : V) : a • -x = -(a • x) := by
+theorem smul_neg {R : Type u} [Semiring R] [Module R V] (a : R) (x : V) : a • -x = -(a • x) := by
   symm
   apply neg_eq_of_add_eq_zero
   rw [← smul_add, add_neg_cancel, smul_zero]

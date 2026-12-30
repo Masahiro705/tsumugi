@@ -101,9 +101,9 @@ private theorem split_generator {R : Type u} {W : Type v}
   spanFrom_le (S := S) (T := (S.spanFrom ys).adjoin y) (xs := y :: ys)
     (fun {_} h => (S.spanFrom ys).le_adjoin y (S.le_spanFrom ys h)) (by
       intro v hv
-      cases List.mem_cons.mp hv with
-      | inl e => rw [e]; exact (S.spanFrom ys).mem_adjoin y
-      | inr h => exact (S.spanFrom ys).le_adjoin y (S.mem_spanFrom h))
+      cases hv with
+      | head => exact (S.spanFrom ys).mem_adjoin y
+      | tail _ h => exact (S.spanFrom ys).le_adjoin y (S.mem_spanFrom h))
 
 private theorem scaled_exchange (hx : x ∈ S.spanFrom ys) (d : K) (hd : d ≠ 0)
     (old : ∀ r : K, r*d ≠ 0 → (r*d) • x ∈ S → False)

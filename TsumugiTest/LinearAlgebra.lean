@@ -74,7 +74,7 @@ open Tsumugi
 #tsumugi_inputs Matrix.inverse?_eq_some_iff [DecidableEq]
 #tsumugi_inputs Matrix.rank_nullity [DecidableEq]
 #tsumugi_inputs Matrix.solve?_eq_none_iff [DecidableEq]
-#tsumugi_inputs Matrix.diagonalize_distinct [DecidableEq]
+#tsumugi_inputs Matrix.diagonalize_distinct []
 #tsumugi_inputs RealCut.isLUB_sup []
 #tsumugi_inputs RealCut.le_total [EM]
 
