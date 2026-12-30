@@ -239,6 +239,113 @@ theorem surjective_iff_transpose_injective [CommRing K] [IsField K] [ZeroCases K
     rw [transpose_mul, transpose_transpose, transpose_identity] at he
     exact (surjective_iff_right_inverse A).mpr ⟨B.transpose, he⟩
 
+section ImageRank
+variable [CommRing K] {r s p : Nat}
+
+/-- Rank as a relation. Over rings this certifies a finite *free* image.
+The value is unique if the ring is nontrivial. -/
+abbrev HasRank (A : Matrix K m n) (r : Nat) := A.toLinearMap.range.HasDimension r
+
+/-- Factor using a basis of the image, with no selection of infinitely
+many coordinates. Both factors come with the required map properties. -/
+theorem HasRank.factor {A : Matrix K m n} (h : A.HasRank r) :
+    ∃ (B : Matrix K m r) (C : Matrix K r n),
+      mul B C = A ∧ Function.Injective B.act ∧ Function.Surjective C.act := by
+  obtain ⟨xs, hx, rfl⟩ := h
+  let B := ofLinearMap (linearCombination K xs.get)
+  have hb : (A.toLinearMap.range).IsBasis (List.ofFn xs.get) := by
+    rw [Coordinates.ofFn_get]
+    exact hx
+  have he : B.toLinearMap.range = A.toLinearMap.range := by
+    unfold B
+    rw [toLinearMap_ofLinearMap]
+    exact (Subspace.isBasis_ofFn_iff.mp hb).2
+  have hi : Function.Injective B.toLinearMap := by
+    unfold B
+    rw [toLinearMap_ofLinearMap]
+    exact (Subspace.isBasis_ofFn_iff.mp hb).1
+  obtain ⟨C, hc⟩ := mul_eq_of_columns B A (by
+    intro j
+    change (fun i => A i j) ∈ B.toLinearMap.range
+    rw [he]
+    exact ⟨unitVector K j, act_unitVector A j⟩)
+  refine ⟨B, C, hc, hi, ?_⟩
+  intro y
+  have hy : B.act y ∈ A.toLinearMap.range := by
+    rw [← he]
+    exact ⟨y, rfl⟩
+  obtain ⟨x, hx⟩ := hy
+  refine ⟨x, hi ?_⟩
+  change B.act (C.act x) = B.act y
+  rw [← act_mul, hc]
+  exact hx
+
+theorem surjective_iff_hasRank_rows [IsField K] (A : Matrix K m n) :
+    Function.Surjective A.act ↔ A.HasRank m := by
+  constructor
+  · intro h
+    unfold HasRank
+    rw [A.toLinearMap.surjective_iff_range_eq_top.mp h]
+    exact Subspace.hasDimension_fin K m
+  · intro h
+    obtain ⟨B, C, e, hi, hs⟩ := HasRank.factor h
+    intro y
+    obtain ⟨z, hz⟩ := (injective_iff_surjective B).mp hi y
+    obtain ⟨x, hx⟩ := hs z
+    exact ⟨x, by rw [← e, act_mul, hx, hz]⟩
+
+theorem injective_iff_hasRank_cols (A : Matrix K m n) :
+    Function.Injective A.act ↔ A.HasRank n := by
+  constructor
+  · intro h
+    let b := fun j i => A i j
+    refine ⟨List.ofFn b, ?_, List.length_ofFn⟩
+    apply Subspace.isBasis_ofFn_iff.mpr
+    rw [show linearCombination K b = A.toLinearMap from linearCombination_columns A]
+    exact ⟨h, rfl⟩
+  · intro h
+    obtain ⟨B, C, e, hi, hs⟩ := HasRank.factor h
+    obtain ⟨D, hd⟩ := (surjective_iff_invertible C).mp hs
+    intro x y he
+    rw [← e, act_mul, act_mul] at he
+    exact injective_of_left_inverse hd.2 (hi he)
+
+variable [NontrivialSemiring K]
+
+theorem HasRank.le_inner {A : Matrix K m n} (h : A.HasRank r)
+    (B : Matrix K m p) (C : Matrix K p n) (e : mul B C = A) : r ≤ p := by
+  obtain ⟨xs, hx, rfl⟩ := h
+  have hl : A.toLinearMap.range ≤ B.toLinearMap.range := by
+    rintro _ ⟨x, rfl⟩
+    exact ⟨C.act x, by change B.act (C.act x) = A.act x; rw [← act_mul, e]⟩
+  rw [B.toLinearMap.range_eq_span_of_generators (Subspace.standard_basis K p).spans] at hl
+  have hle := hx.length_le hl
+  rwa [List.length_map, List.length_ofFn] at hle
+
+theorem HasRank.transpose_le {A : Matrix K m n} (h : A.HasRank r) (ht : A.transpose.HasRank s) :
+    s ≤ r := by
+  obtain ⟨B, C, e, _, _⟩ := h.factor
+  exact ht.le_inner C.transpose B.transpose
+    ((transpose_mul B C).symm.trans (congrArg transpose e))
+
+/-- If the row and column modules both have bases, the two lengths agree.
+This statement allows zero divisors and needs no scalar equality tests. -/
+theorem HasRank.transpose_eq {A : Matrix K m n} (h : A.HasRank r) (ht : A.transpose.HasRank s) :
+    s = r :=
+  Nat.le_antisymm (h.transpose_le ht) (ht.transpose_le h)
+
+theorem HasRank.mul_le_left {A : Matrix K m n} {B : Matrix K n p} (h : A.HasRank r)
+    (hm : (mul A B).HasRank s) : s ≤ r := by
+  obtain ⟨C, D, e, _, _⟩ := h.factor
+  exact hm.le_inner C (mul D B) ((mul_assoc C D B).symm.trans (congrArg (fun M => mul M B) e))
+
+theorem HasRank.mul_le_right {A : Matrix K m n} {B : Matrix K n p} (h : B.HasRank r)
+    (hm : (mul A B).HasRank s) : s ≤ r := by
+  obtain ⟨C, D, e, _, _⟩ := h.factor
+  exact hm.le_inner (mul A C) D ((mul_assoc A C D).trans (congrArg (mul A) e))
+
+end ImageRank
+
 section ComputeRank
 variable [Field K] [DecidableEq K]
 
@@ -246,40 +353,20 @@ variable [Field K] [DecidableEq K]
 coordinates in this basis, assembled by induction in Prop. -/
 theorem rank_factorization (A : Matrix K m n) :
     ∃ B : Matrix K m A.rank, ∃ C : Matrix K A.rank n, mul B C = A := by
-  let basis := A.toLinearMap.imageBasis
-  let B := ofLinearMap (linearCombination K basis.val.get)
-  have he : B.toLinearMap.range = A.toLinearMap.range := by
-    unfold B
-    rw [toLinearMap_ofLinearMap, ← Subspace.span_eq_range,
-      Coordinates.ofFn_get basis.val]
-    exact basis.property.spans
-  refine ⟨B, mul_eq_of_columns B A ?_⟩
-  intro j
-  change (fun i => A i j) ∈ B.toLinearMap.range
-  rw [he]
-  exact ⟨unitVector K j, act_unitVector A j⟩
+  obtain ⟨B, C, e, _, _⟩ := HasRank.factor (A := A) A.rank_spec
+  exact ⟨B, C, e⟩
 
 theorem rank_mul_le_left {p : Nat} (A : Matrix K m n) (B : Matrix K n p) :
     (mul A B).rank ≤ A.rank := by
-  apply (mul A B).rank_spec.mono A.rank_spec
-  rintro _ ⟨x, rfl⟩
-  exact ⟨act B x, (act_mul A B x).symm⟩
-
-private theorem rank_transpose_le (A : Matrix K m n) : A.transpose.rank ≤ A.rank := by
-  obtain ⟨B, C, h⟩ := rank_factorization A
-  have e : A.transpose = mul C.transpose B.transpose :=
-    (congrArg transpose h.symm).trans (transpose_mul B C)
-  rw [e]
-  exact Nat.le_trans (rank_mul_le_left C.transpose B.transpose) C.transpose.rank_le_cols
+  exact HasRank.mul_le_left (A := A) (B := B) A.rank_spec (mul A B).rank_spec
 
 /-- Row rank equals column rank, including empty rectangular shapes. -/
 theorem rank_transpose (A : Matrix K m n) : A.transpose.rank = A.rank :=
-  Nat.le_antisymm (rank_transpose_le A) (rank_transpose_le A.transpose)
+  HasRank.transpose_eq (A := A) A.rank_spec A.transpose.rank_spec
 
 theorem rank_mul_le_right {p : Nat} (A : Matrix K m n) (B : Matrix K n p) :
     (mul A B).rank ≤ B.rank := by
-  rw [← rank_transpose (mul A B), transpose_mul, ← rank_transpose B]
-  exact rank_mul_le_left B.transpose A.transpose
+  exact HasRank.mul_le_right (A := A) (B := B) B.rank_spec (mul A B).rank_spec
 
 theorem surjective_iff_rank_eq_rows (A : Matrix K m n) :
     Function.Surjective A.toLinearMap ↔ A.rank = m := by
