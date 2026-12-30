@@ -1,5 +1,6 @@
 import Tsumugi.Linear.Basis
 import Tsumugi.Linear.Quotient
+import Tsumugi.Linear.Logic
 import Tsumugi.Linear.Matrix
 import Tsumugi.Linear.Solve
 import Tsumugi.Linear.Rank

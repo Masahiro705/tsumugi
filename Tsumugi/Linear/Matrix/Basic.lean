@@ -244,7 +244,7 @@ theorem inverse_graph (uc : UniqueChoice.{u}) (A B : Matrix R n n) :
 
 /-- Finite assembly is a proof by induction in Prop. No operation selecting
 an element of an arbitrary inhabited type is used. -/
-private theorem assemble {α : Type u} (P : Fin m → α → Prop)
+theorem assemble {α : Type u} (P : Fin m → α → Prop)
     (h : ∀ j, ∃ x, P j x) : ∃ f : Fin m → α, ∀ j, P j (f j) := by
   induction m with
   | zero => exact ⟨Fin.elim0, fun i => Fin.elim0 i⟩
