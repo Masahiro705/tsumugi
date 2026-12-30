@@ -129,18 +129,16 @@ theorem pair_cancel [AddCommMonoid R] (f : Fin (n+1) → Fin n → R)
       hg, hl, add_zero, zero_add, fsum_comm (fun i : Fin n => l i.succ), ← fsum_add]
   simp only [← fsum_add, hc, fsum_zero]
 
-variable [CommRing R]
+def sign [One R] [Neg R] (i : Nat) : R := if i % 2 = 0 then 1 else -1
 
-def sign (i : Nat) : R := if i % 2 = 0 then 1 else -1
-
-theorem sign_succ (i : Nat) : sign (R := R) (i+1) = -sign i := by
+theorem sign_succ [One R] [AddCommGroup R] (i : Nat) : sign (R := R) (i+1) = -sign i := by
   unfold sign
   rw [← Nat.mod_add_mod i 2 1]
   cases Nat.mod_two_eq_zero_or_one i with
   | inl h => rw [h]; rfl
   | inr h => rw [h]; exact (neg_neg (1 : R)).symm
 
-theorem sign_mul (i : Nat) (x : R) :
+theorem sign_mul [CommRing R] (i : Nat) (x : R) :
     sign i * x = if i % 2 = 0 then x else -x := by
   unfold sign
   split

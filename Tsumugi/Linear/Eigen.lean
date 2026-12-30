@@ -4,15 +4,32 @@ import Tsumugi.Linear.Inverse
 # Eigenvectors, eigenbases and diagonalization
 
 Eigenspaces contain the zero vector. Witnesses for eigenvalues must be
-nonzero. The scalar field is fixed throughout, including in the executable
-test for a proposed eigenvalue.
+nonzero. The eigenvector equation only needs a semimodule. The
+independence proof isolates cancellation of a coefficient acting on a
+nonzero vector. Only the final search asks for executable elimination.
 -/
 
 namespace Tsumugi
 universe u v
 namespace LinearMap
-variable {K : Type u} {V : Type v} [Field K] [AddCommGroup V] [Module K V]
-  (f : LinearMap K V V)
+variable {K : Type u} {V : Type v}
+
+section
+variable [Semiring K] [AddCommMonoid V] [Module K V] (f : LinearMap K V V)
+
+def IsEigenvector (a : K) (x : V) : Prop := x ≠ 0 ∧ f x = a • x
+
+def HasEigenvalue (a : K) : Prop := ∃ x, f.IsEigenvector a x
+
+/-- Uniqueness at a vector only requires that this vector separates scalars. -/
+theorem eigenvalue_unique_of_injective {a b : K} {x : V}
+    (hx : Function.Injective (fun c : K => c • x))
+    (h : f.IsEigenvector a x) (k : f.IsEigenvector b x) : a = b :=
+  hx (h.2.symm.trans k.2)
+
+end
+
+variable [CommRing K] [AddCommGroup V] [Module K V] (f : LinearMap K V V)
 
 def shift (a : K) : LinearMap K V V := f + -(a • id K V)
 
@@ -25,24 +42,26 @@ def eigenspace (a : K) : Subspace K V := (f.shift a).ker
 theorem mem_eigenspace (a : K) (x : V) : x ∈ f.eigenspace a ↔ f x = a • x := by
   rw [eigenspace, mem_ker, shift_apply, add_neg_eq_zero_iff]
 
-def IsEigenvector (a : K) (x : V) : Prop := x ≠ 0 ∧ f x = a • x
+/-- A nonzero vector cannot be killed by a nonzero scalar. Recovering
+a positive equality from this fact only requires stability at zero. -/
+private theorem coefficient_eq_zero [IsField K] [StableZero K] (c : K) (x : V)
+    (hx : x ≠ 0) (hc : c • x = 0) : c = 0 := by
+  apply StableZero.eq_zero
+  intro hn
+  exact hx (smul_left_cancel hn (hc.trans (smul_zero c).symm))
 
-def HasEigenvalue (a : K) : Prop := ∃ x, f.IsEigenvector a x
-
-theorem eigenvalue_unique [DecidableEq K] {a b : K} {x : V}
+theorem eigenvalue_unique [IsField K] [StableZero K] {a b : K} {x : V}
     (h : f.IsEigenvector a x) (k : f.IsEigenvector b x) : a = b := by
   apply (add_neg_eq_zero_iff a b).mp
-  apply Decidable.byContradiction
-  intro hn
-  apply h.1
-  apply smul_left_cancel hn
-  rw [add_smul, neg_smul, ← h.2, ← k.2, add_neg_cancel, smul_zero]
+  apply coefficient_eq_zero _ x h.1
+  rw [add_smul, neg_smul, ← h.2, ← k.2, add_neg_cancel]
 
 variable {n : Nat} {a : Fin n → K} {b : Fin n → V}
 
 /-- Compose factors T − λⱼI to kill every listed eigenvector except the
-one at i. The proof works over a field without testing scalar equality. -/
-private theorem separate (h : ∀ i, f.IsEigenvector (a i) (b i)) (ha : Function.Injective a)
+one at i. Only the index type needs a decision procedure. -/
+private theorem separate (regular : ∀ (c : K) (x : V), x ≠ 0 → c • x = 0 → c = 0)
+    (h : ∀ i, f.IsEigenvector (a i) (b i)) (ha : Function.Injective a)
     (i : Fin n) (js : List (Fin n)) :
     ∃ g : LinearMap K V V, g (b i) ≠ 0 ∧ ∀ j ∈ js, i ≠ j → g (b j) = 0 := by
   induction js with
@@ -59,14 +78,18 @@ private theorem separate (h : ∀ i, f.IsEigenvector (a i) (b i)) (ha : Function
       refine ⟨g.comp (f.shift (a j)), ?_, ?_⟩
       · rw [e]
         have ne : a i + -a j ≠ 0 := fun he => hij (ha ((add_neg_eq_zero_iff ..).mp he))
-        exact fun he => hn (smul_left_cancel ne (he.trans (smul_zero _).symm))
+        exact fun he => ne (regular _ _ hn he)
       · intro k hk ne
         rw [e]
         cases List.mem_cons.mp hk with
         | inl he => rw [he, add_neg_cancel, zero_smul]
         | inr hm => rw [hg k hm ne, smul_zero]
 
-theorem independent_eigenvectors [DecidableEq K] (h : ∀ i, f.IsEigenvector (a i) (b i))
+/-- Distinct eigenvalues give independent eigenvectors whenever the module
+has the indicated cancellation property. -/
+theorem independent_eigenvectors_of_cancel
+    (regular : ∀ (c : K) (x : V), x ≠ 0 → c • x = 0 → c = 0)
+    (h : ∀ i, f.IsEigenvector (a i) (b i))
     (ha : Function.Injective a) : LinearIndependent K (List.ofFn b) := by
   apply (linearIndependent_ofFn_iff K b).mpr
   apply (linearCombination K b).injective_iff_ker_eq_bot.mpr
@@ -76,7 +99,7 @@ theorem independent_eigenvectors [DecidableEq K] (h : ∀ i, f.IsEigenvector (a 
   · intro hc
     change c = 0
     funext i
-    obtain ⟨g, hn, hg⟩ := f.separate h ha i (List.ofFn (fun j => j))
+    obtain ⟨g, hn, hg⟩ := f.separate regular h ha i (List.ofFn (fun j => j))
     have e : g (fsum (fun j => c j • b j)) = 0 :=
       (congrArg g ((linearCombination K b).mem_ker c |>.mp hc)).trans g.map_zero
     rw [g.map_fsum] at e
@@ -87,33 +110,37 @@ theorem independent_eigenvectors [DecidableEq K] (h : ∀ i, f.IsEigenvector (a 
       · next ne => rw [hg j (List.mem_ofFn.mpr ⟨j, rfl⟩) ne, smul_zero]
     rw [funext eq, fsum_ite i (fun j => c j • g (b j))] at e
     change c i = 0
-    exact Decidable.byContradiction fun ne => hn (smul_left_cancel ne (e.trans (smul_zero _).symm))
+    exact regular _ _ hn e
   · intro h0
     rw [show c = 0 from h0]
     exact (linearCombination K b).ker.zero_mem
 
+theorem independent_eigenvectors [IsField K] [StableZero K]
+    (h : ∀ i, f.IsEigenvector (a i) (b i)) (ha : Function.Injective a) :
+    LinearIndependent K (List.ofFn b) :=
+  f.independent_eigenvectors_of_cancel coefficient_eq_zero h ha
+
 end LinearMap
 
 namespace Matrix
-variable {K : Type u} [Field K] {n : Nat}
+variable {K : Type u} {n : Nat}
 
-theorem toLinearMap_shift (A : Matrix K n n) (a : K) :
+theorem toLinearMap_shift [CommRing K] (A : Matrix K n n) (a : K) :
     (A.shift a).toLinearMap = A.toLinearMap.shift a :=
   LinearMap.ext fun x => (A.act_shift a x).trans (A.toLinearMap.shift_apply a x).symm
 
-theorem eigenspace_eq (A : Matrix K n n) (a : K) :
+theorem eigenspace_eq [CommRing K] (A : Matrix K n n) (a : K) :
     A.eigenspace a = A.toLinearMap.eigenspace a :=
   congrArg LinearMap.ker (A.toLinearMap_shift a)
 
-theorem isEigenvalue_iff (A : Matrix K n n) (a : K) :
+theorem isEigenvalue_iff [CommSemiring K] (A : Matrix K n n) (a : K) :
     A.IsEigenvalue a ↔ A.toLinearMap.HasEigenvalue a := Iff.rfl
 
-def diagonal (a : Fin n → K) : Matrix K n n :=
+def diagonal [Zero K] (a : Fin n → K) : Matrix K n n :=
   of fun i j => if i = j then a j else 0
 
-theorem mul_diagonal (P : Matrix K n n) (a : Fin n → K) (i j : Fin n) :
-    mul P (diagonal a) i j = a j * P i j := by
-  rw [mul_comm]
+theorem mul_diagonal_right [Semiring K] (P : Matrix K n n) (a : Fin n → K) (i j : Fin n) :
+    mul P (diagonal a) i j = P i j * a j := by
   refine Eq.trans (congrArg fsum (funext fun k => ?_)) (fsum_ite j (fun k => P i k * a k))
   change P i k * (if k = j then a j else 0) = _
   by_cases e : k = j
@@ -122,7 +149,11 @@ theorem mul_diagonal (P : Matrix K n n) (a : Fin n → K) (i j : Fin n) :
   · have he : j ≠ k := fun h => e h.symm
     simp only [e, he, ↓reduceIte, Tsumugi.mul_zero]
 
-theorem eigen_columns_iff (A P : Matrix K n n) (a : Fin n → K) :
+theorem mul_diagonal [CommSemiring K] (P : Matrix K n n) (a : Fin n → K) (i j : Fin n) :
+    mul P (diagonal a) i j = a j * P i j :=
+  (mul_diagonal_right P a i j).trans (mul_comm _ _)
+
+theorem eigen_columns_iff [CommSemiring K] (A P : Matrix K n n) (a : Fin n → K) :
     (∀ j, A.act (fun i => P i j) = a j • (fun i => P i j)) ↔
       mul A P = mul P (diagonal a) := by
   constructor
@@ -132,13 +163,14 @@ theorem eigen_columns_iff (A P : Matrix K n n) (a : Fin n → K) :
     exact funext fun i => (congrArg (fun X : Matrix K n n => X i j) h).trans
       (mul_diagonal P a i j)
 
-theorem diagonalization_iff (A P Q : Matrix K n n) (a : Fin n → K) (h : IsInverse P Q) :
+theorem diagonalization_iff [CommSemiring K] [NontrivialSemiring K]
+    (A P Q : Matrix K n n) (a : Fin n → K) (h : IsInverse P Q) :
     mul (mul Q A) P = diagonal a ↔
       ∀ j, A.toLinearMap.IsEigenvector (a j) (fun i => P i j) := by
   have ne (j : Fin n) : (fun i => P i j) ≠ 0 := by
     intro e
     have hz : P.act (unitVector K j) = 0 := (P.act_unitVector j).trans e
-    have he := injective_of_left_inverse h.2 (hz.trans P.toLinearMap.map_zero.symm)
+    have he := ((h.solve_iff _ _).mp hz).trans Q.toLinearMap.map_zero
     have hj : (if j = j then (1 : K) else 0) = 0 := congrFun he j
     simp only [↓reduceIte] at hj
     exact one_ne_zero hj
@@ -151,15 +183,16 @@ theorem diagonalization_iff (A P Q : Matrix K n n) (a : Fin n → K) (h : IsInve
     rw [mul_assoc, (eigen_columns_iff A P a).mp (fun j => (he j).2),
       ← mul_assoc, h.2, identity_mul]
 
-variable [DecidableEq K]
-
-theorem diagonalize_distinct (A P : Matrix K n n) (a : Fin n → K)
+theorem diagonalize_distinct [CommRing K] [IsField K] [StableZero K]
+    (A P : Matrix K n n) (a : Fin n → K)
     (h : ∀ j, A.toLinearMap.IsEigenvector (a j) (fun i => P i j))
     (ha : Function.Injective a) :
     ∃ Q, IsInverse P Q ∧ mul (mul Q A) P = diagonal a := by
   have hi := A.toLinearMap.independent_eigenvectors (b := fun j i => P i j) h ha
   obtain ⟨Q, hQ⟩ := (injective_iff_invertible P).mp ((columns_independent_iff P).mp hi)
   exact ⟨Q, hQ, (diagonalization_iff A P Q a hQ).mpr h⟩
+
+variable [Field K] [DecidableEq K]
 
 /-- Compute a basis of the eigenspace at a proposed scalar. -/
 def eigenbasis (A : Matrix K n n) (a : K) :

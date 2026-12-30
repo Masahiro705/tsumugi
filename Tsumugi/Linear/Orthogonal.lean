@@ -4,15 +4,19 @@ import Tsumugi.Linear.Quotient.Sum
 import Tsumugi.Algebra.Numbers
 
 /-!
-# Orthogonalization over a field
+# Symmetric forms, orthogonal complements and Gram–Schmidt
+
+The form and orthogonal complement make sense over a semiring.
+A projection along one vector uses only an inverse of its self-pairing.
+We distinguish existence of orthogonal decompositions from the
+executable algorithm. The latter only tests self-pairings for zero.
 
 Symmetry and bilinearity do not preclude a nonzero vector with zero
-self-pairing. Projection onto one direction takes exactly a nonzero
-self-pairing. For Gram–Schmidt, anisotropy guarantees that a vanishing
+self-pairing. Over a field, a nonzero self-pairing suffices for projection.
+For Gram–Schmidt, anisotropy guarantees that a vanishing
 self-pairing indicates a redundant vector. This property uses no order.
 Strict positivity is proved separately for the rational dot product.
 
-All projections and the basis construction use only field operations.
 The output is orthogonal, with no division by a square root.
 -/
 
@@ -22,15 +26,17 @@ universe u v
 
 /-- A linear functional in the second argument for each first argument.
 Symmetry yields linearity in the first argument. -/
-structure SymmetricForm (K : Type u) (V : Type v) [Field K] [AddCommGroup V] [Module K V] where
+structure SymmetricForm (K : Type u) (V : Type v) [Semiring K] [AddCommMonoid V] [Module K V] where
   pair : V → LinearMap K V K
   symm (x y : V) : pair x y = pair y x
 
 namespace SymmetricForm
 open Subspace
 
-variable {K : Type u} {V : Type v} [Field K] [AddCommGroup V] [Module K V]
-  (B : SymmetricForm K V)
+variable {K : Type u} {V : Type v}
+
+section Pairing
+variable [Semiring K] [AddCommMonoid V] [Module K V] (B : SymmetricForm K V)
 
 theorem add_left (x y z : V) : B.pair (x + y) z = B.pair x z + B.pair y z := by
   rw [B.symm, (B.pair z).map_add, B.symm z x, B.symm z y]
@@ -64,14 +70,101 @@ theorem mem_perp_span (xs : List V) (x : V) :
       span_le fun z hz => (B.symm x z).trans (h z hz)
     exact (B.symm y x).trans (hle hy)
 
+theorem le_perp_perp (S : Subspace K V) : S ≤ B.perp (B.perp S) :=
+  fun {_} hx y hy => (B.symm _ _).trans (hy _ hx)
+
+theorem inter_perp_eq_bot (ha : B.Anisotropic) (S : Subspace K V) :
+    S.inter (B.perp S) = bot K V := by
+  apply Subspace.ext
+  intro x
+  constructor
+  · exact fun h => ha x (h.2 x h.1)
+  · intro h
+    rw [show x = 0 from h]
+    exact (S.inter (B.perp S)).zero_mem
+
+/-- A decomposition suffices, even without a basis or a division operation. -/
+theorem perp_perp_of_sum_eq_top (ha : B.Anisotropic) (S : Subspace K V)
+    (hs : S.sum (B.perp S) = top K V) : B.perp (B.perp S) = S := by
+  apply Subspace.ext
+  intro x
+  refine ⟨fun hx => ?_, fun h => B.le_perp_perp S h⟩
+  have hmem : x ∈ S.sum (B.perp S) := by rw [hs]; trivial
+  obtain ⟨p, r, hp, hr, he⟩ := hmem
+  have h := hx r hr
+  rw [← he, LinearMap.map_add, B.symm r p, hr p hp, zero_add] at h
+  rw [← he, ha r h, add_zero]
+  exact hp
+
+/-- A supplied left inverse of the self-pairing suffices for projection. -/
+def projectionWith (u : V) (c : K) (_hc : c * B.pair u u = 1) : LinearMap K V V where
+  toFun x := (B.pair u x * c) • u
+  map_add x y := by rw [(B.pair u).map_add, add_mul, add_smul]
+  map_smul a x := by rw [(B.pair u).map_smul, smul_eq_mul, mul_assoc, mul_smul]
+
+theorem pair_projectionWith (u : V) (c : K) (hc : c * B.pair u u = 1) (x : V) :
+    B.pair u (B.projectionWith u c hc x) = B.pair u x := by
+  change B.pair u ((B.pair u x * c) • u) = _
+  rw [(B.pair u).map_smul, smul_eq_mul, mul_assoc, hc, mul_one]
+
+theorem projectionWith_idempotent (u : V) (c : K) (hc : c * B.pair u u = 1) (x : V) :
+    B.projectionWith u c hc (B.projectionWith u c hc x) = B.projectionWith u c hc x :=
+  congrArg (fun a : K => (a * c) • u) (B.pair_projectionWith u c hc x)
+
+/-- A nonzero, pairwise orthogonal list with no isotropic directions. -/
+def Orthogonal (xs : List V) : Prop :=
+  (∀ u ∈ xs, B.pair u u ≠ 0) ∧ xs.Pairwise (fun u v => B.pair u v = 0)
+
+private theorem independent_over {xs : List V} {S : Subspace K V}
+    (hp : xs.Pairwise (fun u v => B.pair u v = 0))
+    (reg : ∀ u ∈ xs, ∀ a : K, a * B.pair u u = 0 → a = 0)
+    (hS : ∀ u ∈ xs, ∀ x ∈ S, B.pair u x = 0) :
+    S.IndependentOver xs := by
+  induction xs generalizing S with
+  | nil => trivial
+  | cons u xs ih =>
+    obtain ⟨hu, ht⟩ := List.pairwise_cons.mp hp
+    constructor
+    · intro a ha
+      have h := hS u (.head _) _ ha
+      rw [(B.pair u).map_smul, smul_eq_mul] at h
+      exact reg u (.head _) a h
+    · apply ih ht (fun v hv => reg v (.tail _ hv))
+      rintro v hv _ ⟨a, x, hx, rfl⟩
+      rw [(B.pair v).map_add, (B.pair v).map_smul, B.symm v u, hu v hv,
+        hS v (.tail _ hv) x hx, smul_zero, zero_add]
+
+end Pairing
+
+section Independence
+variable [CommRing K] [AddCommGroup V] [Module K V] (B : SymmetricForm K V)
+
+/-- Over a ring with zero divisors it is enough for each listed
+self-pairing to have trivial annihilator. -/
+theorem independent_of_regular {xs : List V}
+    (hp : xs.Pairwise (fun u v => B.pair u v = 0))
+    (reg : ∀ u ∈ xs, ∀ a : K, a * B.pair u u = 0 → a = 0) :
+    LinearIndependent K xs := by
+  refine B.independent_over hp reg ?_
+  intro u _ x hx
+  rw [show x = 0 from hx, (B.pair u).map_zero]
+
+theorem independent [IsField K] {xs : List V} (ho : B.Orthogonal xs) :
+    LinearIndependent K xs := by
+  apply B.independent_of_regular ho.2
+  intro u hu a h
+  rw [mul_comm] at h
+  exact mul_left_cancel₀ (ho.1 u hu) (h.trans (mul_zero _).symm)
+
+end Independence
+
+section Projection
+variable [Field K] [AddCommMonoid V] [Module K V] (B : SymmetricForm K V)
+
 /-- The one-dimensional projection u B(u,x) / B(u,u). Only the
 direction u must have nonzero self-pairing. -/
-def projection (u : V) (hu : B.pair u u ≠ 0) : LinearMap K V V where
-  toFun x := quotient (B.pair u x) (B.pair u u) hu • u
-  map_add x y := by
-    rw [(B.pair u).map_add, quotient, quotient, quotient, add_mul, add_smul]
-  map_smul a x := by
-    rw [(B.pair u).map_smul, smul_eq_mul, quotient, quotient, mul_assoc, mul_smul]
+def projection (u : V) (hu : B.pair u u ≠ 0) : LinearMap K V V :=
+  B.projectionWith u (Field.inv _ hu) (inv_mul_cancel _ hu)
 
 theorem projection_apply (u : V) (hu : B.pair u u ≠ 0) (x : V) :
     B.projection u hu x = quotient (B.pair u x) (B.pair u u) hu • u := rfl
@@ -87,39 +180,95 @@ theorem projection_idempotent (u : V) (hu : B.pair u u ≠ 0) (x : V) :
     B.projection u hu (B.projection u hu x) = B.projection u hu x := by
   rw [projection_apply, pair_projection, projection_apply]
 
+end Projection
+
+section Decomposition
+variable [CommRing K] [AddCommGroup V] [Module K V] (B : SymmetricForm K V)
+
+/-- Propagate an existing decomposition along finitely many generators.
+Only the scalar equations for the individual residuals need solutions.
+No coherent selection of reciprocals is made. -/
+private theorem decompose_spanFrom
+    (solve : ∀ r v : V, ∃ c : K, c * B.pair r r = B.pair r v)
+    (xs : List V) (S : Subspace K V)
+    (hs : ∀ x, x ∈ S.sum (B.perp S)) :
+    ∀ x, x ∈ (S.spanFrom xs).sum (B.perp (S.spanFrom xs)) := by
+  induction xs generalizing S with
+  | nil => exact hs
+  | cons u xs ih =>
+    apply ih (S.adjoin u)
+    intro x
+    obtain ⟨s, r, hsx, hr, hu⟩ := hs u
+    obtain ⟨t, v, ht, hv, hx⟩ := hs x
+    obtain ⟨c, hc⟩ := solve r v
+    have hm : r ∈ S.adjoin u := by
+      have h := (S.adjoin u).add_mem
+        ((S.adjoin u).neg_mem (S.le_adjoin u hsx)) (S.mem_adjoin u)
+      have he : -s + u = r := by rw [← hu, neg_add_cancel_left]
+      rw [he] at h
+      exact h
+    have hv' := (B.perp S).add_mem hv ((B.perp S).neg_mem ((B.perp S).smul_mem c hr))
+    have hperp : B.pair r (v + -(c • r)) = 0 := by
+      rw [LinearMap.map_add, LinearMap.map_neg, LinearMap.map_smul, smul_eq_mul,
+        hc, add_neg_cancel]
+    refine ⟨t + c • r, v + -(c • r),
+      (S.adjoin u).add_mem (S.le_adjoin u ht) ((S.adjoin u).smul_mem c hm), ?_, ?_⟩
+    · rintro _ ⟨a, w, hw, rfl⟩
+      have he : B.pair u (v + -(c • r)) = 0 := by
+        rw [← hu, B.add_left, hv' s hsx, hperp, zero_add]
+      rw [B.add_left, B.smul_left, he, hv' w hw, mul_zero, zero_add]
+    · rw [add_add_add_comm, add_neg_cancel, add_zero, hx]
+
+theorem span_sum_perp_of_solvable
+    (solve : ∀ r v : V, ∃ c : K, c * B.pair r r = B.pair r v) (xs : List V) :
+    (span K xs).sum (B.perp (span K xs)) = top K V := by
+  apply Subspace.ext
+  intro x
+  refine ⟨fun _ => trivial, fun _ => B.decompose_spanFrom solve xs (bot K V) ?_ x⟩
+  intro v
+  refine ⟨0, v, rfl, ?_, zero_add _⟩
+  intro y hy
+  rw [show y = 0 from hy, B.symm, LinearMap.map_zero]
+
+/-- Only a local disjunction for each self-pairing and existence of
+reciprocals are required for this statement about subspaces. -/
+theorem span_perp_complement_of_split [IsField K]
+    (splitSelf : ∀ r : V, B.pair r r = 0 ∨ B.pair r r ≠ 0)
+    (ha : B.Anisotropic) (xs : List V) :
+    (span K xs).inter (B.perp (span K xs)) = bot K V ∧
+      (span K xs).sum (B.perp (span K xs)) = top K V := by
+  refine ⟨B.inter_perp_eq_bot ha _, B.span_sum_perp_of_solvable ?_ xs⟩
+  intro r v
+  cases splitSelf r with
+  | inl h =>
+    refine ⟨0, ?_⟩
+    rw [zero_mul, ha _ h, B.symm, LinearMap.map_zero]
+  | inr h =>
+    obtain ⟨b,hb⟩ := IsField.exists_inv (B.pair r r) h
+    refine ⟨B.pair r v * b, ?_⟩
+    rw [mul_assoc, mul_comm b, hb, mul_one]
+
+variable [IsField K] [∀ u : V, Decidable (B.pair u u = 0)]
+
+theorem span_perp_complement (ha : B.Anisotropic) (xs : List V) :
+    (span K xs).inter (B.perp (span K xs)) = bot K V ∧
+      (span K xs).sum (B.perp (span K xs)) = top K V :=
+  B.span_perp_complement_of_split (fun r => Decidable.em (B.pair r r = 0)) ha xs
+
+theorem perp_perp_span (ha : B.Anisotropic) (xs : List V) :
+    B.perp (B.perp (span K xs)) = span K xs :=
+  B.perp_perp_of_sum_eq_top ha _ (B.span_perp_complement ha xs).2
+
+end Decomposition
+
+section Algorithm
+variable [Field K] [AddCommGroup V] [Module K V] (B : SymmetricForm K V)
+
 theorem pair_residual (u : V) (hu : B.pair u u ≠ 0) (x : V) :
     B.pair u (x + -B.projection u hu x) = 0 := by
   rw [(B.pair u).map_add, (B.pair u).map_neg, pair_projection, add_neg_cancel]
 
-/-- A nonzero, pairwise orthogonal list with no isotropic directions. -/
-def Orthogonal (xs : List V) : Prop :=
-  (∀ u ∈ xs, B.pair u u ≠ 0) ∧ xs.Pairwise (fun u v => B.pair u v = 0)
-
-private theorem independent_over {xs : List V} {S : Subspace K V}
-    (ho : B.Orthogonal xs) (hS : ∀ u ∈ xs, ∀ x ∈ S, B.pair u x = 0) :
-    S.IndependentOver xs := by
-  induction xs generalizing S with
-  | nil => trivial
-  | cons u xs ih =>
-    obtain ⟨hne, hp⟩ := ho
-    obtain ⟨hu, ht⟩ := List.pairwise_cons.mp hp
-    constructor
-    · intro a ha
-      have h := hS u (.head _) _ ha
-      rw [(B.pair u).map_smul, smul_eq_mul, mul_comm] at h
-      exact mul_left_cancel₀ (hne u (.head _)) (h.trans (mul_zero _).symm)
-    · apply ih ⟨fun v hv => hne v (.tail _ hv), ht⟩
-      rintro v hv _ ⟨a, x, hx, rfl⟩
-      rw [(B.pair v).map_add, (B.pair v).map_smul, B.symm v u, hu v hv,
-        hS v (.tail _ hv) x hx, smul_zero, zero_add]
-
-theorem independent {xs : List V} (ho : B.Orthogonal xs) : LinearIndependent K xs := by
-  refine B.independent_over ho ?_
-  intro u _ x hx
-  rw [show x = 0 from hx, (B.pair u).map_zero]
-
-section Algorithm
-variable [DecidableEq K]
+variable [∀ u : V, Decidable (B.pair u u = 0)]
 
 /-- The accumulator contains only directions with nonzero self-pairing. -/
 private def residual : List V → V → V
@@ -339,42 +488,6 @@ theorem projectSpan_selfAdjoint (ha : B.Anisotropic) (xs : List V) (x y : V) :
     rwa [LinearMap.map_add, LinearMap.map_neg, add_neg_eq_zero_iff] at h
   exact (e x y).trans ((B.symm _ _).trans ((e y x).symm.trans (B.symm _ _)))
 
-/-- Every finite span has an orthogonal direct complement, even if the
-ambient space has no given finite basis. -/
-theorem span_perp_complement (ha : B.Anisotropic) (xs : List V) :
-    (span K xs).inter (B.perp (span K xs)) = bot K V ∧
-      (span K xs).sum (B.perp (span K xs)) = top K V := by
-  constructor
-  · apply Subspace.ext
-    intro x
-    constructor
-    · exact fun h => ha x (h.2 x h.1)
-    · intro h
-      rw [show x = 0 from h]
-      exact ((span K xs).inter (B.perp (span K xs))).zero_mem
-  · apply Subspace.ext
-    intro x
-    refine ⟨fun _ => trivial, fun _ =>
-      ⟨_, _, B.projectSpan_mem ha xs x, B.projectSpan_perp ha xs x, ?_⟩⟩
-    rw [add_left_comm, add_neg_cancel, add_zero]
-
-/-- Finite spans equal their double orthogonal complements. -/
-theorem perp_perp_span (ha : B.Anisotropic) (xs : List V) :
-    B.perp (B.perp (span K xs)) = span K xs := by
-  apply Subspace.ext
-  intro x
-  constructor
-  · intro hx
-    have hr := B.projectSpan_perp ha xs x
-    have h₁ := hx _ hr
-    have h₂ := (B.symm _ _).trans (hr _ (B.projectSpan_mem ha xs x))
-    have he : x + -B.projectSpan ha xs x = 0 := by
-      apply ha
-      rw [LinearMap.map_add, LinearMap.map_neg, h₁, h₂, neg_zero, zero_add]
-    rw [(add_neg_eq_zero_iff _ _).mp he]
-    exact B.projectSpan_mem ha xs x
-  · exact fun hx y hy => (B.symm _ _).trans (hy _ hx)
-
 /-- Changing generators cannot change the projection. -/
 theorem projectSpan_congr (ha : B.Anisotropic) {xs ys : List V}
     (h : span K xs = span K ys) : B.projectSpan ha xs = B.projectSpan ha ys := by
@@ -402,9 +515,9 @@ theorem distance_decomposition (ha : B.Anisotropic) (xs : List V) (x y : V)
 
 end Algorithm
 
-/-- The standard symmetric bilinear form. Over a general field it
+/-- The standard symmetric bilinear form. Over a general commutative semiring it
 may have nonzero vectors with zero self-pairing. -/
-def dot (K : Type u) [Field K] (n : Nat) : SymmetricForm K (Fin n → K) where
+def dot (K : Type u) [CommSemiring K] (n : Nat) : SymmetricForm K (Fin n → K) where
   pair x :=
     { toFun y := fsum fun i => x i * y i
       map_add y z := by
@@ -416,7 +529,7 @@ def dot (K : Type u) [Field K] (n : Nat) : SymmetricForm K (Fin n → K) where
         exact congrArg fsum (funext fun i => mul_left_comm (x i) a (y i)) }
   symm x y := congrArg fsum (funext fun i => mul_comm (x i) (y i))
 
-theorem dot_apply {n : Nat} (x y : Fin n → K) :
+theorem dot_apply [CommSemiring K] {n : Nat} (x y : Fin n → K) :
     (dot K n).pair x y = fsum (fun i => x i * y i) := rfl
 
 theorem rational_dot_nonneg {n : Nat} (x : Fin n → Rational) :

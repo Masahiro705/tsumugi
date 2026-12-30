@@ -38,6 +38,18 @@ def minor (A : Matrix R (n+1) (n+1)) (j : Fin (n+1)) : Matrix R n n :=
 theorem minor_zero (A : Matrix R (n+1) (n+1)) (i j : Fin n) :
     minor A 0 i j = A i.succ j.succ := congrArg (A i.succ) (skip_zero j)
 
+theorem minor_identity [Zero R] [One R] :
+    minor (identity R (n+1)) 0 = identity R n := by
+  apply ext
+  intro i j
+  rw [minor_zero]
+  change (if i.succ = j.succ then (1 : R) else 0) = if i = j then 1 else 0
+  simp only [Fin.succ_inj]
+
+def diagProduct [One R] [Mul R] : {k : Nat} → Matrix R k k → R
+  | 0, _ => 1
+  | _+1, A => A 0 0 * diagProduct (minor A 0)
+
 section CommRing
 
 variable [CommRing R]
@@ -71,10 +83,6 @@ theorem det_first (A : Matrix R (n+1) (n+1)) (h : ∀ j : Fin n, A 0 j.succ = 0)
   simp only [h, Tsumugi.zero_mul, fsum_zero, add_zero]
   rfl
 
-def diagProduct : {k : Nat} → Matrix R k k → R
-  | 0, _ => 1
-  | _+1, A => A 0 0 * diagProduct (minor A 0)
-
 /-- No nonzero hypothesis on diagonal entries is needed. -/
 theorem det_lowerTriangular (A : Matrix R n n) (h : ∀ i j, i < j → A i j = 0) :
     det A = diagProduct A := by
@@ -85,14 +93,6 @@ theorem det_lowerTriangular (A : Matrix R n n) (h : ∀ i j, i < j → A i j = 0
     refine congrArg (fun x => A 0 0 * x) (ih (minor A 0) ?_)
     intro i j hij
     exact (minor_zero A i j).trans (h _ _ (Fin.succ_lt_succ_iff.mpr hij))
-
-theorem minor_identity :
-    minor (identity R (n+1)) 0 = identity R n := by
-  apply ext
-  intro i j
-  rw [minor_zero]
-  change (if i.succ = j.succ then (1 : R) else 0) = if i = j then 1 else 0
-  simp only [Fin.succ_inj]
 
 theorem det_identity (n : Nat) : det (identity R n) = 1 := by
   induction n with
@@ -123,19 +123,22 @@ theorem ext_two {A B : Matrix R 2 2} (h₀₀ : A 0 0 = B 0 0) (h₀₁ : A 0 1 
   ext (Fin.forall_fin_two.mpr
     ⟨Fin.forall_fin_two.mpr ⟨h₀₀, h₀₁⟩, Fin.forall_fin_two.mpr ⟨h₁₀, h₁₁⟩⟩)
 
-theorem mul_two [Semiring R] (A B : Matrix R 2 2) (i j : Fin 2) :
+theorem mul_two [AddCommMonoid R] [Mul R] (A B : Matrix R 2 2) (i j : Fin 2) :
     mul A B i j = A i 0 * B 0 j + A i 1 * B 1 j :=
   congrArg (fun a => A i 0 * B 0 j + a) (add_zero _)
+
+def adjugate2 [Neg R] (A : Matrix R 2 2) : Matrix R 2 2 :=
+  two (A 1 1) (-A 0 1) (-A 1 0) (A 0 0)
+
+theorem adjugate2_adjugate2 [AddCommGroup R] (A : Matrix R 2 2) : adjugate2 (adjugate2 A) = A :=
+  ext_two rfl (neg_neg _) (neg_neg _) rfl
+
+theorem trace_two [AddCommMonoid R] (A : Matrix R 2 2) : trace A = A 0 0 + A 1 1 :=
+  congrArg (fun x => A 0 0 + x) (add_zero _)
 
 section Adj
 
 variable [CommRing R]
-
-def adjugate2 (A : Matrix R 2 2) : Matrix R 2 2 :=
-  two (A 1 1) (-A 0 1) (-A 1 0) (A 0 0)
-
-theorem adjugate2_adjugate2 (A : Matrix R 2 2) : adjugate2 (adjugate2 A) = A :=
-  ext_two rfl (neg_neg _) (neg_neg _) rfl
 
 theorem det_adjugate2 (A : Matrix R 2 2) : det (adjugate2 A) = det A := by
   rw [det_two, det_two]
@@ -182,9 +185,6 @@ theorem det_mul_two (A B : Matrix R 2 2) :
   rw [mul_one, mul_one] at e
   exact e.symm
 
-theorem trace_two (A : Matrix R 2 2) : trace A = A 0 0 + A 1 1 :=
-  congrArg (fun x => A 0 0 + x) (add_zero _)
-
 theorem adjugate2_add (A : Matrix R 2 2) :
     add (adjugate2 A) A = scale (trace A) (identity R 2) := by
   apply ext_two
@@ -207,6 +207,25 @@ theorem cayleyHamilton_two (A : Matrix R 2 2) :
 
 end Adj
 
+theorem IsInverse.det_ne_zero_two [CommRing R] [NontrivialSemiring R] {A B : Matrix R 2 2} (h : IsInverse A B) :
+    det A ≠ 0 := by
+  intro e
+  have p := det_mul_two A B
+  rw [h.1, det_identity, e, Tsumugi.zero_mul] at p
+  exact zero_ne_one p.symm
+
+theorem det_ne_zero_iff_two [CommRing R] [IsField R] (A : Matrix R 2 2) :
+    det A ≠ 0 ↔ ∃ B, IsInverse A B := by
+  constructor
+  · intro h
+    obtain ⟨d, hd⟩ := IsField.exists_inv (det A) h
+    have e : d * det A = 1 := (mul_comm d (det A)).trans hd
+    refine ⟨scale d (adjugate2 A), ?_, ?_⟩
+    · rw [mul_scale, mul_adjugate2, scale_scale, e, one_scale]
+    · rw [scale_mul, adjugate2_mul, scale_scale, e, one_scale]
+  · rintro ⟨_, h⟩
+    exact h.det_ne_zero_two
+
 section Field
 
 variable [Field R]
@@ -223,23 +242,12 @@ theorem inverse2_spec (A : Matrix R 2 2) (h : det A ≠ 0) :
   · rw [mul_scale, mul_adjugate2, scale_scale, inv_mul_cancel, one_scale]
   · rw [scale_mul, adjugate2_mul, scale_scale, inv_mul_cancel, one_scale]
 
-theorem IsInverse.det_ne_zero_two {A B : Matrix R 2 2} (h : IsInverse A B) :
-    det A ≠ 0 := by
-  intro e
-  have p := det_mul_two A B
-  rw [h.1, det_identity, e, Tsumugi.zero_mul] at p
-  exact zero_ne_one p.symm
-
 theorem inverse2_graph (A B : Matrix R 2 2) : inverse2.Graph A B ↔ IsInverse A B := by
   constructor
   · rintro ⟨h, rfl⟩
     exact inverse2_spec A h
   · intro h
     exact ⟨h.det_ne_zero_two, (inverse2_spec A h.det_ne_zero_two).unique h⟩
-
-theorem det_ne_zero_iff_two (A : Matrix R 2 2) :
-    det A ≠ 0 ↔ ∃ B, IsInverse A B :=
-  ⟨fun h => ⟨_, inverse2_spec A h⟩, fun ⟨_, h⟩ => h.det_ne_zero_two⟩
 
 theorem inverse2_agrees (uc : UniqueChoice.{u}) (A : Matrix R 2 2) (h : det A ≠ 0) :
     inverse2.eval A h = (inverse uc).eval A ((det_ne_zero_iff_two A).mp h) :=

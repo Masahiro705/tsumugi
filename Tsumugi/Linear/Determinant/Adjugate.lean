@@ -148,4 +148,102 @@ theorem cramer_identity (A : Matrix R n n) (j : Fin n) (x : Fin n → R) :
   rw [det_replaceColumn, ← act_mul, adjugate_mul, act_scale, act_identity]
   rfl
 
+/-- A right inverse of a square matrix over a commutative ring
+already forces its determinant to be a unit. -/
+theorem surjective_iff_invertible (A : Matrix R n n) :
+    Function.Surjective A.act ↔ ∃ B, IsInverse A B := by
+  constructor
+  · intro h
+    obtain ⟨B, hB⟩ := (surjective_iff_right_inverse A).mp h
+    apply (invertible_iff_det_unit A).mpr
+    exact ⟨det B, (mul_comm (det B) (det A)).trans
+      ((det_mul A B).symm.trans ((congrArg det hB).trans (det_identity n)))⟩
+  · rintro ⟨B, hB⟩
+    exact (surjective_iff_right_inverse A).mpr ⟨B, hB.1⟩
+
+/-- Zero divisors are allowed. The scalar determinant annihilates every
+coordinate of every null vector. -/
+theorem det_mul_of_null_vector (A : Matrix R n n) (x : Fin n → R)
+    (hx : act A x = 0) (i : Fin n) : det A * x i = 0 := by
+  have e := congrArg (act (adjugate A)) hx
+  rw [← act_mul, adjugate_mul, act_scale, act_identity, act_zero] at e
+  exact congrFun e i
+
+theorem injective_iff_det_regular (A : Matrix R n n) :
+    Function.Injective A.act ↔ ∀ z, z * det A = 0 → z = 0 := by
+  refine ⟨det_regular_of_injective A, ?_⟩
+  intro h x y e
+  have hx : act A (x + -y) = 0 := (A.toLinearMap.map_eq_iff x y).mp e
+  apply (add_neg_eq_zero_iff x y).mp
+  funext i
+  exact h _ ((mul_comm _ _).trans (det_mul_of_null_vector A (x + -y) hx i))
+
+theorem det_ne_zero_of_right_inverse [NontrivialSemiring R] {A B : Matrix R n n}
+    (h : mul A B = identity R n) : det A ≠ 0 := by
+  intro e
+  have p := det_mul A B
+  rw [h, det_identity, e, Tsumugi.zero_mul] at p
+  exact zero_ne_one p.symm
+
+/-! These propositions require existence of scalar inverses, without a
+function implementing division. -/
+
+variable [IsField R]
+
+theorem det_ne_zero_iff (A : Matrix R n n) : det A ≠ 0 ↔ ∃ B, IsInverse A B := by
+  constructor
+  · intro h
+    obtain ⟨d, hd⟩ := IsField.exists_inv (det A) h
+    exact (invertible_iff_det_unit A).mpr ⟨d, (mul_comm _ _).trans hd⟩
+  · rintro ⟨_, h⟩
+    exact det_ne_zero_of_right_inverse h.1
+
+theorem injective_iff_invertible (A : Matrix R n n) :
+    Function.Injective A.act ↔ ∃ B, IsInverse A B := by
+  constructor
+  · exact fun h => (det_ne_zero_iff A).mp (det_ne_zero_of_injective A h)
+  · rintro ⟨_, h⟩
+    exact injective_of_left_inverse h.2
+
+theorem injective_iff_surjective (A : Matrix R n n) :
+    Function.Injective A.act ↔ Function.Surjective A.act :=
+  (injective_iff_invertible A).trans (surjective_iff_invertible A).symm
+
+theorem det_ne_zero_iff_unique_solution (A : Matrix R n n) :
+    det A ≠ 0 ↔ ∀ y, HasUnique (fun x => act A x = y) :=
+  (det_ne_zero_iff A).trans (unique_solution_iff_invertible A).symm
+
+theorem det_zero_of_null_coordinate (A : Matrix R n n) (x : Fin n → R)
+    (hx : act A x = 0) (i : Fin n) (hi : x i ≠ 0) : det A = 0 := by
+  obtain ⟨d, hd⟩ := IsField.exists_inv (x i) hi
+  calc
+    det A = det A * (x i * d) := by rw [hd, mul_one]
+    _ = 0 := by rw [← Tsumugi.mul_assoc, det_mul_of_null_vector A x hx i, Tsumugi.zero_mul]
+
+theorem det_zero_of_null_vector [StableZero R] (A : Matrix R n n) (x : Fin n → R)
+    (hn : x ≠ 0) (hx : act A x = 0) : det A = 0 := by
+  apply StableZero.eq_zero
+  intro h
+  obtain ⟨B, hB⟩ := (det_ne_zero_iff A).mp h
+  exact hn (injective_of_left_inverse hB.2 (hx.trans A.act_zero.symm))
+
+/-- Branching on scalar equality is used only to find a successful
+selection of n rows. The inverse of that minor stays in Prop. -/
+theorem injective_iff_left_inverse [DecidableEq R] {m : Nat} (A : Matrix R m n) :
+    Function.Injective A.act ↔ ∃ B, mul B A = identity R n := by
+  constructor
+  · intro hi
+    cases null_or_nonzero_minor A with
+    | inl hx =>
+      obtain ⟨x, hn, h⟩ := hx
+      exact False.elim (hn (hi (h.trans A.act_zero.symm)))
+    | inr hs =>
+      obtain ⟨s, he⟩ := hs
+      obtain ⟨B, hB⟩ := (det_ne_zero_iff (selectRows A s)).mp he
+      refine ⟨mul B (of fun i => unitVector R (s i)), ?_⟩
+      rw [mul_assoc, ← selectRows_eq_mul A s]
+      exact hB.2
+  · rintro ⟨_, h⟩
+    exact injective_of_left_inverse h
+
 end Tsumugi.Matrix

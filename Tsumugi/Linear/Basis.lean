@@ -6,7 +6,9 @@ import Tsumugi.Linear.Basis.Standard
 
 The projection onto the first n coordinates is onto for every n.
 This separates infinite dimension from the dimension of the zero space
-with no choice, excluded middle or decision procedure for field equality.
+over a nontrivial commutative ring, with no field, choice, excluded
+middle or scalar equality tests. Over the zero ring every length is a
+basis length for the zero module, so no unique value can be returned.
 -/
 
 namespace Tsumugi
@@ -27,6 +29,7 @@ theorem LinearMap.dimension_le_of_surjective {K : Type u} {V : Type v} {W : Type
   exact e
 
 namespace Subspace
+section
 variable (K : Type u) [Semiring K]
 
 def takeCoordinates (n : Nat) : LinearMap K (Nat → K) (Fin n → K) where
@@ -43,12 +46,12 @@ theorem takeCoordinates_surjective (n : Nat) : Function.Surjective (takeCoordina
   · rfl
   · next h => exact False.elim (h i.isLt)
 
-end Subspace
+end
 
-namespace Subspace
-variable (K : Type u) [CommRing K] [NontrivialSemiring K]
+variable (K : Type u) [CommRing K]
 
-theorem not_hasDimension_sequences (n : Nat) : ¬ (top K (Nat → K)).HasDimension n :=
+theorem not_hasDimension_sequences [NontrivialSemiring K] (n : Nat) :
+    ¬ (top K (Nat → K)).HasDimension n :=
   fun h => Nat.not_succ_le_self n
     ((takeCoordinates K (n+1)).dimension_le_of_surjective
       (takeCoordinates_surjective K (n+1)) h (hasDimension_fin K (n+1)))
@@ -56,6 +59,21 @@ theorem not_hasDimension_sequences (n : Nat) : ¬ (top K (Nat → K)).HasDimensi
 theorem dimension_undefined_sequences (uc : UniqueChoice.{0}) :
     ¬ (dimension uc).Defined (top K (Nat → K)) := by
   intro h
+  have hnz : (0 : K) ≠ 1 := by
+    intro e
+    have hz (a : K) : a = 0 := (mul_one a).symm.trans
+      ((congrArg (fun b => a*b) e.symm).trans (mul_zero a))
+    have he (xs : List (Nat → K)) : span K xs = top K (Nat → K) := by
+      apply ext
+      intro x
+      have hx : x = 0 := funext fun i => hz (x i)
+      exact ⟨fun _ => trivial, fun _ => hx.symm ▸ (span K xs).zero_mem⟩
+    have h₀ : (top K (Nat → K)).HasDimension 0 := ⟨[], ⟨trivial, he []⟩, rfl⟩
+    have h₁ : (top K (Nat → K)).HasDimension 1 :=
+      ⟨[0], ⟨⟨fun a _ => hz a, trivial⟩, he [0]⟩, rfl⟩
+    change HasUnique (fun n => (top K (Nat → K)).HasDimension n) at h
+    exact Nat.zero_ne_one (h.unique h₀ h₁)
+  letI : NontrivialSemiring K := ⟨hnz⟩
   obtain ⟨n, hn⟩ := (dimension_defined uc).mp h
   exact not_hasDimension_sequences K n hn
 

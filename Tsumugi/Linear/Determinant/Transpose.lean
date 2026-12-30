@@ -80,7 +80,7 @@ theorem det_transpose (A : Matrix R n n) : det A.transpose = det A := by
     exact congrArg fsum (funext fun j => congrArg fsum
       (funext fun i => (crossTerm_swap B ih.1 j i).symm))
 
-theorem diagProduct_transpose (A : Matrix R n n) : diagProduct A.transpose = diagProduct A := by
+theorem diagProduct_transpose {R : Type u} [One R] [Mul R] (A : Matrix R n n) : diagProduct A.transpose = diagProduct A := by
   induction n with
   | zero => rfl
   | succ n ih =>

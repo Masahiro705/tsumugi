@@ -33,7 +33,8 @@ end Tuple
 
 open Tuple Matrix.Expansion
 
-variable [CommRing R] [AddCommMonoid V] [Module R V]
+section Semiring
+variable [Semiring R] [AddCommMonoid V] [Module R V]
 
 /-- An alternating multilinear form of arbitrary arity, including zero. -/
 def Alternating : {n : Nat} → ((Fin n → V) → R) → Prop
@@ -75,25 +76,7 @@ theorem repeated (h : Alternating f) (x : V) (t : Fin n → V) :
     f (cons x (cons x t)) = 0 :=
   h.2.2.2 x (cons x t) (Nat.zero_lt_succ n) rfl
 
-theorem swap (h : Alternating f) (x y : V) (t : Fin n → V) :
-    f (cons x (cons y t)) = -f (cons y (cons x t)) := by
-  have e := h.repeated (x+y) t
-  rw [h.add, (h.rest x).add, (h.rest y).add, h.repeated, h.repeated,
-    zero_add, add_zero] at e
-  exact (neg_eq_of_add_eq_zero ((add_comm _ _).trans e)).symm
-
 end Two
-
-theorem scale {f : (Fin n → V) → R} (h : Alternating f) (a : R) :
-    Alternating (fun t => a * f t) := by
-  induction n with
-  | zero => trivial
-  | succ n ih =>
-    refine ⟨fun x y t => ?_, fun b x t => ?_, fun x => ih (h.rest x), fun x t p e => ?_⟩
-    · simp only [h.add, mul_add]
-    · simp only [h.smul]
-      exact mul_left_comm _ _ _
-    · simp only [h.2.2.2 x t p e, mul_zero]
 
 theorem sum {g : Fin d → (Fin n → V) → R} (h : ∀ i, Alternating (g i)) :
     Alternating (fun t => fsum fun i => g i t) := by
@@ -119,6 +102,35 @@ theorem precomp [AddCommMonoid W] [Module R W] {f : (Fin n → V) → R}
       exact ih (h.rest (g x))
     · simp only [map_cons]
       exact h.2.2.2 _ _ p (congrArg g e)
+
+end Alternating
+end Semiring
+
+namespace Alternating
+section CommSemiring
+variable [CommSemiring R] [AddCommMonoid V] [Module R V]
+
+theorem scale {f : (Fin n → V) → R} (h : Alternating f) (a : R) :
+    Alternating (fun t => a * f t) := by
+  induction n with
+  | zero => trivial
+  | succ n ih =>
+    refine ⟨fun x y t => ?_, fun b x t => ?_, fun x => ih (h.rest x), fun x t p e => ?_⟩
+    · simp only [h.add, mul_add]
+    · simp only [h.smul]
+      exact mul_left_comm _ _ _
+    · simp only [h.2.2.2 x t p e, mul_zero]
+
+end CommSemiring
+
+variable [CommRing R] [AddCommMonoid V] [Module R V]
+
+theorem swap {f : (Fin (n+2) → V) → R} (h : Alternating f) (x y : V) (t : Fin n → V) :
+    f (cons x (cons y t)) = -f (cons y (cons x t)) := by
+  have e := h.repeated (x+y) t
+  rw [h.add, (h.rest x).add, (h.rest y).add, h.repeated, h.repeated,
+    zero_add, add_zero] at e
+  exact (neg_eq_of_add_eq_zero ((add_comm _ _).trans e)).symm
 
 /-- Move the entry at j to position zero and keep the other entries in order. -/
 theorem rotate {f : (Fin (n+1) → V) → R} (h : Alternating f)

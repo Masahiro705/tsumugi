@@ -9,31 +9,31 @@ linear map inserts a zero there. Both maps remain available at n = 0.
 
 namespace Tsumugi.Matrix
 universe u
-variable {R : Type u} {n : Nat} [CommRing R]
+variable {R : Type u} {n : Nat}
 
 namespace Expansion
 open Tuple
 
-def project (j : Fin (n+1)) : LinearMap R (Fin (n+1) → R) (Fin n → R) where
+def project [Semiring R] (j : Fin (n+1)) : LinearMap R (Fin (n+1) → R) (Fin n → R) where
   toFun x k := x (skip j k)
   map_add _ _ := rfl
   map_smul _ _ := rfl
 
-theorem project_apply (j : Fin (n+1)) (x : Fin (n+1) → R) (k : Fin n) :
+theorem project_apply [Semiring R] (j : Fin (n+1)) (x : Fin (n+1) → R) (k : Fin n) :
     project j x k = x (skip j k) := rfl
 
-def insertZero (j : Fin (n+1)) : LinearMap R (Fin n → R) (Fin (n+1) → R) :=
+def insertZero [CommSemiring R] (j : Fin (n+1)) : LinearMap R (Fin n → R) (Fin (n+1) → R) :=
   (of fun i k => unitVector R (skip j k) i).toLinearMap
 
-theorem insert_unit (j : Fin (n+1)) (k : Fin n) :
+theorem insert_unit [CommSemiring R] (j : Fin (n+1)) (k : Fin n) :
     insertZero j (unitVector R k) = unitVector R (skip j k) :=
   act_unitVector (of fun i l => unitVector R (skip j l) i) k
 
-theorem insert_at (j : Fin (n+1)) (x : Fin n → R) : insertZero j x j = 0 := by
+theorem insert_at [CommSemiring R] (j : Fin (n+1)) (x : Fin n → R) : insertZero j x j = 0 := by
   change fsum (fun k => unitVector R (skip j k) j * x k) = 0
   simp only [unitVector, skip_ne, ↓reduceIte, Tsumugi.zero_mul, fsum_zero]
 
-theorem insert_skip (j : Fin (n+1)) (x : Fin n → R) (k : Fin n) :
+theorem insert_skip [CommSemiring R] (j : Fin (n+1)) (x : Fin n → R) (k : Fin n) :
     insertZero j x (skip j k) = x k := by
   refine Eq.trans (congrArg fsum (funext fun l => ?_)) (fsum_ite k x)
   change (if skip j l = skip j k then (1 : R) else 0) * x l = _
@@ -43,6 +43,8 @@ theorem insert_skip (j : Fin (n+1)) (x : Fin n → R) (k : Fin n) :
   split
   · exact one_mul _
   · exact Tsumugi.zero_mul _
+
+variable [CommRing R]
 
 theorem insert_project (j : Fin (n+1)) (x : Fin (n+1) → R) :
     insertZero j (project j x) = x + (-x j) • unitVector R j := by
@@ -95,6 +97,7 @@ theorem repeated (x : Fin (n+2) → R) (t : Fin n → Fin (n+2) → R) :
 
 end Expansion
 
+variable [CommRing R]
 open Tuple Expansion
 
 /-- Determinant is alternating multilinear in its rows over every

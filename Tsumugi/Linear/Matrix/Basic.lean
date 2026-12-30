@@ -73,9 +73,9 @@ theorem trace_add [AddCommMonoid R] (A B : Matrix R n n) :
     trace (add A B) = trace A + trace B :=
   fsum_add (fun i => A i i) (fun i => B i i)
 
-section Semiring
+section Products
 
-variable [Semiring R]
+variable [AddCommMonoid R] [Mul R]
 
 def mul (A : Matrix R m n) (B : Matrix R n p) : Matrix R m p :=
   of fun i k => fsum fun j => A i j * B j k
@@ -89,6 +89,12 @@ theorem mul_apply (A : Matrix R m n) (B : Matrix R n p) (i : Fin m) (k : Fin p) 
 theorem mul_empty (A : Matrix R m 0) (B : Matrix R 0 p) :
     mul A B = zero R m p :=
   ext fun i k => fsum_empty (fun j => A i j * B j k)
+
+end Products
+
+section Semiring
+
+variable [Semiring R]
 
 theorem mul_assoc (A : Matrix R m n) (B : Matrix R n p) (C : Matrix R p q) :
     mul (mul A B) C = mul A (mul B C) := by
@@ -176,6 +182,11 @@ theorem act_mul (A : Matrix R m n) (B : Matrix R n p) (x : Fin p → R) :
   simp only [act, mul_apply, fsum_mul, mul_fsum, Tsumugi.mul_assoc]
   exact fsum_comm (fun k j => A i j * (B j k * x k))
 
+theorem act_zero (A : Matrix R m n) : act A 0 = 0 := by
+  funext i
+  change fsum (fun j => A i j * 0) = 0
+  simp only [Tsumugi.mul_zero, fsum_zero]
+
 theorem act_add (A : Matrix R m n) (x y : Fin n → R) :
     act A (x + y) = act A x + act A y := by
   funext i
@@ -231,6 +242,66 @@ theorem inverse_graph (uc : UniqueChoice.{u}) (A B : Matrix R n n) :
   · intro h
     exact ⟨⟨B, h⟩, uc.choose_eq (P := IsInverse A) ⟨⟨B, h⟩, fun p q => p.unique q⟩ h⟩
 
+/-- Finite assembly is a proof by induction in Prop. No operation selecting
+an element of an arbitrary inhabited type is used. -/
+private theorem assemble {α : Type u} (P : Fin m → α → Prop)
+    (h : ∀ j, ∃ x, P j x) : ∃ f : Fin m → α, ∀ j, P j (f j) := by
+  induction m with
+  | zero => exact ⟨Fin.elim0, fun i => Fin.elim0 i⟩
+  | succ m ih =>
+    obtain ⟨x, hx⟩ := h 0
+    obtain ⟨xs, hxs⟩ := ih (fun j => P j.succ) (fun j => h j.succ)
+    refine ⟨Fin.cases x xs, ?_⟩
+    intro j
+    cases j using Fin.cases with
+    | zero => exact hx
+    | succ i => exact hxs i
+
+theorem mul_eq_of_columns (A : Matrix R m n) (B : Matrix R m p)
+    (h : ∀ j, ∃ x, act A x = fun i => B i j) :
+    ∃ C, mul A C = B := by
+  obtain ⟨cols, hc⟩ := assemble (fun j x => act A x = fun i => B i j) h
+  exact ⟨of fun i j => cols j i, ext fun i j => congrFun (hc j) i⟩
+
+theorem surjective_iff_right_inverse (A : Matrix R m n) :
+    (∀ y, ∃ x, act A x = y) ↔ ∃ B, mul A B = identity R m := by
+  constructor
+  · intro h
+    exact mul_eq_of_columns A (identity R m) (fun _ => h _)
+  · rintro ⟨B, e⟩ y
+    exact ⟨act B y, solve_of_right_inverse e y⟩
+
+theorem injective_of_left_inverse {A : Matrix R m n} {B : Matrix R n m}
+    (h : mul B A = identity R n) : Function.Injective A.act :=
+  fun {x y} e => (solve_of_right_inverse h x).symm.trans
+    ((congrArg B.act e).trans (solve_of_right_inverse h y))
+
+theorem left_of_injective_right {A : Matrix R m n} {B : Matrix R n m}
+    (hi : Function.Injective A.act) (h : mul A B = identity R m) :
+    mul B A = identity R n := by
+  have e (x) : act (mul B A) x = act (identity R n) x := by
+    rw [act_identity, act_mul]
+    exact hi (solve_of_right_inverse h (act A x))
+  apply ext
+  intro i j
+  have eq := e (unitVector R j)
+  rw [act_unitVector, act_unitVector] at eq
+  exact congrFun eq i
+
+theorem unique_solution_iff_invertible (A : Matrix R n n) :
+    (∀ y, HasUnique (fun x => act A x = y)) ↔ ∃ B, IsInverse A B := by
+  constructor
+  · intro h
+    have hi : Function.Injective A.act := fun {x y} e => (h (act A y)).unique e rfl
+    obtain ⟨B, hB⟩ := (surjective_iff_right_inverse A).mp (fun y => (h y).exists_witness)
+    exact ⟨B, hB, left_of_injective_right hi hB⟩
+  · rintro ⟨_, h⟩
+    exact h.hasUnique_solution
+
+/-- Column j is the image of the j-th unit vector. -/
+def ofLinearMap (f : LinearMap R (Fin n → R) (Fin m → R)) : Matrix R m n :=
+  of fun i j => f (unitVector R j) i
+
 end Semiring
 
 section CommSemiring
@@ -275,10 +346,6 @@ theorem toLinearMap_mul (A : Matrix R m n) (B : Matrix R n p) :
 theorem toLinearMap_identity :
     toLinearMap (identity R n) = LinearMap.id R (Fin n → R) :=
   LinearMap.ext act_identity
-
-/-- Column j is the image of the j-th unit vector. -/
-def ofLinearMap (f : LinearMap R (Fin n → R) (Fin m → R)) : Matrix R m n :=
-  of fun i j => f (unitVector R j) i
 
 theorem ofLinearMap_toLinearMap (A : Matrix R m n) : ofLinearMap (toLinearMap A) = A :=
   ext fun i j => congrFun (act_unitVector A j) i
