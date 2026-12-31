@@ -111,6 +111,19 @@
 | 公開 | `LinearMap.dimension_le_of_injective` | 新規 | `CommSemiring,AddCommMonoid,AddCommMonoid,Module,Module,NontrivialSemiring` | `propext,Quot.sound` |
 | 公開 | `LinearMap.injective_iff_surjective_of_dimension_eq` | `CommRing,AddCommGroup,AddCommGroup,Module,Module,IsField` | `CommRing,AddCommMonoid,AddCommMonoid,Module,Module,IsField` | `propext,Quot.sound` |
 
+## [Tsumugi.Linear.Basis.Compute](../Tsumugi/Linear/Basis/Compute.lean)
+
+有限座標空間上で、体の演算と等号判定を使う消去法から座標を得る。比較定理だけが一意選択を引数に取る。
+
+| 区分 | 定理 | 旧入力 | 現入力 | 公理 |
+| --- | --- | --- | --- | --- |
+| 内部 | `Subspace.IsBasis.act_combination` | 新規 | `CommSemiring` | `propext,Quot.sound` |
+| 公開 | `Subspace.IsBasis.computedCoordinates_agrees` | 新規 | `Field,DecidableEq,UniqueChoice` | `propext,Quot.sound` |
+| 公開 | `Subspace.IsBasis.computedCoordinates_graph` | 新規 | `Field,DecidableEq` | `propext,Quot.sound` |
+| 公開 | `Subspace.IsBasis.coordinates?_eq_none_iff` | 新規 | `Field,DecidableEq` | `propext,Quot.sound` |
+| 公開 | `Subspace.IsBasis.coordinates?_eq_some_iff` | 新規 | `Field,DecidableEq` | `propext,Quot.sound` |
+| 公開 | `Subspace.IsBasis.coordinates?_isSome_iff` | 新規 | `Field,DecidableEq` | `propext,Quot.sound` |
+
 ## [Tsumugi.Linear.Basis.Coordinates](../Tsumugi/Linear/Basis/Coordinates.lean)
 
 座標の存在と一意性には任意の半環で足りる。旧式の逐次条件を零関係で言い換えるときには係数の符号を反転する。

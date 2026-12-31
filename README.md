@@ -136,6 +136,13 @@ example : (singular.solve? (fun _ => 1)).isSome := by decide
 example : singular.rank = 1 := by decide
 ```
 
+For a proved basis in a finite coordinate space over a field with decidable
+equality, `Subspace.IsBasis.coordinates?` computes the unique coefficient
+tuple by elimination, returning `none` outside the subspace.
+`computedCoordinates` exposes the same result as a partial map without
+requiring unique choice. The abstract semiring-level coordinate theorem
+and its explicit unique-choice API remain unchanged.
+
 Linear independence means uniqueness of the entire coefficient tuple over
 any semiring. Over a nontrivial commutative semiring, every injective
 linear map from an m-coordinate space to an n-coordinate space has m ≤ n.

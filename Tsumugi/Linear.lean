@@ -4,6 +4,7 @@ import Tsumugi.Linear.Quotient
 import Tsumugi.Linear.Logic
 import Tsumugi.Linear.Matrix
 import Tsumugi.Linear.Solve
+import Tsumugi.Linear.Basis.Compute
 import Tsumugi.Linear.Rank
 import Tsumugi.Linear.Inverse
 import Tsumugi.Linear.Determinant

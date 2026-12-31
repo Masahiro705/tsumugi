@@ -3,6 +3,7 @@ import Tsumugi.Linear
 import TsumugiTactic.Audit
 import TsumugiTest.Numbers
 import TsumugiTest.Basis
+import TsumugiTest.BasisCompute
 import TsumugiTest.SemiringSRC
 import TsumugiTest.SemiringMaps
 import TsumugiTest.SemiringMatrix
@@ -96,3 +97,19 @@ open Tsumugi
 #tsumugi_inputs Matrix.inverseByDet_graph []
 #tsumugi_inputs Matrix.det_ne_zero_iff []
 #tsumugi_inputs Matrix.det_ne_zero_iff_full_rank [DecidableEq]
+
+#tsumugi_check Subspace.IsBasis.coordinates? [propext, Quot.sound]
+#tsumugi_check Subspace.IsBasis.coordinates?_eq_some_iff [propext, Quot.sound]
+#tsumugi_check Subspace.IsBasis.coordinates?_eq_none_iff [propext, Quot.sound]
+#tsumugi_check Subspace.IsBasis.coordinates?_isSome_iff [propext, Quot.sound]
+#tsumugi_check Subspace.IsBasis.computedCoordinates [propext, Quot.sound]
+#tsumugi_check Subspace.IsBasis.computedCoordinates_graph [propext, Quot.sound]
+#tsumugi_check Subspace.IsBasis.computedCoordinates_agrees [propext, Quot.sound]
+
+#tsumugi_inputs Subspace.IsBasis.coordinates? [DecidableEq]
+#tsumugi_inputs Subspace.IsBasis.coordinates?_eq_some_iff [DecidableEq]
+#tsumugi_inputs Subspace.IsBasis.coordinates?_eq_none_iff [DecidableEq]
+#tsumugi_inputs Subspace.IsBasis.coordinates?_isSome_iff [DecidableEq]
+#tsumugi_inputs Subspace.IsBasis.computedCoordinates [DecidableEq]
+#tsumugi_inputs Subspace.IsBasis.computedCoordinates_graph [DecidableEq]
+#tsumugi_inputs Subspace.IsBasis.computedCoordinates_agrees [DecidableEq, UniqueChoice]

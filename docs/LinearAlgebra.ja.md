@@ -122,7 +122,17 @@ $$
  L_b(p)=L_b(q)\quad\Longrightarrow\quad \forall i,\ p_i=q_i
 $$
 
-を意味する。`linearIndependent_ofFn_iff` が座標写像の単射性との同値を、`span_eq_range` がその像と生成空間の一致を与える。`IsBasis.uniqueCoordinates` は座標の存在と一意性を命題として返す。座標そのものを返す `IsBasis.coordinates` は一意選択を引数に取る。
+を意味する。`linearIndependent_ofFn_iff` が座標写像の単射性との同値を、`span_eq_range` がその像と生成空間の一致を与える。`IsBasis.uniqueCoordinates` は座標の存在と一意性を命題として返す。座標そのものを返す一般の `IsBasis.coordinates` は一意選択を引数に取る。
+
+しかし、有限座標空間 $K^m$ では等号判定付きの体 $K$ に対して、基底の列を行列にして連立方程式を解くだけで座標を計算できる。`h : S.IsBasis (List.ofFn b)` を基底の証明とすると、[計算用API](../Tsumugi/Linear/Basis/Compute.lean) は次の三つを区別する。
+
+- `h.coordinates? x = some c` は $L_b(c)=x$ と同値。
+- `h.coordinates? x = none` は $x\notin S$ と同値。
+- `h.computedCoordinates` は定義域 $S$ の証明付き部分関数であり、既存の一意選択を用いた座標関数とグラフが一致する。
+
+実際に基底 $(1,1,0),(1,0,1)$ を考えると、$(5,3,2)$ の座標は $(3,2)$、$(5,3,4)$ は生成空間の外、零ベクトルの座標は $(0,0)$ になる。空基底でも零空間の座標は空の組として存在する。[回帰試験](../TsumugiTest/BasisCompute.lean) はこれらの計算と、重複したベクトルが基底でないことを検査する。一般の連立方程式の `Matrix.solve?` は解が複数でも一解を返せるので、座標APIには別に基底の証明を要求する。
+
+Mathlib v4.37.1 の [`Basis`](https://github.com/leanprover-community/mathlib4/blob/v4.37.1/Mathlib/LinearAlgebra/Basis/Defs.lean#L87-L92) は任意の添字集合について座標の線形同値をデータとして保持し、独立性と生成性の証明から構築する [`Basis.mk`](https://github.com/leanprover-community/mathlib4/blob/v4.37.1/Mathlib/LinearAlgebra/Basis/Basic.lean#L114) は非計算的である。紬はこの一般性を否定せず、有限座標空間について計算の経路を追加する。具体的に実行可能な体の演算・等号判定が必要であり、任意の体の構造を与えただけで実行可能性が得られると主張するものではない。
 
 部分半加群 $S$ を法とするときは、$s,t\in S$ に対して $L_b(p)+s=L_b(q)+t$ なら全係数が一致することを要求する。これが `S.IndependentMod xs` である。後で定義する商への射影を通した族の独立性と同値になる。$S=0$ が通常の独立性である。
 
