@@ -32,33 +32,70 @@ theorem extension_model (R : Type u) [CommRing R] : IsComplex (extension R) Adjo
   ⟨AdjoinI.i_mul_i, fun x => ⟨⟨x,extension_eval x⟩, fun {p q} a b =>
     (extension_eval p).symm.trans (a.trans (b.symm.trans (extension_eval q)))⟩⟩
 
-private theorem change_eval (hi : IsComplex s i) {p : AdjoinI R} (hp : s.eval i p = j)
+/-- Substitution needs the square relation, not a basis or coordinate reader. -/
+theorem ScalarMap.eval_change (s : ScalarMap R K) (hi : i*i = -1)
+    {p : AdjoinI R} (hp : s.eval i p = j)
     (q : AdjoinI R) : s.eval i ((extension R).eval p q) = s.eval j q := by
   change s.eval i (AdjoinI.ofScalar q.re + AdjoinI.ofScalar q.im * p) = _
-  rw [s.eval_add, s.eval_mul hi.1, s.eval_ofScalar, s.eval_ofScalar, hp]
+  rw [s.eval_add, s.eval_mul hi, s.eval_ofScalar, s.eval_ofScalar, hp]
   rfl
 
-private theorem change_im (p q : AdjoinI R) :
-    ((extension R).eval p q).im = q.im * p.im := by
-  change 0 + (q.im * p.im + 0 * p.re) = _
-  rw [zero_mul, add_zero, zero_add]
+/-- Substitute a new generator p into the old complex coordinates. -/
+theorem eval_change_coords (p q : AdjoinI R) :
+    (extension R).eval p q = ⟨q.re + q.im*p.re, q.im*p.im⟩ := by
+  apply AdjoinI.ext
+  · change q.re + (q.im*p.re + -(0*p.im)) = _
+    rw [zero_mul, neg_zero, add_zero]
+  · change 0 + (q.im*p.im + 0*p.re) = _
+    rw [zero_mul, add_zero, zero_add]
+
+/-- The equation p² = -1 amounts to two scalar conditions once the
+imaginary coefficient has an inverse. -/
+theorem square_coefficients (p : AdjoinI R) {c : R} (hc : p.im*c = 1) :
+    p*p = AdjoinI.ofScalar (-1) ↔
+      p.re+p.re = 0 ∧ p.im*p.im = 1+p.re*p.re := by
+  constructor
+  · intro h
+    have him : (p.re+p.re)*p.im = 0 := by
+      have e : p.re*p.im + p.im*p.re = 0 := congrArg AdjoinI.im h
+      rw [mul_comm p.im p.re, ← add_mul] at e
+      exact e
+    have ha := congrArg (fun a => a*c) him
+    rw [mul_assoc, hc, mul_one, zero_mul] at ha
+    have hre : p.re*p.re + -(p.im*p.im) = -1 := congrArg AdjoinI.re h
+    have e := congrArg (fun a => a+p.im*p.im) hre
+    rw [add_assoc, neg_add_cancel, add_zero] at e
+    have e' := congrArg (fun a => 1+a) e
+    rw [← add_assoc, add_neg_cancel, zero_add] at e'
+    exact ⟨ha,e'.symm⟩
+  · rintro ⟨ha,hb⟩
+    apply AdjoinI.ext
+    · change p.re*p.re + -(p.im*p.im) = -1
+      rw [hb, neg_add, add_left_comm, add_neg_cancel, add_zero]
+    · change p.re*p.im + p.im*p.re = 0
+      rw [mul_comm p.im p.re, ← add_mul, ha, zero_mul]
+
+/-- The imaginary coefficient of any other complex generator is invertible. -/
+theorem IsComplex.generator_inverse_of_repr (hi : IsComplex s i)
+    {p : AdjoinI R} (hp : s.eval i p = j) (repr : ∃ q, s.eval j q = i) :
+    ∃ c : R, p.im * c = 1 := by
+  obtain ⟨q,hq⟩ := repr
+  have e : (extension R).eval p q = AdjoinI.i :=
+    hi.eval_injective ((s.eval_change hi.1 hp q).trans (hq.trans (s.eval_i _).symm))
+  rw [eval_change_coords] at e
+  exact ⟨q.im, (mul_comm _ _).trans (congrArg AdjoinI.im e)⟩
+
+theorem IsComplex.generator_inverse (hi : IsComplex s i) (hj : IsComplex s j)
+    {p : AdjoinI R} (hp : s.eval i p = j) : ∃ c : R, p.im * c = 1 :=
+  hi.generator_inverse_of_repr hp (hj.2 i).exists_witness
 
 theorem IsComplex.generator_conj (hi : IsComplex s i) (hj : IsComplex s j)
     {p : AdjoinI R} (hp : s.eval i p = j) : p.conj = -p := by
-  obtain ⟨q,hq⟩ := (hj.2 i).exists_witness
-  have e : (extension R).eval p q = AdjoinI.i :=
-    hi.eval_injective ((change_eval hi hp q).trans (hq.trans (s.eval_i _).symm))
-  have unit : p.im * q.im = 1 :=
-    (mul_comm _ _).trans ((change_im p q).symm.trans (congrArg AdjoinI.im e))
+  obtain ⟨c,unit⟩ := hi.generator_inverse hj hp
   have sq : p*p = AdjoinI.ofScalar (-1) := by
     apply hi.eval_injective
     rw [s.eval_mul hi.1, hp, hj.1, s.eval_ofScalar, s.map_neg, s.map_one]
-  have h : p.re * p.im + p.im * p.re = 0 := congrArg AdjoinI.im sq
-  rw [mul_comm p.im p.re, ← add_mul] at h
-  have ha : p.re + p.re = 0 := by
-    have k := congrArg (fun a => a * q.im) h
-    change (p.re + p.re) * p.im * q.im = 0 * q.im at k
-    rwa [mul_assoc, unit, mul_one, zero_mul] at k
+  have ha := ((square_coefficients p unit).mp sq).1
   exact AdjoinI.ext (neg_eq_of_add_eq_zero ha).symm rfl
 
 private theorem change_conj {p : AdjoinI R} (h : p.conj = -p) (q : AdjoinI R) :
@@ -68,7 +105,7 @@ private theorem change_conj {p : AdjoinI R} (h : p.conj = -p) (q : AdjoinI R) :
   · change q.re + (q.im * p.re + -(0 * p.im)) = q.re + (-q.im * p.re + -(0 * p.im))
     rw [neg_mul, ← mul_neg q.im p.re, ← e]
   · change -((extension R).eval p q).im = _
-    rw [change_im, change_im]
+    rw [eval_change_coords, eval_change_coords]
     exact (neg_mul _ _).symm
 
 /-- This relation mentions neither an external conjugation nor a preferred root. -/
@@ -93,8 +130,8 @@ theorem ConjAt.unique (h : ConjAt s x y) (k : ConjAt s x z) : y = z := by
     exact (ConjAt.scalar (.inr ⟨i,hi,p,hp,rfl⟩) ha).symm
   obtain ⟨t,ht⟩ := (hi.2 j).exists_witness
   have e : p = (extension R).eval t q :=
-    hi.eval_injective (hp.trans (hq.symm.trans (change_eval hi ht q).symm))
-  rw [e, change_conj (hi.generator_conj hj ht), change_eval hi ht]
+    hi.eval_injective (hp.trans (hq.symm.trans (s.eval_change hi.1 ht q).symm))
+  rw [e, change_conj (hi.generator_conj hj ht), s.eval_change hi.1 ht]
 
 /-- In any admissible basis conjugation negates the entire imaginary
 summand. This description is valid even when doubling has a kernel. -/

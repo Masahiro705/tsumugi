@@ -15,7 +15,7 @@ $1+i^2=0$、エルミート形式では $1+\bar i i=2$ になる。
 | 1 | [共役](../Tsumugi/RCLike/Star.lean)、[形式](../Tsumugi/RCLike/Hermitian.lean)、[錐](../Tsumugi/RCLike/Cone.lean) | 実部や基礎体を選ばずに、直交性・射影・加法と両立する順序を扱う |
 | 2 | [スカラー写像](../Tsumugi/RCLike/Scalar.lean)、[長さのグラフ](../Tsumugi/RCLike/Length.lean) | 係数の制限、トレースとノルム平方の関係式、証拠付きの長さを扱う |
 | 3 | [虚方向の定義](../Tsumugi/RCLike/Directions.lean)、[分類](../Tsumugi/RCLike/Model.lean)、[内在的な値](../Tsumugi/RCLike/Intrinsic.lean)、[次元](../Tsumugi/RCLike/Dimension.lean)、[体の条件](../Tsumugi/RCLike/Field.lean) | 座標関数を選ばずに、実型・複素型の分類と体であるための必要十分条件を証明する |
-| 4 | [座標データ](../Tsumugi/RCLike/Frame.lean)、[演算](../Tsumugi/RCLike/Coordinates.lean)、[向き](../Tsumugi/RCLike/Orientation.lean) | 実部・虚部・共役・ノルム平方を計算し、向きを変えた結果と比較する |
+| 4 | [座標データ](../Tsumugi/RCLike/Frame.lean)、[演算](../Tsumugi/RCLike/Coordinates.lean)、[向き](../Tsumugi/RCLike/Orientation.lean)、[全座標変換](../Tsumugi/RCLike/Rebase.lean) | 実部・虚部・共役・ノルム平方を計算し、向きを変えた結果と比較する |
 
 第1段階の部品同士は独立に使える。第2段階ではスカラー作用を局所的に導入できる。有限生成性だけが欲しいときは `ScalarMap.mem_span_pair` で個々の表示を使える。第3段階では有限基底の存在を仮定し、その長さを1または2に短縮する。
 
@@ -185,7 +185,7 @@ example {R K : Type} [CommRing R] [CommRing K] [IsField R]
 | $s(Q(x))=x\bar x$、$Q(xy)=Q(x)Q(y)$ | `Frame.mul_conj`, `Frame.normSq_mul` | なし |
 | $Q(x)=0\iff x=0$ | `Frame.normSq_eq_zero_iff` | 基礎環の二平方和の異方性 |
 | 同じ $s$ に対して共役と $Q$ は一致 | `Frame.conj_independent`, `Frame.normSq_independent` | なし |
-| 同じ $s$ に対して実部が一致 | `Frame.re_independent` | `CancelDouble R` で十分 |
+| 同じ $s$ に対して実部が一致 | `Frame.re_independent_iff` | 複素型では `RealPartRigid R` と同値（`CancelDouble R` は十分条件） |
 | 向きの反転で実部が不変、虚部は反転 | `Frame.flip_re`, `Frame.flip_im` | なし |
 
 **なぜ共役に倍加の単射性が要らないか。**
@@ -199,6 +199,62 @@ $-1$ の任意の二つの平方根が符号を除いて一致すると主張す
 $\varepsilon\ne0$ だが $\varepsilon^2=0$ である。$A[I]$ で $I^2=-1$ とすると、
 $J=I+\varepsilon$ も生成元で $J^2=-1$ となる。$I$ 自身の実部は標準座標で $0$、$J$ 座標では $\varepsilon$ になる。
 [標数2のテスト](../TsumugiTest/RCLike.lean)では、この座標変換を二度行うと恒等写像になることも確認している。
+
+### 実部と虚数単位の一意性を区別する
+
+複素型の基底 $(1,i)$ を固定し、別の候補を $j=a+bi$ と書く。
+[生成元の完全分類](../Tsumugi/RCLike/Rebase.lean) の `IsComplex.generator_iff` は
+$(1,j)$ が複素型の基底になる必要十分条件を
+
+$$
+b\text{ は単元},\qquad a+a=0,\qquad b^2=1+a^2
+$$
+
+と証明する。基底変換は $(u,v)\mapsto (u+va,vb)$ であり、
+$b c=1$ を満たす具体的な逆元 $c$ とその証明を与えると、逆変換
+$(x,y)\mapsto (x-yca,yc)$ を `changeCoordinates` で計算できる。
+`Frame.rebase` はこの逆写像から新しい座標データを作る。
+単元であるという命題から勝手に逆元を選ぶわけではない。
+
+任意の二つの座標 $F,G$ に対して、実部の一致は
+$\operatorname{Re}_F(G.I)=0$ と同値である（`Frame.re_agree_iff`）。
+実際、$x=s(u)+s(v)G.I$ の $F$ 座標の実部を取れば
+$u+v\operatorname{Re}_F(G.I)$ になる。実型のモデルでは常に一致する
+（`Frame.re_independent_of_real`）。
+
+複素型のモデルでは、全ての座標の実部が一致することの必要十分条件は
+次の `RealPartRigid R` である（`Frame.re_independent_iff`）。
+
+$$
+\forall a\in R,\qquad a+a=0\ \land\ (1+a)\text{ が単元}\Longrightarrow a=0.
+$$
+
+$a+a=0$ なら $b^2=1+a^2=(1+a)^2$ なので、
+$b$ が単元なら $1+a$ も単元である。逆に $1+a$ が単元なら
+$b=1+a$ として新しい基底を構成でき、$j$ の実部が $a$ と $0$ になる。
+この必要十分条件は、トレースから実部を一意に復元するための
+`CancelDouble R` よりも弱い。十分性だけを用いる
+`Frame.re_independent_of_rigid` では複素型か実型かを指定する必要がない。
+
+| 基礎環 | 実部の座標依存 | トレースの一意性 | 虚数単位 |
+| --- | --- | --- | --- |
+| $\mathbb Z/4\mathbb Z$ | $j=2+i$ では変わる | ない | $j\ne\pm i$ |
+| $\mathbb Z/6\mathbb Z$ | 全て一致 | $0$ と $3$ を区別できない | — |
+| $\mathbb Z/15\mathbb Z$ | 全て一致 | ある | $j=4i$ は $\pm i$ ではない |
+
+3つの剰余環は [実行可能な回帰テスト](../TsumugiTest/Rebase.lean) で実際に構成し、
+環の法則、具体的な基底変換および上の非同値性を検査する。
+一般定理は排中律、一意選択、関数外延性、命題外延性を仮定しない。
+
+```lean
+import Tsumugi.RCLike
+open Tsumugi Tsumugi.RCLike
+universe u v
+example {R : Type u} {K : Type v} [CommRing R] [CommRing K]
+    {s : ScalarMap R K} (F : Frame s) (hi : IsComplex s F.I) :
+    (∀ (G : Frame s) (x : K), F.re x = G.re x) ↔ RealPartRigid R :=
+  F.re_independent_iff hi
+```
 
 ## 利用例と仮定の境界
 

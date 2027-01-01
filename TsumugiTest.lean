@@ -18,4 +18,5 @@ import TsumugiTest.Semantics
 import TsumugiTest.Division
 import TsumugiTest.LinearAlgebra
 import TsumugiTest.RCLike
+import TsumugiTest.Rebase
 import TsumugiTest.Quadratic

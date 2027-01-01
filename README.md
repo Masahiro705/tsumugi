@@ -53,7 +53,7 @@ and the report to learn what a proof uses.
 | [Tsumugi.Group](Tsumugi/Group.lean) | [Groups and actions](docs/Group.ja.md), quotient groups, all three isomorphism theorems, subgroup correspondence, Cayley, conjugacy, class equation, Cauchy and finite Sylow theory |
 | [Tsumugi.Analysis](Tsumugi/Analysis.lean) | [Limits and completeness](docs/Analysis.ja.md), monotone convergence, intermediate values, series, real and complex derivatives, tagged Riemann integration and the fundamental theorem |
 | [Tsumugi.Algebra.Quadratic](Tsumugi/Algebra/Quadratic.lean) | [Monic quadratic algebras](docs/Quadratic.ja.md), changes of generator and scalars, field criterion, compatibility with AdjoinI |
-| [Tsumugi.RCLike](Tsumugi/RCLike.lean) | [Classification by products of imaginary directions](docs/RCLike.ja.md), Hermitian forms, frame-independent conjugation, partial lengths and dual maps |
+| [Tsumugi.RCLike](Tsumugi/RCLike.lean) | [Classification by products of imaginary directions](docs/RCLike.ja.md), Hermitian forms, frame-independent conjugation, exact coordinate-change and real-part rigidity criteria, partial lengths and dual maps |
 | [Tsumugi.Linear](Tsumugi/Linear.lean) | Bases, quotients, linear maps, matrices, exact solvers, rank, determinants, eigenspaces and orthogonalization |
 | [Tsumugi.Topology.Baire](Tsumugi/Topology/Baire.lean) | Exactly when closure in Baire space is witnessed by sequences |
 | [Tsumugi.Game](Tsumugi/Game.lean) | Games on natural numbers, finite horizons, countable choice and the obstruction to full determinacy |

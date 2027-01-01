@@ -121,7 +121,7 @@ private def category (n : Name) : Option String :=
   else if #[`Tsumugi.UniqueChoice, `Tsumugi.UniqueDescription, `Tsumugi.Selector, `Tsumugi.Run].contains n then some "data"
   else if #[`Tsumugi.Compat.IsRCLike, `Tsumugi.RCLike.IsReal, `Tsumugi.RCLike.IsComplex, `Tsumugi.RCLike.IsRCLike,
       `Tsumugi.RCLike.ScalarMap.HasBasis, `Tsumugi.RCLike.Frame,
-      `Tsumugi.RCLike.CancelDouble, `Tsumugi.RCLike.NonnegSqInjective,
+      `Tsumugi.RCLike.CancelDouble, `Tsumugi.RCLike.RealPartRigid, `Tsumugi.RCLike.NonnegSqInjective,
       `Tsumugi.Conjugation.TraceSeparates, `Tsumugi.AnisotropicSumSquares].contains n then
     some "scalars"
   else if #[`Tsumugi.Filter.NeBot, `Tsumugi.Separated, `Tsumugi.RegularApproach,

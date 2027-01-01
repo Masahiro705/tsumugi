@@ -1,6 +1,7 @@
 import Tsumugi.Group
 import Tsumugi.Analysis
 import TsumugiTest.DirectionExamples
+import TsumugiTest.Rebase
 import Tsumugi.RCLike
 import TsumugiTest.Division
 import TsumugiTest.PartialMap
@@ -76,6 +77,22 @@ run_cmd do
     ``Frame.conj_independent, ``Frame.normSq_independent, ``Frame.re_independent, ``Frame.flip_im,
     ``Frame.le_iff, ``Frame.orthogonal_iff_two_tests, ``Frame.triangle_sq, ``Frame.toField,
     ``Frame.lift_realPart, ``Frame.realPart_lift, ``Frame.lift_flip, ``Frame.lift_independent]
+  -- Explicit inverse coordinate data and the sharp real-part criterion.
+  check #[] #[
+    ``ScalarMap.eval_change, ``IsComplex.generator_inverse_of_repr, ``IsComplex.generator_inverse, ``IsComplex.generator_conj,
+    ``eval_change_coords, ``square_coefficients, ``changeCoordinates,
+    ``eval_changeCoordinates, ``changeCoordinates_eval, ``IsComplex.generator_iff,
+    ``RealPartRigid, ``realPartRigid_of_cancelDouble, ``Frame.rebase, ``Frame.rebase_coords,
+    ``Frame.re_agree_iff, ``Frame.re_independent_iff, ``Frame.re_independent_of_real,
+    ``Frame.re_independent_of_rigid]
+  check #[``propext] #[
+    ``TsumugiTest.Rebase.z4_real_part_changes, ``TsumugiTest.Rebase.z4_not_rigid,
+    ``TsumugiTest.Rebase.z4_other_axis, ``TsumugiTest.Rebase.z4_trace_ambiguous,
+    ``TsumugiTest.Rebase.z6_rigid, ``TsumugiTest.Rebase.z6_re_independent,
+    ``TsumugiTest.Rebase.z6_not_cancelDouble, ``TsumugiTest.Rebase.z6_trace_ambiguous,
+    ``TsumugiTest.Rebase.z15_rigid, ``TsumugiTest.Rebase.z15_other_sign,
+    ``TsumugiTest.Rebase.z15_trace_unique,
+    ``TsumugiTest.Rebase.z15_real_part_agrees]
   check #[``propext, ``Quot.sound] #[
     ``IsRCLike.dimension, ``HermitianForm.dot, ``gaussian_triangle, ``gaussian_one_add_i_no_length]
   check #[``propext] #[
