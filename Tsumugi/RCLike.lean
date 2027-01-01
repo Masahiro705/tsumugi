@@ -1,3 +1,6 @@
+import Tsumugi.RCLike.ChineseRemainder
+import Tsumugi.RCLike.LocalCRT
+import Tsumugi.RCLike.InfiniteRigid
 import Tsumugi.RCLike.Rebase
 import Tsumugi.RCLike.Applications
 import Tsumugi.RCLike.Dimension

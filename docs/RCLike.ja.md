@@ -256,6 +256,9 @@ example {R : Type u} {K : Type v} [CommRing R] [CommRing K]
   F.re_independent_iff hi
 ```
 
+有限可換環では、[実部の剛性と有限環の直積分解](FiniteRigid.ja.md) により、
+剛性は「奇数位数の環と有限 Boolean 環の直積であること」と同値になる。
+
 ## 利用例と仮定の境界
 
 ### 直交性を検査する

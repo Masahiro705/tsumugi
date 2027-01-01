@@ -2,6 +2,7 @@ import Tsumugi.Group
 import Tsumugi.Analysis
 import TsumugiTest.DirectionExamples
 import TsumugiTest.Rebase
+import TsumugiTest.FiniteRigid
 import Tsumugi.RCLike
 import TsumugiTest.Division
 import TsumugiTest.PartialMap
@@ -85,6 +86,21 @@ run_cmd do
     ``RealPartRigid, ``realPartRigid_of_cancelDouble, ``Frame.rebase, ``Frame.rebase_coords,
     ``Frame.re_agree_iff, ``Frame.re_independent_iff, ``Frame.re_independent_of_real,
     ``Frame.re_independent_of_rigid]
+  -- Rigidity over finite and infinite commutative rings.
+  check #[``propext] #[``ScalarMap.chineseRemainder, ``ScalarMap.chineseRemainder_unique]
+  check #[] #[
+    ``RealPartRigid.of_idempotent, ``RealPartRigid.ProductIso.iff_factors,
+    ``RealPartRigid.Projector.split, ``RealPartRigid.Projector.kernels,
+    ``RealPartRigid.descend, ``RealPartRigid.product_idempotent]
+  check #[``propext] #[``RealPartRigid.residueRing, ``RealPartRigid.double_zero_cases]
+  check #[``propext, ``Quot.sound] #[
+    ``RealPartRigid.classification, ``RealPartRigid.iff_idempotent, ``RealPartRigid.odd_iff_cancel,
+    ``RealPartRigid.idempotentPower, ``RealPartRigid.twoPrimary, ``RealPartRigid.canonical,
+    ``RealPartRigid.frame_iff, ``RealPartRigid.localCRT, ``RealPartRigid.local_iff,
+    ``RealPartRigid.localClassification, ``RealPartRigid.booleanCRT, ``RealPartRigid.booleanOrder,
+    ``RealPartRigid.sizeClassification, ``RealPartRigid.residue_iff,
+    ``RealPartRigid.Shift.unit_eq_one, ``RealPartRigid.Shift.rigid, ``RealPartRigid.Shift.infinite,
+    ``RealPartRigid.Shift.obstruction, ``RealPartRigid.Shift.no_product]
   check #[``propext] #[
     ``TsumugiTest.Rebase.z4_real_part_changes, ``TsumugiTest.Rebase.z4_not_rigid,
     ``TsumugiTest.Rebase.z4_other_axis, ``TsumugiTest.Rebase.z4_trace_ambiguous,
