@@ -120,8 +120,154 @@ $Q_R(0,1)$ では `toAdjoinI` と `fromAdjoinI` が互いに逆の環準同型�
   また $t=ε,n=0$ では判別式が零でも共役は恒等写像にならない。
   正確な条件は `conj_identity_iff` の $1+1=0$ かつ $t=0$ である。
 
+## 自己準同型・自己同型の完全分類（T-005）
+
+実数を固定した複素共役は、生成元を $i$ と $-i$ のどちらに送るかという選択である。
+一般の基礎環では成分ごとに選択でき、非可逆な自己準同型も存在しうる。
+「関係式の根である」ことと「元に戻せる写像である」ことを同一視しない。
+
+$A=Q_R(t,n)$、$u$ を生成元、$\bar u=t-u$、$\Delta=t^2-4n$、
+$\delta=u-\bar u$ とおく。既存の `diff_sq` から $\delta^2=s(\Delta)$。
+任意の $r\in A$ について
+
+$$
+r^2=tr-n \quad\Longleftrightarrow\quad (r-u)(r-\bar u)=0.
+$$
+
+ここでスカラーの埋め込み $s$ を式では省略した。
+$e^2=e$ ならば $r_e=\bar u+e\delta=eu+(1-e)\bar u$ は常に根である。
+`endomorphismOfIdempotent` は $u\mapsto r_e$ から実際の写像を構成し、
+`endomorphismOfIdempotent_apply` は任意の $x$ について
+
+$$
+F_e(x)=ex+(1-e)\bar x
+$$
+
+を示す。ここまでは判別式の仮定がない。
+$\Delta d=1$ という逆元データがある場合、$\delta^{-1}=\delta s(d)$ を実際に構成できる。
+任意の根について $e=(r-\bar u)\delta s(d)$ と置くと $e^2=e$ で、二つの構成は互いに逆になる。
+従って判別式が単元であるとき、**基礎環を固定する自己準同型は $A$ の冪等元と一対一に対応する**。
+`root_classification` と `endomorphism_classification` は存在・一意性を命題として返す。
+`rootIdempotent` は逆元の証人を引数とする計算であり、命題から逆元を選ぶ操作ではない。
+写像の一意性は `endomorphism_classification_apply` によって各入力で表す。
+
+自己同型に対してはさらに強い条件が成立する。
+$F(u)=a+bu$ と書くと、一般の可換環で座標変換は $(x,y)\mapsto(x+ay,by)$ であり、
+全射であることと $b$ が単元であることが同値になる。
+逆元の証人があれば三角行列の逆を直接構成でき、全射は単射も導く。
+`presents_self_iff` は関係式と係数の単元性の必要十分条件を与える。
+この段階でも判別式は仮定していない。
+また自己同型は生成元のトレースとノルムを保つ。
+判別式が単元である場合、上の $e$ は共役で固定される。
+`diff_scalar` と $\delta$ の可逆性から、そのような $e$ の第2係数は零である。
+従って **自己同型は $R$ の冪等元と一対一に対応する**。
+実際の逆写像は自己同型自身であり、成分ごとに恒等写像または共役を施すことに対応する。
+合成は
+
+$$
+F_e\circ F_f=F_{ef+(1-e)(1-f)}.
+$$
+
+単位は $e=1$ である。非零の連結環（冪等元が $0,1$ のみ）では
+恒等写像と共役という相異なる二つだけが得られる。
+零環では二つが一致するため「必ず二つ」とは述べない。
+
+```lean
+import Tsumugi.Algebra.Quadratic
+open Tsumugi Tsumugi.Quadratic Tsumugi.RCLike
+universe u
+variable {R : Type u} [CommRing R] {t n : R}
+example (r : Quadratic t n) :
+    Presents (scalar t n) r t n ↔ IsRoot r ∧ IsUnit r.coeff :=
+  presents_self_iff r
+example (h : IsUnit (discriminant t n))
+    (f : ScalarMap (Quadratic t n) (Quadratic t n))
+    (hf : FixesScalars f) (hs : Function.Surjective f) :
+    HasUnique (fun a : R => a*a = a ∧ idempotentRoot (scalar t n a) = f gen) :=
+  automorphism_classification h f hf hs
+example (h : Regular (discriminant t n))
+    (f : ScalarMap (Quadratic t n) (Quadratic t n))
+    (hf : FixesScalars f) (hs : Function.Surjective f) (x : Quadratic t n) :
+    f (f x) = x :=
+  automorphism_involution_of_regular h f hf hs x
+```
+
+### 仮定を切り分ける
+
+* 連結な基礎環という条件は、二つの写像に絞るときだけ必要である。
+  `connected_automorphism` は明示的な冪等元の二択を仮定し、
+  大域的な排中律や決定手続を導入しない。
+* $\Delta$ が単元でなくとも、$\Delta$ 倍が単射（`Regular`）なら
+  共役の固定元はちょうど基礎環であり、すべての自己同型は2乗すると恒等写像になる。
+  後者は判別式の変換式から $b^2=1$ を導き、2乗の平行移動量
+  $c=(1+b)a$ が $2c=0$、$c^2=0$、$tc=0$ を満たすことから $\Delta c=0$ を得る。
+  ただしこの弱い条件だけでは冪等元による完全分類までは得られない。
+  例えば $R=\mathbb Z[s]/(s^2-1)$ は
+  $\{(x,y)\in\mathbb Z^2:x\equiv y\pmod2\}$ に同型で、連結である。
+  $R[i]$ の判別式 $-4$ は正則な非単元だが、$i\mapsto si$ は恒等写像・共役と異なる自己同型になる。
+  この無限環の反例は数学的な説明であり、下の有限例のような Lean 検査対象ではない。
+* $\mathbf F_2[u]/(u^2-u)$ は根が4つ、自己同型が2つ。
+  $\mathbf F_2[u]/(u^2+u+1)$ は根も自己同型も2つ。
+  $\mathbb Z/15\mathbb Z[i]$ は4つの自己同型を持つ。
+  $\mathbb Z/4\mathbb Z$ 上でも $u^2-u+1=0$ なら判別式は単元なので2つである。
+  反対に $\mathbb Z/4\mathbb Z[i]$ は4つ、$\mathbb Z/8\mathbb Z[i]$ は8つの自己同型を持つ。
+  後者を法4へ還元すると恒等写像か共役になるため、法4での追加自己同型は法8に持ち上がらない。
+  [有限境界検査](../TsumugiTest/QuadraticAutomorphism.lean) ではこれらの有限例を検証する。
+
+### 計算する場合
+
+`automorphismRoots t n xs` はリスト上の冪等元だけを探し、対応する生成元の像を返す。
+`automorphismRoots_sound` は判別式の仮定なしに返された像が自己同型を与えることを証明し、
+`automorphismRoots_complete` は判別式が単元でリストが全係数を網羅する場合の完全性を証明する。
+重複入力は重複出力になるので、有限集合として列挙する場合は重複のないリストを渡す。
+サイズ $m$ の基礎環について全座標対の探索には $m^2$ 候補があるが、
+新しい方法は $m$ 候補で済む。判別式が単元でない場合に全列挙結果だと思ってはならない。
+
+```lean
+import Tsumugi.Algebra.Quadratic
+import Tsumugi.RCLike.ResidueRigid
+open Tsumugi Tsumugi.Quadratic
+open scoped Tsumugi.RCLike.RealPartRigid
+example :
+    automorphismRoots (0 : Fin 15) 1 (List.finRange 15) =
+      [⟨0,14⟩,⟨0,1⟩,⟨0,11⟩,⟨0,4⟩] := by decide
+```
+
+[ベンチマーク](../scripts/BenchQuadratic.lean) は既存の根・単元判定を使う全座標対の参照探索と
+直接構成で、全ての生成元の像（整列済み）を照合しつつ交互に七回の計測を行う。
+従来の専用列挙器があったという意味ではなく、同一数学的問題の参照実装との比較である。
+
+Lean 4.37.1 の同一 Linux 実行環境での中央値（リスト準備を除き、全結果を整列する時間を含む論理的に同じ探索）:
+
+| 法 $m$ | $(t,n)$ | 自己同型数 | 参照 (ms) | 直接構成 (ms) | 速度比 |
+|---:|:---:|---:|---:|---:|---:|
+| 101 | (0,1) | 2 | 19.802 | 0.043 | 462.1× |
+| 315 | (0,1) | 8 | 196.120 | 0.120 | 1635.3× |
+| 1001 | (1,0) | 8 | 1983.685 | 0.261 | 7591.7× |
+| 1001 | (0,1) | 8 | 1939.314 | 0.265 | 7321.4× |
+
+[全試行の生データ](Quadratic-benchmark.json) を参照。これは全体ビルドの速度比ではない。
+各試行の壁時計時間だけを比較しており、CPU 時間・最大 RSS は個別測定していない。
+
+Mathlib でも [QuadraticAlgebra.lift](https://leanprover-community.github.io/mathlib4_docs/Mathlib/Algebra/QuadraticAlgebra/Basic.html#QuadraticAlgebra.lift)
+が根と代数準同型を対応させる。ここでは既存の紬の普遍性・座標表示を利用して、
+自己同型の分類、仮定の境界、有限な直接探索を追加した。
+環のパラメータは Mathlib の $u^2=a+bu$ に対し紬では $a=-n,b=t$。
+外部ライブラリはインポートしていない。
+
 ## 検証
 
 Lean 4.37.1 で `lake build TsumugiTest.Quadratic` を実行すると、新規数学モジュールの非公開宣言と自動生成宣言を含め、
 依存グラフと Lean の `collectAxioms` の両方が空集合を返すことを検査する。
 リポジトリ全体の確認には `sh scripts/check.sh` を使う。
+
+T-005 では新モジュールの86宣言（自動生成・非公開を含む）の公理集合が全て空であり、
+旧5778宣言の公理報告も変更されなかった。全264モジュールを `leanchecker` で再検証した。
+さらに `leanexport` と `con-leche --verified` で新モジュールのカーネル側85宣言を根とする
+依存閉包451宣言を独立再検証した。残る1宣言は再帰リスト関数の Lean コンパイラが生成する
+`automorphismRoots._unsafe_rec`（実行用 partial 補助定義）で、数学的な根から到達せず、
+`con-leche` の verified モードの対象外である。この除外は公理監査を免除するものではない。
+
+全体のクリーン検査は旧93.60秒、新98.36秒（各1回、同一環境・Lean版・実行手順）だった。
+新しい検査対象を追加しているため、全体が高速化したという主張ではない。
+CPU時間・最大RSSの値も [生データ](Quadratic-benchmark.json) に記録した。

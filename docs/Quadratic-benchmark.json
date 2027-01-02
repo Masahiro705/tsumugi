@@ -1,0 +1,178 @@
+{
+  "lean": "4.37.1 (6be762c4573d467cf3159beda61a8e74cc269a36)",
+  "base_commit": "1c5f2529f419f89285914d801870fb265be511ef",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "method": "lake env lean --run scripts/BenchQuadratic.lean; 7 alternating pairs, sorted exact root outputs compared every time, input list constructed once, wall-clock nanoseconds in process incl sort/encoding; CPU/RSS not measured per sample",
+  "cases": [
+    {
+      "modulus": 101,
+      "t": 0,
+      "n": 1,
+      "encoded_roots": [
+        1,
+        100
+      ],
+      "reference_ns": [
+        20363864,
+        27637020,
+        28331409,
+        19559162,
+        19537078,
+        19612902,
+        19801660
+      ],
+      "direct_ns": [
+        108752,
+        33189,
+        275167,
+        33921,
+        58838,
+        32999,
+        42854
+      ],
+      "reference_median_ns": 19801660,
+      "direct_median_ns": 42854,
+      "ratio": 462.07261865870163
+    },
+    {
+      "modulus": 315,
+      "t": 0,
+      "n": 1,
+      "encoded_roots": [
+        1,
+        64,
+        71,
+        134,
+        181,
+        244,
+        251,
+        314
+      ],
+      "reference_ns": [
+        193874756,
+        191508147,
+        189276873,
+        200866262,
+        251956614,
+        196120224,
+        204322469
+      ],
+      "direct_ns": [
+        123913,
+        105015,
+        119948,
+        104455,
+        123663,
+        106027,
+        119928
+      ],
+      "reference_median_ns": 196120224,
+      "direct_median_ns": 119928,
+      "ratio": 1635.3163898339003
+    },
+    {
+      "modulus": 1001,
+      "t": 1,
+      "n": 0,
+      "encoded_roots": [
+        1,
+        2001,
+        78924,
+        287715,
+        364638,
+        639365,
+        716288,
+        925079
+      ],
+      "reference_ns": [
+        1948421738,
+        2034800711,
+        1983684673,
+        2044832627,
+        1949580474,
+        1941635093,
+        2018061522
+      ],
+      "direct_ns": [
+        491808,
+        249219,
+        460422,
+        248157,
+        278142,
+        247517,
+        261297
+      ],
+      "reference_median_ns": 1983684673,
+      "direct_median_ns": 261297,
+      "ratio": 7591.685602972862
+    },
+    {
+      "modulus": 1001,
+      "t": 0,
+      "n": 1,
+      "encoded_roots": [
+        1,
+        155,
+        274,
+        428,
+        573,
+        727,
+        846,
+        1000
+      ],
+      "reference_ns": [
+        1939313733,
+        1933009526,
+        1906037639,
+        1909435566,
+        2029747894,
+        1970189099,
+        1962741524
+      ],
+      "direct_ns": [
+        265984,
+        248398,
+        286234,
+        249670,
+        262239,
+        348306,
+        264882
+      ],
+      "reference_median_ns": 1939313733,
+      "direct_median_ns": 264882,
+      "ratio": 7321.425136475865
+    }
+  ],
+  "full_check_comparison": {
+    "method": "one clean .lake build and sh scripts/check.sh per revision, same host, Lean 4.37.1, LEAN_NUM_THREADS=2; OS cache not reset; includes added declarations, tests and doc examples, different workloads; peak child RSS via resource.getrusage; not a statistical speed comparison",
+    "baseline": {
+      "exit": 0,
+      "wall": 93.60454834300026,
+      "cpu": 174.317396,
+      "rssKiB": 1606608,
+      "build_jobs": 530,
+      "replayed_modules": 262,
+      "doc_examples": 68
+    },
+    "new": {
+      "exit": 0,
+      "wall": 98.35616213000003,
+      "cpu": 183.855103,
+      "rssKiB": 1685624,
+      "build_jobs": 534,
+      "replayed_modules": 264,
+      "doc_examples": 70
+    }
+  },
+  "verification": {
+    "new_mathematical_module_declarations": 86,
+    "empty_axiom_dependencies": true,
+    "prior_declared_axiom_reports_unchanged": 5778,
+    "con_leche_verified": {
+      "kernel_roots": 85,
+      "accepted_transitive_declarations": 451,
+      "excluded_generated_runtime_helper": "Tsumugi.Quadratic.automorphismRoots._unsafe_rec",
+      "reason": "partial compiler implementation, not a dependency of any mathematical root; all 86 declarations were covered by the Lean repository axiom audit"
+    }
+  }
+}

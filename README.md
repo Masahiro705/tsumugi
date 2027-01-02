@@ -52,7 +52,7 @@ and the report to learn what a proof uses.
 | [Tsumugi.Algebra](Tsumugi/Algebra.lean) | Partial arithmetic, rational and Gaussian rational fields, located real and complex rings, domain-checked inverses and square roots, finite sums |
 | [Tsumugi.Group](Tsumugi/Group.lean) | [Groups and actions](docs/Group.ja.md), quotient groups, all three isomorphism theorems, subgroup correspondence, Cayley, conjugacy, class equation, Cauchy and finite Sylow theory |
 | [Tsumugi.Analysis](Tsumugi/Analysis.lean) | [Limits and completeness](docs/Analysis.ja.md), monotone convergence, intermediate values, series, real and complex derivatives, tagged Riemann integration and the fundamental theorem |
-| [Tsumugi.Algebra.Quadratic](Tsumugi/Algebra/Quadratic.lean) | [Monic quadratic algebras](docs/Quadratic.ja.md), changes of generator and scalars, field criterion, compatibility with AdjoinI |
+| [Tsumugi.Algebra.Quadratic](Tsumugi/Algebra/Quadratic.lean) | [Monic quadratic algebras](docs/Quadratic.ja.md), changes of generator and scalars, field criterion, idempotent classification of automorphisms, compatibility with AdjoinI |
 | [Tsumugi.RCLike](Tsumugi/RCLike.lean) | [Classification by products of imaginary directions](docs/RCLike.ja.md), Hermitian forms, frame-independent conjugation, exact coordinate-change and [finite-ring rigidity](docs/FiniteRigid.ja.md), partial lengths and dual maps |
 | [Tsumugi.Linear](Tsumugi/Linear.lean) | Bases, quotients, linear maps, matrices, exact solvers, rank, determinants, eigenspaces and orthogonalization |
 | [Tsumugi.Topology.Baire](Tsumugi/Topology/Baire.lean) | Exactly when closure in Baire space is witnessed by sequences |
