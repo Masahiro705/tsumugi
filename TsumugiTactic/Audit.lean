@@ -119,6 +119,14 @@ private def category (n : Name) : Option String :=
       `Tsumugi.CountableChoiceBaire, `Tsumugi.BoolChoice, `Tsumugi.SplitSurjections,
       `Tsumugi.Game.HasSection].contains n then some "choice"
   else if #[`Tsumugi.UniqueChoice, `Tsumugi.UniqueDescription, `Tsumugi.Selector, `Tsumugi.Run].contains n then some "data"
+  else if #[`Tsumugi.Order.Preorder, `Tsumugi.Order.Preorder.Mono,
+      `Tsumugi.Order.Preorder.Antisymmetric, `Tsumugi.Order.Preorder.Complete,
+      `Tsumugi.Order.Preorder.Infima, `Tsumugi.Order.Preorder.ChooseInfima,
+      `Tsumugi.Order.Preorder.IsInf, `Tsumugi.Order.Preorder.IsSup,
+      `Tsumugi.Order.Pred.Mono, `Tsumugi.Order.Pred.Finitary, `Tsumugi.Order.Pred.OmegaContinuous,
+      `Tsumugi.Order.Paths.Live, `Tsumugi.Order.Paths.Stops, `Tsumugi.Order.Paths.HasPath,
+      `Tsumugi.Order.Paths.Deterministic, `Tsumugi.Order.Paths.DeterministicExtract,
+      `Tsumugi.Order.Paths.Extract].contains n then some "order"
   else if #[`Tsumugi.Compat.IsRCLike, `Tsumugi.RCLike.IsReal, `Tsumugi.RCLike.IsComplex, `Tsumugi.RCLike.IsRCLike,
       `Tsumugi.RCLike.ScalarMap.HasBasis, `Tsumugi.RCLike.Frame,
       `Tsumugi.RCLike.CancelDouble, `Tsumugi.RCLike.RealPartRigid, `Tsumugi.RCLike.NonnegSqInjective,

@@ -5,6 +5,7 @@ import TsumugiTest.AuditFixture
 import TsumugiTest.Tactic
 import Tsumugi.Game
 import Tsumugi.SetTheory
+import Tsumugi.Order
 import Tsumugi.Order.AccGraph
 
 /-! The expected results hold whether or not Lean has fixed the imported
@@ -140,3 +141,26 @@ end
 #tsumugi_inputs Subgroup.thirdInverse [Subgroup.Normal, Subgroup.Normal]
 #tsumugi_inputs Action.cayleyInverse []
 #tsumugi_inputs Listing.sylow [DecidableEq, Listing, Prime]
+
+section
+open Tsumugi.Order Tsumugi.Order.Paths
+#tsumugi_inputs Preorder.Complete.fixed
+  [Preorder, Preorder.Complete, Preorder.Mono, Preorder.Antisymmetric]
+#tsumugi_inputs Preorder.Infima.fixed
+  [Preorder, Preorder.Infima, Preorder.Mono, Preorder.Antisymmetric]
+#tsumugi_inputs Preorder.Complete.infima
+  [Preorder, Preorder.Complete, Preorder.Antisymmetric, UniqueChoice]
+#tsumugi_inputs Pred.lfp_iff [Pred.Mono]
+#tsumugi_inputs Pred.gfp_iff [Pred.Mono]
+#tsumugi_inputs Pred.lfp_iff_finiteStages_iff [Pred.Mono]
+#tsumugi_inputs Pred.lfp_iff_finiteStages [Pred.Mono, Pred.OmegaContinuous]
+#tsumugi_inputs Pred.Finitary.omegaContinuous [Pred.Finitary, Pred.Mono]
+#tsumugi_inputs live_of_hasPath [HasPath]
+#tsumugi_inputs hasPath_of_live [DC, Live]
+#tsumugi_inputs live_graph_iff_hasPath []
+#tsumugi_inputs extractOfUniqueChoice [UniqueChoice]
+#tsumugi_inputs graph_live_of_not_stops []
+#tsumugi_inputs graph_cases [DecidablePred, LPO]
+#tsumugi_inputs stops_or_hasPath [EM, DC]
+#tsumugi_inputs stops_or_hasPath_iff []
+end

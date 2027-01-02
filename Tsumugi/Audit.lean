@@ -1,6 +1,7 @@
 import Tsumugi
 import Tsumugi.SetTheory
 import Tsumugi.Compat.ZF
+import Tsumugi.Order
 import Tsumugi.Game
 import Tsumugi.Analysis
 import Tsumugi.Algebra.RealCuts

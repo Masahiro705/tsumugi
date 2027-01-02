@@ -1,3 +1,4 @@
+import TsumugiTest.Order
 import Tsumugi.Group
 import Tsumugi.Analysis
 import TsumugiTest.DirectionExamples
@@ -30,6 +31,30 @@ run_cmd do
       let actual ← TsumugiTactic.directAxioms name
       unless actual == expected.qsort Name.lt do
         throwError "{name}: expected {expected}, found {actual}"
+  -- Pointwise induction, path alternatives and finite tests need no axiom constants.
+  check #[] #[
+    ``Order.Preorder.IsInf.bounds, ``Order.Preorder.IsSup.bounds,
+    ``Order.Preorder.Complete.leastFixed, ``Order.Preorder.Complete.greatestFixed,
+    ``Order.Preorder.Complete.fixed, ``Order.Preorder.Infima.fixed,
+    ``Order.Preorder.Infima.agree, ``Order.Preorder.nonempty_chooseInfima_iff_uniqueChoice,
+    ``Order.Pred.lfp_iff, ``Order.Pred.gfp_iff,
+    ``Order.Pred.lfp_induct_strong, ``Order.Pred.gfp_coinduct_strong,
+    ``Order.Pred.lfp_iff_finiteStages_iff, ``Order.Pred.lfp_iff_finiteStages,
+    ``Order.Pred.Finitary.omegaContinuous, ``Order.Pred.Limit.gap, ``Order.Pred.Limit.local_not_global,
+    ``Order.Paths.hasPath_iff_step, ``Order.Paths.all_live_iff_hasPath_iff_dc,
+    ``Order.Paths.nonempty_extract_iff_ac, ``Order.Paths.extractOfUniqueChoice,
+    ``Order.Paths.DeterministicExtract.toUniqueChoice, ``Order.Paths.iterate, ``Order.Paths.iterate_spec,
+    ``Order.Paths.eq_at, ``Order.Paths.live_graph_iff_hasPath, ``Order.Paths.stops_iff_lfp,
+    ``Order.Paths.not_stops_iff_live_iff, ``Order.Paths.negative_cases_iff_wem,
+    ``Order.Paths.all_live_of_not_stops_iff_em, ``Order.Paths.stops_or_live_iff_em,
+    ``Order.Paths.stops_or_hasPath_iff, ``Order.Paths.graph_cases_iff_lpo,
+    ``Order.Paths.finitary_allNext_iff, ``Order.Paths.graph_finitelyBranching_iff,
+    ``Order.Paths.stops_iff_stoppedBy, ``Order.Paths.graph_live_of_not_stops,
+    ``Order.Paths.graph_hasPath_iff, ``TsumugiTest.Order.no_fixed, ``TsumugiTest.Order.positive]
+  check #[``Quot.sound] #[``Order.Paths.graph_iterate, ``Order.Paths.DeterministicExtract.ext]
+  check #[``propext, ``Quot.sound] #[
+    ``Order.Pred.lfp_eq, ``Order.Pred.gfp_eq, ``Order.Pred.antisymmetric,
+    ``Order.Pred.OmegaContinuous.mono, ``TsumugiTest.Order.Fork.different]
   -- Generic calculus uses neither classical choice nor extensionality.
   check #[] #[
     ``HasDerivAt.comp, ``HasDerivWithinAt.unique, ``AdjoinI.cauchyRiemann,

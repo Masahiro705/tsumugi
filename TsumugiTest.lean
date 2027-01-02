@@ -22,3 +22,4 @@ import TsumugiTest.Rebase
 import TsumugiTest.FiniteRigid
 import TsumugiTest.Quadratic
 import TsumugiTest.QuadraticAutomorphism
+import TsumugiTest.Order

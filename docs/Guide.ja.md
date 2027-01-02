@@ -75,6 +75,8 @@ example (ac : AC.{u,u}) : CountableChoice.{u} :=
 
 `Nonempty (Selector.{u})` から任意の文脈で演算子そのものを取り出す操作はここには含まれない。反対に、DC の結論をあらゆる入力に一様に列を返す演算子 `Run` に強めれば、最初の一歩だけで一般の `Selector` が得られる。[証明](../Tsumugi/Logic/DependentChoice.lean)
 
+経路を例にした[不動点と無限経路](Order.ja.md)では、「次の一歩が存在し続ける」「無限列が存在する」「一つの無限列を返せる」を区別する。どの言い換えが `DC` や `UniqueChoice` を必要とするか、逆向きの証明も読める。
+
 ## 3. 共有できる数学を先に探す
 
 Baire 空間 $\mathbb N^{\mathbb N}$ の空でない部分集合を可算個並べ、各集合から一点ずつ取り出す。この原理を `CountableChoiceBaire` と呼ぶ。

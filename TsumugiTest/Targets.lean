@@ -12,6 +12,7 @@ import Tsumugi.SetTheory
 import Tsumugi.Topology.Baire
 import Tsumugi.Game.Classical
 import Tsumugi.Logic.Classical
+import Tsumugi.Order
 import Tsumugi.Order.AccGraph
 import Lean.Elab.Command
 import Tsumugi.Audit
