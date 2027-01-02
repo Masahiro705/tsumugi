@@ -34,6 +34,13 @@ private def rules : Array Rule := #[
   ⟨`Tsumugi.em_of_decidable, #[`fn], false⟩,
   ⟨`Tsumugi.em_of_decidableEqProp, #[`DecidableEq], false⟩,
   ⟨`Tsumugi.leastNat_iff_em, #[`fn], true⟩,
+  ⟨`Tsumugi.Order.Paths.negative_cases_iff_wem, #[`fn], true⟩,
+  ⟨`Tsumugi.Order.Paths.all_live_of_not_stops_iff_em, #[`fn], true⟩,
+  ⟨`Tsumugi.Order.Paths.stops_or_live_iff_em, #[`fn], true⟩,
+  ⟨`Tsumugi.Order.Paths.stops_or_hasPath_iff, #[`fn], true⟩,
+  ⟨`Tsumugi.Order.Paths.graph_cases_iff_lpo, #[`fn], true⟩,
+  ⟨`Tsumugi.Order.Paths.Extract.toRun, #[`Tsumugi.Order.Paths.Extract], false⟩,
+  ⟨`Tsumugi.Order.Paths.nonempty_extract_iff_ac, #[`Nonempty], true⟩,
   ⟨`Tsumugi.Game.adToEM, #[`Tsumugi.Game.AD], false⟩,
   ⟨`Tsumugi.Game.detOnFinite_to_em, #[`Tsumugi.Game.DetOn], false⟩,
   ⟨`Tsumugi.Game.detOnRequests_to_wem, #[`Tsumugi.Game.DetOn], false⟩,
@@ -134,12 +141,19 @@ private def applyRule (r : Rule) (args : Array Expr) : MetaM (Option Fact) := do
     let e ← if r.viaIff then do
       -- mkAppM stops after the last explicit argument. Some equivalences
       -- take the scalar type first, followed by the algebraic instances.
-      let mut bridge ← mkAppM r.lemmaName args.pop
+      -- With no earlier arguments, the premise of Iff.mp can be the only
+      -- place that determines the universe. Delay that level assignment.
+      let mut bridge ← if args.size == 1 then mkConstWithFreshMVarLevels r.lemmaName
+        else mkAppM r.lemmaName args.pop
       let mut t ← inferType bridge
       while t.isForall && t.binderInfo.isInstImplicit do
         let inst ← synthInstance t.bindingDomain!
         bridge := mkApp bridge inst
         t := t.bindingBody!.instantiate1 inst
+      if bridge.hasLevelMVar then
+        let_expr Iff lhs _ := t | failure
+        unless ← isDefEq lhs (← inferType args.back!) do failure
+        bridge ← instantiateMVars bridge
       mkAppM ``Iff.mp #[bridge, args.back!]
     else mkAppM r.lemmaName args
     instantiateMVars e) | return none

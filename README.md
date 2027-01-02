@@ -4,7 +4,7 @@ A mathematics library in Lean 4.37.1 with no Mathlib or external package
 dependency. The aim is to share proofs across different assumptions about
 choice, classical reasoning and determinacy.
 
-[日本語の入門](docs/Guide.ja.md) · [旧 API からの移行](docs/Compatibility.ja.md) · [正則性・集合帰納法と排中律](docs/Foundations.ja.md) · [基礎群論と Sylow の定理](docs/Group.ja.md) · [数と線形代数](docs/LinearAlgebra.ja.md) · [実解析・複素解析](docs/Analysis.ja.md) · [実型・複素型のスカラー](docs/RCLike.ja.md) · [定義域と引数順](docs/Definitions.ja.md) · [数値・記法・仕様の監査](docs/Semantics.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
+[日本語の入門](docs/Guide.ja.md) · [旧 API からの移行](docs/Compatibility.ja.md) · [不動点と無限経路](docs/Order.ja.md) · [正則性・集合帰納法と排中律](docs/Foundations.ja.md) · [基礎群論と Sylow の定理](docs/Group.ja.md) · [数と線形代数](docs/LinearAlgebra.ja.md) · [実解析・複素解析](docs/Analysis.ja.md) · [実型・複素型のスカラー](docs/RCLike.ja.md) · [定義域と引数順](docs/Definitions.ja.md) · [数値・記法・仕様の監査](docs/Semantics.ja.md) · [Recursion](docs/Recursion.md) · [Examples](TsumugiTest/Applications.lean) · [Contributing](CONTRIBUTING.md)
 
 ## Start here
 
@@ -60,6 +60,7 @@ and the report to learn what a proof uses.
 | [Tsumugi.SetTheory](Tsumugi/SetTheory.lean) | Relativized formulas, ZF schemas, constructible levels and games in V and L(ℝ) |
 | [Tsumugi.Logic.Classical](Tsumugi/Logic/Classical.lean) | Opt-in implementations from standard Lean choice |
 | [Tsumugi.Game.Classical](Tsumugi/Game/Classical.lean) | Standard Lean witnesses of failure of full determinacy |
+| [Tsumugi.Order](Tsumugi/Order.lean) | [Knaster–Tarski and Kleene iteration](docs/Order.ja.md), induction, coinduction, accessibility, infinite paths and exact choice principles |
 | [Tsumugi.Order.AccRec](Tsumugi/Order/AccRec.lean) | Direct accessibility recursion for comparison on the pinned toolchain |
 | [Tsumugi.Order.AccGraph](Tsumugi/Order/AccGraph.lean) | The exact domain of the recursion graph and agreement of both implementations |
 
@@ -383,6 +384,7 @@ or consistency theorem is claimed.
 | Question | Source |
 | --- | --- |
 | What is the difference between a selector and a proposition? | [Principles](Tsumugi/Logic/Principles.lean), [Choice](Tsumugi/Logic/Choice.lean) |
+| When does liveness imply the existence of an infinite path? | [Dependent choice and path data](Tsumugi/Order/Paths.lean), [accessibility](Tsumugi/Order/Accessibility.lean), [finite tests and LPO](Tsumugi/Order/Stopping.lean) |
 | Why keep a path in `Prop`? | [Dependent choice](Tsumugi/Logic/DependentChoice.lean) |
 | How do quotients give extensionality? | [Quotient](Tsumugi/Logic/Quotient.lean) |
 | Why does choosing from subsets of two points imply EM? | [Diaconescu](Tsumugi/Logic/Diaconescu.lean) |
